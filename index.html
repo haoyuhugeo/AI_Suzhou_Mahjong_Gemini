@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.3</title>
+  <title>苏州麻将 v2.4</title>
   <!-- 优先调用本机「方正金陵」，在线时自动补充霞鹜文楷雕版风字体；纯离线时平滑回退系统宋/楷体 -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" />
   <!-- 联机对战局专用轻量 P2P 库（不影响纯离线单机游玩） -->
@@ -130,6 +130,7 @@
 
     /* 北家（顶部） */
     .north-zone {
+      position: relative; z-index: 15;
       flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px;
     }
     .north-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; max-width: 100%; }
@@ -139,6 +140,7 @@
       flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .side-seat {
+      position: relative; z-index: 15;
       flex: 0 0 var(--side-w); display: flex; flex-direction: column; align-items: center; gap: 6px;
       min-width: 0; max-height: 100%;
     }
@@ -615,6 +617,76 @@
     }
     .codex-card.locked { filter: grayscale(0.9); opacity: 0.55; }
 
+    /* v2.4 图鉴四标签页 & 姑苏新志样式 */
+    .wx-tip-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 5px 12px; font-family: var(--font-chat); font-size: 12px; font-weight: 700;
+      background: linear-gradient(90deg, #92400e, #b45309); color: #fffbeb;
+      border-bottom: 1px solid #fde68a; z-index: 30;
+    }
+    .wx-tip-bar.show { display: flex; }
+    .codex-tabs {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 8px 18px; background: rgba(6, 22, 18, 0.72);
+      border-bottom: 1px solid rgba(217, 181, 108, 0.28);
+    }
+    .codex-tab {
+      font-family: var(--font-table); font-size: 0.9em; font-weight: 800;
+      padding: 6px 13px; border-radius: 9px; cursor: pointer;
+      background: rgba(15, 52, 42, 0.7); color: var(--muted);
+      border: 1px solid rgba(217, 181, 108, 0.25); transition: all 0.15s;
+    }
+    .codex-tab:hover { color: #fff6df; border-color: rgba(247, 222, 151, 0.6); }
+    .codex-tab.active {
+      background: linear-gradient(180deg, #e7c067, #b38024); color: #2b1700;
+      border-color: #fff2c2; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+    }
+    .xz-sec-title {
+      font-weight: 900; color: var(--gold-hi); font-size: 1.02em;
+      margin: 12px 0 8px; padding-left: 8px; border-left: 3px solid var(--gold-hi);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    }
+    .xz-sec-title:first-child { margin-top: 2px; }
+    .xz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+    .xz-grid-wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 9px; }
+    .xz-card {
+      padding: 9px 11px; border-radius: 11px; text-align: left;
+      background: rgba(7, 26, 21, 0.86); border: 1px solid rgba(217, 181, 108, 0.28);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .xz-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .xz-name { font-weight: 900; color: #fff6df; font-size: 0.96em; }
+    .xz-tag {
+      font-family: var(--font-chat); font-size: 11px; font-weight: 800; padding: 1px 6px;
+      border-radius: 999px; background: rgba(217, 181, 108, 0.18); color: var(--gold-hi);
+      border: 1px solid rgba(217, 181, 108, 0.38); white-space: nowrap;
+    }
+    .xz-tag.gold { background: linear-gradient(180deg, #b45309, #78350f); color: #fef3c7; border-color: #fde047; }
+    .xz-tag.jade { background: rgba(16, 122, 87, 0.45); color: #a7f3d0; border-color: #6ee7b7; }
+    .xz-desc { font-family: var(--font-chat); font-size: 12.5px; color: #d1e7df; line-height: 1.48; }
+    .xz-meta { font-family: var(--font-chat); font-size: 11.5px; color: var(--muted); }
+    .xz-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .xz-stat-box {
+      padding: 9px 10px; border-radius: 10px; text-align: center;
+      background: linear-gradient(155deg, rgba(16, 58, 46, 0.85), rgba(7, 26, 21, 0.92));
+      border: 1px solid rgba(217, 181, 108, 0.32);
+    }
+    .xz-stat-val { font-family: var(--font-chat); font-size: 1.18em; font-weight: 900; color: #fde047; }
+    .xz-stat-lbl { font-size: 0.78em; color: var(--muted); margin-top: 2px; }
+    .xz-filter-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .xz-pill {
+      font-family: var(--font-chat); font-size: 12px; font-weight: 700; padding: 3px 10px;
+      border-radius: 999px; cursor: pointer; background: rgba(10, 38, 30, 0.85); color: var(--muted);
+      border: 1px solid rgba(217, 181, 108, 0.28);
+    }
+    .xz-pill.active { background: var(--gold-hi); color: #2b1700; border-color: #fff2c2; }
+    .res-xz-card {
+      margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+      background: linear-gradient(145deg, rgba(15, 56, 44, 0.82), rgba(7, 25, 20, 0.92));
+      border: 1px solid rgba(217, 181, 108, 0.42);
+      display: flex; align-items: center; gap: 10px;
+    }
+
     /* 规则文档排版 */
     .rules-pre {
       white-space: pre-wrap; font-family: var(--font-table); font-size: 0.94em;
@@ -736,12 +808,18 @@
 <canvas id="fxCanvas"></canvas>
 
 <div class="app">
+  <!-- 微信内置浏览器语音引导轻提示（仅微信内显示） -->
+  <div id="wxTipBar" class="wx-tip-bar">
+    <span>🔊 微信内若无报牌语音，点右上角 <b>···</b> 选择「在默认浏览器中打开」即可畅听四角色语音</span>
+    <button class="btn" style="padding:2px 8px;font-size:11px;" onclick="document.getElementById('wxTipBar').classList.remove('show')">知道了</button>
+  </div>
+
   <!-- 顶部栏 -->
   <header class="topbar">
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.3 完整版</span>
+      <span class="brand-tag">v2.4</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -924,7 +1002,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.3 完整版</span>
+      <span class="brand-tag">v2.4</span>
     </div>
     <div class="modal-body">
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">一、选择规则模式</div>
@@ -1129,14 +1207,20 @@
   </div>
 </div>
 
-<!-- 番型图鉴弹窗 -->
+<!-- 图鉴弹窗（含番型图鉴 / 书生说文保 / 阿婆话非遗 / 雀圣看苏州 4 标签页） -->
 <div id="codexModal" class="modal-mask" onclick="if(event.target===this)UI.closeModal('codexModal')">
-  <div class="modal-box" style="max-width:780px;">
+  <div class="modal-box" style="max-width:860px;">
     <div class="modal-hdr">
-      <div class="modal-title">番型图鉴收藏 <span id="codexCount" style="font-size:0.8em;color:var(--muted);"></span></div>
+      <div class="modal-title">图鉴 <span id="codexCount" style="font-size:0.78em;color:var(--muted);"></span></div>
       <button class="btn" onclick="UI.closeModal('codexModal')">关闭</button>
     </div>
-    <div class="modal-body">
+    <div class="codex-tabs" id="codexTabs">
+      <button type="button" class="codex-tab active" data-ctab="fan" onclick="UI.switchCodexTab('fan')">🀄 番型图鉴</button>
+      <button type="button" class="codex-tab" data-ctab="wenbao" onclick="UI.switchCodexTab('wenbao')">📜 书生说文保</button>
+      <button type="button" class="codex-tab" data-ctab="feiyi" onclick="UI.switchCodexTab('feiyi')">🧵 阿婆话非遗</button>
+      <button type="button" class="codex-tab" data-ctab="suzhou" onclick="UI.switchCodexTab('suzhou')">🏙️ 雀圣看苏州</button>
+    </div>
+    <div class="modal-body" id="codexBody">
       <div id="codexGrid" class="codex-grid"></div>
     </div>
   </div>
@@ -1208,7 +1292,7 @@
       <div class="set-row" style="justify-content:space-between;flex-wrap:wrap;">
         <span>战绩：对局 <b id="stGames">0</b> · 胡牌 <b id="stWins">0</b> · 最高单局 <b id="stMax">0</b> 分</span>
         <div style="display:flex;gap:6px;">
-          <button class="btn" onclick="UI.closeModal('settingsModal');UI.openCodex();">番型图鉴</button>
+          <button class="btn" onclick="UI.closeModal('settingsModal');UI.openCodex();">图鉴</button>
           <button class="btn" onclick="UI.closeModal('settingsModal');UI.openModal('rulesModal');">查看规则</button>
           <button class="btn" onclick="UI.clearStats()">清空战绩</button>
         </div>
@@ -1232,6 +1316,7 @@
       <div id="resBreakdown"></div>
       <table class="res-table" id="resTable"></table>
       <div id="resHands" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="resXinzhi"></div>
       <div style="display:flex;justify-content:center;gap:12px;margin-top:14px;">
         <button id="resNextBtn" class="btn btn-gold" style="padding:9px 30px;font-size:1.06em;" onclick="Game.nextRoundFromResult()">开始下一局</button>
         <button class="btn" onclick="UI.closeModal('resultModal')">留在牌桌</button>
@@ -1416,10 +1501,455 @@
     slow: '快点，急煞人哉！',
     otherGood: '倷嗰牌打得来噻，我要喊你师傅哉！',
     otherBad: '倷阿会打牌啊！',
-    selfGood: '我嗰牌好得弗得了，俚笃弗要出铳哦！',
+    selfGood: '我嗰牌好得弗得了，尔笃弗要出铳哦！',
     selfBad: '我今朝触霉头哉，牌真嗰一塌糊涂！',
-    selfTing: '俚笃当心点，我听牌哉！'
+    selfTing: '尔笃当心点，我听牌哉！'
   };
+
+  /* =========================================================================
+   * 二之二、v2.4《苏州新志》随局彩蛋气泡 & 图鉴知识库
+   * ========================================================================= */
+  // 三位对手专属知识气泡（纯气泡展示，绝不念出）
+  const KNOWLEDGE_BUBBLES = {
+    1: [
+      '要说苏州的云岩寺塔（虎丘塔），那可是第一批全国重点文保，千年斜而不倒呢！',
+      '拙政园既是世界遗产，又是全国重点文保，移步换景，恰似这手牌愈理愈妙。',
+      '留园以建筑空间与太湖石冠绝江南，同列世界遗产与国保，小生每游必有新悟。',
+      '古城东南的网师园，虽小却精致，乃是世界遗产中的袖珍典范。',
+      '环秀山庄的湖石假山堪称一绝，亦是世界遗产与全国重点文保单位。',
+      '沧浪亭古意盎然，为苏州现存最古老的园林，世遗、国保双名在列。',
+      '狮子林奇石环绕、洞壑迷离，也是苏州古典园林世界遗产的瑰宝。',
+      '宝带桥五十三孔横跨澹台湖口，乃是大运河世界遗产点兼全国重点文保呢！',
+      '盘门水陆双门并存，国内仅见，同属大运河世界遗产与全国重点文保。',
+      '园区那处草鞋山遗址，六千多年前便有稻作文明，是江南史前文化标尺！'
+    ],
+    2: [
+      '阿婆年轻辰光最欢喜听苏州评弹，上手三弦下手琵琶，说噱弹唱样样好听咯！',
+      '昆曲可是百戏之祖，2001年就列入人类非遗代表作，伲苏州人的骄傲呀。',
+      '苏绣讲究精细雅洁，西汉辰光吴地就有绣衣咯，镇湖绣娘手巧得弗得了！',
+      '桃花坞木版年画和天津杨柳青齐名“南桃北柳”，贴一幅《一团和气》最吉利咯。',
+      '宋锦和缂丝都是伲苏州的国家级非遗，一寸缂丝一寸金，千年都不坏呢！',
+      '香山帮老匠人本事大哉，北京故宫和拙政园都是俚笃造出来的！',
+      '御窑金砖就在相城陆慕，敲起来像金石响，专供故宫太和殿铺地咯。',
+      '光福核雕在小小的橄榄核上雕十八罗汉，门窗还能开合，真是巧夺天工呀！',
+      '碧螺春明前茶满身披毫，当年康熙皇帝喝了赞不绝口，才赐名碧螺春咯。',
+      '伲苏州端午习俗纪念的是伍子胥，挂艾叶、划龙舟，也是人类非遗呢！'
+    ],
+    3: [
+      '赢了这把，夜里直接去金鸡湖边上的苏州四季酒店歇歇脚，顶奢格调拉满！',
+      '金鸡湖畔的苏州柏悦酒店和W 酒店，窗外就是天际线，打牌都要打出气势来！',
+      '要讲隐逸顶奢，镇湖苏州裸心泊和香山涵玉晓筑，山水之间简直绝配。',
+      '古城周边新开的苏州丽思卡尔顿与金普顿竹辉，把姑苏雅韵和顶奢玩明白了。',
+      '狮山与阳澄湖各有一座悦榕庄，周末去度假，顺便搓两圈才叫惬意！',
+      '协鑫集团可是苏州市区唯一进中国企业500强的巨头，还在东渚扎根呢！',
+      '协鑫和同程旅行双双杀入中国民营企业500强前100强，苏州太猛了！',
+      '阿特斯、东山精密、旭创科技都是中国制造业民企500强，硬科技实力杠杠的！',
+      '别忘了中亿丰、江苏吴中、金螳螂，全在中国民营企业500强榜单上有名！',
+      '江南化纤、东吴黄金、科沃斯也都跻身中国制造业民企500强，苏州产业底盘真厚实！'
+    ]
+  };
+
+  // 书生说文保：世界遗产 + 33处全国重点文物保护单位
+  const WORLD_HERITAGE = [
+    { name: '拙政园', type: '苏州古典园林', loc: '平江' },
+    { name: '留园', type: '苏州古典园林', loc: '虎丘' },
+    { name: '网师园', type: '苏州古典园林', loc: '双塔' },
+    { name: '环秀山庄', type: '苏州古典园林', loc: '金阊' },
+    { name: '沧浪亭', type: '苏州古典园林', loc: '双塔' },
+    { name: '狮子林', type: '苏州古典园林', loc: '平江' },
+    { name: '艺圃', type: '苏州古典园林', loc: '金阊' },
+    { name: '耦园', type: '苏州古典园林', loc: '平江' },
+    { name: '江南运河苏州段', type: '中国大运河', loc: '' },
+    { name: '盘门', type: '中国大运河', loc: '沧浪' },
+    { name: '宝带桥', type: '中国大运河', loc: '城南' },
+    { name: '山塘历史街区', type: '中国大运河', loc: '虎丘' },
+    { name: '平江历史街区', type: '中国大运河', loc: '平江' }
+  ];
+
+  const NATIONAL_WENBAO = [
+    ['开元寺无梁殿','古建筑','沧浪'], ['盘门','古建筑','沧浪'], ['瑞光塔','古建筑','沧浪'],
+    ['苏州文庙及石刻','古建筑','沧浪'], ['宝带桥','古建筑','城南'], ['东山民居','古建筑','东山'],
+    ['轩辕宫正殿','古建筑','东山'], ['紫金庵罗汉塑像','古建筑','东山'], ['留园','古建筑','虎丘'],
+    ['云岩寺塔','古建筑','虎丘'], ['环秀山庄','古建筑','金阊'], ['艺圃','古建筑','金阊'],
+    ['寂鉴寺石殿','古建筑','木渎'], ['报恩寺塔','古建筑','平江'], ['耦园','古建筑','平江'],
+    ['全晋会馆','古建筑','平江'], ['狮子林','古建筑','平江'], ['卫道观前潘宅','古建筑','平江'],
+    ['玄妙观三清殿','古建筑','平江'], ['拙政园','古建筑','平江'], ['沧浪亭','古建筑','双塔'],
+    ['甲辰巷砖塔','古建筑','双塔'], ['罗汉院双塔及正殿遗址','古建筑','双塔'], ['网师园','古建筑','双塔'],
+    ['织造署旧址','古建筑','双塔'], ['万佛石塔','古建筑','镇湖'], ['草鞋山遗址','古遗址','唯亭'],
+    ['天香小筑','近现代','沧浪'], ['春在楼','近现代','东山'], ['俞樾旧居','近现代','金阊'],
+    ['太平天国忠王府','近现代','平江'], ['东吴大学旧址','近现代','双塔'], ['保圣寺罗汉塑像','其他','甪直']
+  ];
+
+  // 书生说文保：历史名人（据《苏州新志》整理）
+  const HERO_FIGURES = [
+    ['朱买臣','西汉','字翁子，西汉名臣，官至主爵都尉，有典故“覆水难收”。'],
+    ['陆逊','三国吴','字伯言，三国吴名臣、名将，官至丞相、上大将军，指挥夷陵之战等获胜。'],
+    ['陆抗','三国吴','字幼节，陆逊之子，三国吴名将，官至大司马，指挥西陵之战等获胜。'],
+    ['张旭','唐','字伯高，唐书法家，其草书为唐文宗诏定“三绝”之一，被称为“草圣”。'],
+    ['范仲淹','北宋','字希文，北宋名臣、文学家，官至参知政事，领导庆历新政，提出“先忧后乐”等。'],
+    ['范成大','南宋','字至能，南宋名臣、文学家，官至参知政事，“南宋四大家”之一，田园诗派诗人。'],
+    ['徐有贞','明','字玄玉，明名臣、水利学家，官至内阁首辅，治理黄河、运河，参与夺门之变。'],
+    ['沈周','明','字启南，明画家、书法家、文学家，“明四家”之一，吴门画派创始人。'],
+    ['祝允明','明','字希哲，明书法家，“吴中四才子”之一。'],
+    ['唐寅','明','字伯虎，明画家、书法家、文学家，“明四家”之一，“吴中四才子”之一。'],
+    ['文璧','明','字徵明，明画家、书法家、文学家，“明四家”之一，“吴中四才子”之一。'],
+    ['申时行','明','字汝默，明名臣、文学家，官至内阁首辅，著有《赐闲堂集》等。'],
+    ['冯梦龙','明','字犹龙，明文学家，编撰“三言”，白话小说的主动推动人。'],
+    ['金圣叹','明末','字若采，明末文学家、文学批评家，著有《水浒传》评点、《西厢记》评点等。'],
+    ['叶桂','清','字天士，清医学家，温病学派代表人物，著有《温热论》等。'],
+    ['沈复','清','字三白，清文学家，著有《浮生六记》等。'],
+    ['顾颉刚','近现代','字铭坚，近现代历史学家、民俗学家，古史辨学派创始人，著有《古史辨》等。'],
+    ['叶圣陶','近现代','字秉臣，近现代文学家、教育家，曾任教育部副部长、全国政协副主席。'],
+    ['严家淦','近现代','字静波，近现代政治家，中国台湾地区前主要领导人。'],
+    ['王大珩','当代','当代物理学家，中国科学院院士、中国工程院院士，现代国防光学技术奠基人。'],
+    ['贝聿铭','当代','当代建筑学家，中国工程院外籍院士，作品有卢浮宫玻璃金字塔等。'],
+    ['李政道','当代','当代物理学家，中国科学院外籍院士、美国国家科学院院士，诺贝尔物理学奖得主。'],
+    ['顾诵芬','当代','当代飞机空气动力学家，中国科学院院士、中国工程院院士，“歼8”等总设计师。']
+  ];
+
+  const ANCIENT_FIGURES = [
+    ['汉 / 三国吴', '高岱、陆康、陆续、朱买臣；顾邵、顾谭、顾雍、陆绩、陆抗、陆逊、张温、张俨、朱桓、朱据'],
+    ['晋', '顾和、顾荣、顾众、陆纳、陆士光、陆玩、张翰、张祎'],
+    ['南北朝', '陈遗、顾琛、顾觊之、顾宪之、顾协、顾野王、皇侃、陆超之、陆澄、陆昊、陆徽、陆慧晓、陆厥、陆庆、陆琼、陆温玉、陆襄、陆云公、孙场、张冲、张岱、张敷、张率、张融、张嵊、张绪、张裕、张昭、张种'],
+    ['隋', '潘徽、褚辉、张仲'],
+    ['唐', '丁公著、顾非熊、顾少连、归崇敬、归登、陆畅、陆敦信、陆亘、陆龟蒙、陆希声、陆象先、陆余庆、陆元方、陆元朗(陆德明)、陆璪、沈传师*、沈既济*、杨惠之、张籍*、张旭、朱子奢'],
+    ['宋', '陈之奇、程师孟、丁谓、范成大、范纯粹、范纯礼、范纯仁、范师道、范正民、范正平、范正思、范仲温、范仲淹、范周、顾逢、顾禧、郭元迈、黄由、李弥逊*、李韶、马先觉、马友直、麋溧、钱象先、许洞*、叶梦得、叶清臣、郑戬、朱长文、朱勔'],
+    ['元', '干文传、陆德原、郑允端'],
+    ['明', '蔡懋德*、曹察*、陈道复、陈公贤、陈继、陈裸、陈仁锡、陈镒、陈祚、戴冠、都穆、杜琼、杜寅、冯梦龙、高启、葛贤、龚元祥、顾琇、顾宗孟、郭谏臣、韩奕、韩雍、皇甫孝、黄省曾、金圣叹、金士衡、金应征、孔镛、蒯祥、李朴、李日华、李应桢、刘杲、刘珏、刘溥、刘曙、刘铉、刘政、卢渭、陆粲、陆师道、陆完、陆治、吕纯如、钱谷、钱毂、申时行、沈铠、沈扬、沈钟、沈周、施盘、宋克、宋学朱、唐寅(唐伯虎)、王鏊、王宾、王宠、王谷祥、王敬臣、王稚登、文璧(文徵明)、文彬、文雏、文俶、文从简、文洪、文林、文森、文元发、文元善、文震孟、吴宽、吴一鹏、谢徽、徐南复、徐汧、徐有贞、许炎、许自昌、薛己、颜佩韦、杨基、杨念如、杨廷枢、杨循吉、杨翥、姚希孟、叶茵、尤安礼、元素、袁洪愈、袁表、张基、张灵、张世伟、张适、张献翼、赵宦光、赵忠、郑敷教、周奎、周顺昌、周文元、朱颢、朱鹤龄、朱纨、祝允明'],
+    ['清', '陈初哲、陈明智、陈惟中、褚廷璋、范必英、冯桂芬、顾广圻、顾沅、何焯、洪钧、胡莲仙、黄丕烈、惠栋、惠周惕、嵇曾筠*、嵇璜*、姜晟、蒋杲、蒋元益、蒋埴、李锐、缪遵义、倪定得、潘世恩、潘世璜、潘奕隽、潘祖荫、彭定求、彭启丰、彭希洛、钱棨、钱中谐、沈德潜、沈复、沈华、沈起凤、施锦、宋德宜、宋翔凤、汪士鋐、汪琬、王韬、王世琛、王武、王翼孙、文秉、文乘、吴大澂、吴士玉、徐枋、徐开禧、徐小香、徐扬、许定升、许廷鑅、严禹沛、严禹嵘、杨无咎、杨引传、叶桂(叶天士)、尹明廷、尤侗、俞菊笙、余萧客、袁廷椿、袁学澜、张乔栋、张宗苍、朱骏声']
+  ];
+
+  const RELATED_FIGURES = [
+    ['春秋', '范蠡、干将、莫邪、孙武、西施、伍员、吴王夫差、吴王阖闾'],
+    ['战国 / 秦', '黄歇；项籍(项羽)、项梁'],
+    ['汉 / 三国', '第五伦、任延、张霸、钟离意；孙策、孙权、太史享、滕胤、许贡、周瑜、朱治'],
+    ['南北朝 / 隋', '何敬容、何远、江革、沈君理、王规、萧缅、谢举；刘权'],
+    ['唐', '白居易、狄兼谟、范传正、刘禹锡、韦应物、王仲舒、杨发'],
+    ['宋', '包恢、常懋、陈靖、陈公辅、陈省华、程元凤、洪遵、胡松年、胡颖、黄震、梁克家、梅挚、米芾、司马光、孙觉、滕宗谅、滕元发、汪应辰、王禹偁、王质、文天祥、吴潜、吴渊、向子諲、萧燧、虞允文、张浚、张克戬、张孝祥、赵鼎、周葵'],
+    ['元 / 明', '张士诚；况钟、任环、石昆玉、仇英、王观、王仪、魏观、邢宥'],
+    ['清', '陈鹏年、林则徐、乔松年、王仁堪、薛焕']
+  ];
+
+  const MODERN_FIGURES = [
+    ['政治军事', '陈健、陈中孚、龚正、孟建柱、严家淦'],
+    ['文化艺术', '包天笑、费穆、郭绍虞、顾传玠、顾廷龙、顾颉刚、胡绳、李中清、沈寿、陶金、吴湖帆、吴梅、吴作人、颜文樑、叶圣陶、叶至善、周瘦鹃'],
+    ['科学技术', '贝聿铭、蔡吉人、陈太一、陈志明、程耿东、程民德、丁大钊、冯端、顾健人、顾诵芬、顾逸东、顾翼东、何鸣元、何泽慧、洪家兴、李德生、李竞雄、李敏华、李依依、李正名、李政道、刘守仁、陆军、陆汝铃、陆熙炎、潘承洞、钱易、宋鸿钊、宋湛谦、苏肇冰、孙钧、谈镐生、汪品先、汪闻韶、王大珩、王家骐、王守觉、王守武、王志珍、吴传钧、吴培亨、吴仲华、夏建白、谢毓元、徐晓白、杨惠根、杨培东、姚熹、殷瑞钰、殷震、殷之文、于文虎、张钟华、赵铠、赵佩之、周邦新、周干峙、朱能鸿'],
+    ['演艺明星', '韩雪、刘嘉玲、潘迎紫、汪涵、王珮瑜、吴磊、朱迅']
+  ];
+
+  // 阿婆话非遗：30项国家级非物质文化遗产（每条精炼 ≤50 字）
+  const NATIONAL_FEIYI = [
+    ['桃花坞木版年画','传统美术','始于明代，与杨柳青并称“南桃北柳”。经画稿、刻版、套印制成，被誉为“东方古艺之花”，曾影响浮世绘。'],
+    ['苏绣','传统美术','中国四大刺绣之一，西汉已见记载。明代形成“精细雅洁”风格，含平绣、乱针绣、双面绣等，针法四十余种。'],
+    ['苏州泥塑','传统美术','中国四大泥塑之一，分殿堂神佛塑像与“虎丘泥人”小品，以画塑结合、高雅细腻著称，尤以戏文泥塑最具特色。'],
+    ['苏州灯彩','传统美术','始于南北朝，集扎、糊、剪、绘、饰于一体，以园林亭台为造型、丝绸为灯身，素有“精、细、美、雅”特色。'],
+    ['苏州玉雕','传统美术','春秋时期技艺已高超，《天工开物》赞“工巧则推苏郡”。明代“子冈玉”名震京师，讲究“空、飘、细”。'],
+    ['光福核雕','传统美术','始于明代，以橄榄核为材，代表作“核舟”门窗可开合。沿袭五刀定位法，以小见大、构思奇特。'],
+    ['苏派盆景技艺','传统美术','源于唐、成于清，核心为“粗扎细剪，以剪为主”。讲究“六分自然，四分加工”，极具文人诗画意趣。'],
+    ['吴地宝卷','民间文学','又称宣卷，源于唐代变文俗讲，已有千年历史。分木鱼宣卷与丝弦宣卷，讲唱劝善故事与神话传说。'],
+    ['吴歌','民间文学','与水乡稻作文化共生，无乐器伴奏，善用双关叠句。长篇叙事《五姑娘》被誉为民间叙事诗重大发现。'],
+    ['昆曲','传统戏剧','发源昆山、兴盛苏州，2001年列入人类非遗代表作。以曲笛伴奏，融歌舞表演于一体，被誉为“百戏之祖”。'],
+    ['苏剧','传统戏剧','苏州地方戏剧，已有300多年历史，前身为“苏滩”。以太平调为代表，唱腔优美婉转、表演细腻典雅。'],
+    ['滑稽戏','传统戏剧','发源于苏州，以吴语为舞台语言，讲究“说、噱、做、唱”，借方言幽默铺设包袱，在笑声中描摹市民生活。'],
+    ['苏州评弹','曲艺','评话（只说不唱）与弹词（说唱兼备、三弦琵琶）合称，吴语说书代表，形成24种流派唱腔。'],
+    ['宋锦织造技艺','传统技艺','2009年列入人类非遗。经纬联合显花，需二十余道工序，几何纹填花卉，艳而不俗、古朴高雅。'],
+    ['苏州缂丝织造技艺','传统技艺','2009年列入人类非遗。采用“通经断纬”技法，图案不分正反，誉称“织中之圣”“一寸缂丝一寸金”。'],
+    ['香山帮传统建筑营造技艺','传统技艺','2009年列入人类非遗。集木、石、瓦、彩绘等工种，代表作有北京故宫、拙政园、留园及海外明轩。'],
+    ['苏州御窑金砖制作技艺','传统技艺','产于相城陆慕，取阳澄湖畔黄泥，二十九道工序历时一年多，敲之作金石之声，专供故宫太和殿铺地。'],
+    ['明式家具制作技艺','传统技艺','明中叶起以紫檀、花梨等硬木制作，采用榫卯与生漆工艺，讲究“简约、精巧、雅致、舒适”。'],
+    ['制扇技艺','传统技艺','含折扇、檀香扇、绢宫扇三大类，统称“苏州雅扇”。竹骨打磨细腻，檀香扇拉花烫花尤为精巧。'],
+    ['剧装戏具制作技艺','传统技艺','集造型、印绘、刺绣于一体，为京剧、昆曲等90余剧种定制戏服道具，当年四大名旦剧装均出自苏州。'],
+    ['苏州民族乐器制作技艺','传统技艺','兴于明清昆曲评弹繁荣期，代表有虎丘牌二胡、古筝、琵琶及复原箜篌，音色甜美纯净、穿透力强。'],
+    ['苏州书画装裱修复技艺','传统技艺','又称“苏裱”“吴装”，明代已有“吴装最善”之誉。古画修复沿用宋代“宣和裱”，配色高雅熨贴。'],
+    ['碧螺春制作技艺','传统技艺','产于洞庭东、西山，中国十大名茶。经六道工序炒揉结合，条索卷曲如螺、满身披毫，康熙赐名“碧螺春”。'],
+    ['姜思序堂国画颜料制作技艺','传统技艺','创于明末清初，选料纯正、手工研漂，齐白石、徐悲鸿等大师常用，色泽鲜明、多裱不脱、经久不变。'],
+    ['玄妙观道教音乐','传统音乐','可追溯至西晋，分器乐与经韵声乐，融入吴歌与江南丝竹元素，法事中还穿插“飞钹”绝技。'],
+    ['雷允上六神丸制作技艺','传统医药','始于清同治初年，吴门医派微丸代表。制品小如芥子，处方为国家绝密，被誉为“中药抗生素”。'],
+    ['苏州端午习俗','民俗','2009年列入人类非遗。独具特色纪念吴国名将伍子胥，含胥江龙舟竞渡、悬艾叶、佩百索、吃端午饭等。'],
+    ['甪直水乡妇女服饰','民俗','流行于甪直、胜浦等地，由鬅鬅头、拼接包头、大襟衣、襡裙等组成，兼顾稻作实用与水乡审美。'],
+    ['苏州轧神仙庙会','民俗','始自宋代，每年农历四月十四在阊门福济观举行，纪念吕洞宾诞辰，融合道教、医药、花市与民俗小吃。'],
+    ['圣堂庙会','民俗','又称“春会”，流布阳澄湖镇，农历三月廿六至廿八举行，抬神出巡、丝竹奏乐、舞龙踩高跷，热闹非凡。']
+  ];
+
+  // 阿婆话非遗：64项省级非物质文化遗产名录（仅名录与类别）
+  const PROVINCIAL_FEIYI = [
+    ['苏州发绣','传统美术'], ['苏州红木雕刻','传统美术'], ['苏州佛像雕刻','传统美术'],
+    ['苏州剪刻纸','传统美术'], ['苏州竹刻','传统美术'], ['苏州牙雕','传统美术'],
+    ['胜浦山歌','民间文学'], ['胜浦宣卷','民间文学'], ['寒山拾得传说','民间文学'],
+    ['白洋湾山歌','民间文学'], ['阳澄渔歌','民间文学'], ['苏州吟诵','民间文学'],
+    ['甪直连厢','传统舞蹈'], ['姑苏舞龙灯','传统舞蹈'], ['苏州锡剧','传统戏剧'],
+    ['金山石雕','传统技艺'], ['藏书澄泥石刻','传统技艺'], ['苏州碑刻技艺','传统技艺'],
+    ['陆慕蟋蟀盆制作技艺','传统技艺'], ['黄天源苏式糕团制作技艺','传统技艺'], ['稻香村苏式月饼制作技艺','传统技艺'],
+    ['叶受和苏式糕点制作技艺','传统技艺'], ['采芝斋苏式糖果制作技艺','传统技艺'], ['陆稿荐苏式卤菜制作技艺','传统技艺'],
+    ['苏式卤汁豆腐干制作技艺','传统技艺'], ['苏州砖雕','传统技艺'], ['苏州漳缎织造技艺','传统技艺'],
+    ['乾生元枣泥麻饼制作技艺','传统技艺'], ['木渎石家鲃肺汤制作技艺','传统技艺'], ['苏州织造官府菜制作技艺','传统技艺'],
+    ['苏州青砖青瓦制作技艺','传统技艺'], ['苏州漆器制作技艺','传统技艺'], ['七栀古船制作技艺','传统技艺'],
+    ['甪直萝卜制作技艺','传统技艺'], ['四经绞罗织造技艺','传统技艺'], ['纱罗织造技艺','传统技艺'],
+    ['苏派鸟笼制作技艺','传统技艺'], ['青铜失蜡铸造技艺','传统技艺'], ['苏帮菜烹制技艺','传统技艺'],
+    ['藏书羊肉制作技艺','传统技艺'], ['传统古铜器制作技艺','传统技艺'], ['仿古铜炉制作技艺','传统技艺'],
+    ['传统铜器锤揲技艺','传统技艺'], ['古法金属凿刻技艺','传统技艺'], ['苏钟制作与修理技艺','传统技艺'],
+    ['浒墅关草席制作技艺','传统技艺'], ['苏州茉莉花茶制作技艺','传统技艺'], ['苏州水乡木船制作技艺','传统技艺'],
+    ['苏州湖笔制作技艺','传统技艺'], ['聚新春紧酵馒头制作技艺','传统技艺'], ['苏州江南丝竹','传统音乐'],
+    ['木渎十番','传统音乐'], ['闵氏伤科疗法','传统医药'], ['吴氏疗科疗法','传统医药'],
+    ['宋氏耳针','传统医药'], ['雷允上泛丸制作技艺','传统医药'], ['吴门医派膏方制作技艺','传统医药'],
+    ['李良济膏方制作技艺','传统医药'], ['东山台阁','传统体育、游艺与杂技'], ['江南船拳','传统体育、游艺与杂技'],
+    ['古胥门元宵灯会','民俗'], ['胜浦水乡妇女服饰','民俗'], ['邓尉探梅','民俗'], ['苏州冬至习俗','民俗']
+  ];
+
+  // 雀圣看苏州：顶奢酒店（含所属集团与定位）、豪华级别酒店、500强企业、摩天高楼TOP20、五区商场列表、七普人口核心数据
+  // [酒店名称, 所在街道/板块, 所属集团, 定位]
+  const LUXURY_HOTELS = [
+    ['苏州四季酒店','金鸡湖','四季','高端奢华'],
+    ['苏州狮山悦榕庄','狮山','雅高/悦榕庄','度假奢华'],
+    ['苏州阳澄湖悦榕庄','阳澄湖','雅高/悦榕庄','度假奢华'],
+    ['苏州柏悦酒店','金鸡湖','凯悦','标准奢华'],
+    ['苏州丽思卡尔顿酒店','金阊','万豪','标准奢华'],
+    ['苏州W酒店','金鸡湖','万豪','入门奢华/时尚奢华'],
+    ['苏州金普顿竹辉酒店','双塔','洲际','入门奢华/特色奢华'],
+    ['苏州裸心泊','镇湖','裸心','度假奢华'],
+    ['涵玉晓筑','香山','SLH/希尔顿','特色奢华/度假奢华']
+  ];
+
+  // 豪华级别酒店：[酒店名称, 所属区县, 所属集团, 定位, 乡镇街道归属]
+  const UPSCALE_HOTELS = [
+    // 苏州工业园区 (20)
+    ['苏州尼依格罗酒店','苏州工业园区','尼依格罗','高端豪华','金鸡湖'],
+    ['苏州园区香格里拉大酒店','苏州工业园区','香格里拉','高端豪华','金鸡湖'],
+    ['苏州洲际酒店','苏州工业园区','洲际','高端豪华','金鸡湖'],
+    ['苏州阳澄湖喜来登酒店','苏州工业园区','万豪','度假豪华','唯亭'],
+    ['苏州阳澄湖泰康万豪酒店','苏州工业园区','万豪','度假豪华','唯亭'],
+    ['苏州阳澄湖澜廷度假酒店','苏州工业园区','单体酒店','度假豪华','唯亭'],
+    ['苏州阳澄湖国寿君澜度假酒店','苏州工业园区','君亭','度假豪华','唯亭'],
+    ['苏州尼盛万丽酒店','苏州工业园区','万豪','时尚豪华','金鸡湖'],
+    ['苏州金鸡湖英迪格酒店','苏州工业园区','洲际','特色豪华','金鸡湖'],
+    ['苏州阳澄半岛英迪格酒店','苏州工业园区','洲际','特色豪华','唯亭'],
+    ['苏州金鸡湖兰博基尼书苑酒店','苏州工业园区','兰博基尼','特色豪华','金鸡湖'],
+    ['美叙·禧呈悦斜塘老街酒店','苏州工业园区','美叙','特色豪华','金鸡湖'],
+    ['苏州金鸡湖凯宾斯基大酒店','苏州工业园区','凯宾斯基','标准豪华','金鸡湖'],
+    ['苏州凯悦酒店','苏州工业园区','凯悦','标准豪华','金鸡湖'],
+    ['苏州希尔顿酒店','苏州工业园区','希尔顿','标准豪华','金鸡湖'],
+    ['苏州中茵皇冠假日酒店','苏州工业园区','洲际','标准豪华','金鸡湖'],
+    ['苏州金鸡湖大酒店','苏州工业园区','单体酒店','标准豪华','金鸡湖'],
+    ['苏州独墅湖世尊酒店','苏州工业园区','世尊','标准豪华','斜塘'],
+    ['苏州尼盛万豪行政公寓','苏州工业园区','万豪','长住豪华','金鸡湖'],
+    ['苏州万怡酒店','苏州工业园区','万豪','入门豪华','金鸡湖'],
+    // 姑苏区 (14)
+    ['苏州平江书香府邸','姑苏区','书香','古建豪华','平江'],
+    ['苏州山塘书香府邸','姑苏区','书香','古建豪华','金阊'],
+    ['苏州畅园有熊酒店','姑苏区','万科','古建豪华','金阊'],
+    ['苏州平江路颐和松茂居','姑苏区','颐和','古建豪华','平江'],
+    ['苏州山塘街万达颐华府邸酒店','姑苏区','万达','古建豪华','虎丘'],
+    ['苏州美罗无名初疗愈酒店','姑苏区','单体酒店','特色豪华','平江'],
+    ['苏州南园宾馆','姑苏区','单体酒店','特色豪华','双塔'],
+    ['苏州吴宫泛太平洋酒店','姑苏区','泛太平洋','标准豪华','沧浪'],
+    ['苏州万豪酒店','姑苏区','万豪','标准豪华','金阊'],
+    ['苏州雅辰悦居酒店','姑苏区','信德','标准豪华','双塔'],
+    ['苏州山塘街华贸姑苏里酒店公寓','姑苏区','单体酒店','长住豪华','金阊'],
+    ['苏州平江华府精品酒店','姑苏区','单体酒店','入门豪华','平江'],
+    ['苏州吴宫御宴酒店','姑苏区','单体酒店','入门豪华','沧浪'],
+    ['苏州金陵雅都大酒店','姑苏区','金陵','入门豪华','金阊'],
+    // 虎丘区 (12)
+    ['苏州香格里拉大酒店','虎丘区','香格里拉','高端豪华','狮山'],
+    ['苏州树山裸心隐乡酒店','虎丘区','裸心','度假豪华','通安'],
+    ['苏州太湖裸心隐乡酒店','虎丘区','裸心','度假豪华','镇湖'],
+    ['苏州狮山悦椿酒店','虎丘区','雅高/悦榕庄','度假豪华','狮山'],
+    ['苏州古运河英迪格酒店','虎丘区','洲际','特色豪华','狮山'],
+    ['苏州日航酒店','虎丘区','大仓','标准豪华','狮山'],
+    ['苏州高新希尔顿酒店','虎丘区','希尔顿','标准豪华','通安'],
+    ['苏州龙之梦大酒店','虎丘区','龙之梦','标准豪华','东渚'],
+    ['苏州新城花园丽呈华廷酒店','虎丘区','丽呈','入门豪华','狮山'],
+    ['苏州合景万怡酒店','虎丘区','万豪','入门豪华','狮山'],
+    ['苏州王府金科大酒店','虎丘区','金科','入门豪华','枫桥'],
+    ['苏州清山会议中心','虎丘区','单体酒店','会议豪华','东渚'],
+    // 吴中区 (16)
+    ['苏州太美逸郡酒店','吴中区','单体酒店','度假豪华','香山'],
+    ['苏州太湖万丽酒店','吴中区','万豪','时尚豪华','香山'],
+    ['苏州太湖万豪酒店','吴中区','万豪','标准豪华','香山'],
+    ['苏州尹山湖希尔顿酒店','吴中区','希尔顿','标准豪华','郭巷'],
+    ['苏州吴中希尔顿酒店','吴中区','希尔顿','标准豪华','太湖'],
+    ['苏州东山宾馆','吴中区','单体酒店','标准豪华','东山'],
+    ['苏州宝带桥国际大酒店','吴中区','单体酒店','入门豪华','城南'],
+    ['苏州澹台湖大酒店','吴中区','单体酒店','入门豪华','城南'],
+    ['苏州环秀晓筑养生度假村','吴中区','单体酒店','入门豪华/度假豪华','越溪'],
+    ['苏州黄金水岸大酒店','吴中区','单体酒店','入门豪华','胥口'],
+    ['苏州清风明月大酒店','吴中区','单体酒店','入门豪华','郭巷'],
+    ['苏州苏苑饭店','吴中区','单体酒店','入门豪华','长桥'],
+    ['苏州太湖高尔夫酒店','吴中区','单体酒店','入门豪华/特色豪华','香山'],
+    ['苏州太美香谷里酒店','吴中区','单体酒店','入门豪华','香山'],
+    ['苏州石湖金陵花园酒店','吴中区','金陵','入门豪华','越溪'],
+    ['苏州香山国际大酒店','吴中区','单体酒店','会议豪华','香山'],
+    // 相城区 (7)
+    ['苏州阳澄湖悦柳酒店','相城区','雅高/悦榕庄','度假豪华','阳澄湖'],
+    ['苏州中惠铂尔曼酒店','相城区','雅高','标准豪华','澄阳'],
+    ['金海华LOHAS 华屿东方酒店','相城区','单体酒店','入门豪华','元和'],
+    ['苏州阳澄喜柯大酒店','相城区','单体酒店','入门豪华','阳澄湖'],
+    ['苏州悦季元来酒店','相城区','单体酒店','入门豪华','元和'],
+    ['苏州高铁金科大酒店','相城区','金科','入门豪华','北河泾'],
+    ['苏州国际会议酒店','相城区','单体酒店','会议豪华','北河泾']
+  ];
+
+  const TOP500_CORPS = [
+    { name: '协鑫集团', loc: '东渚', badges: ['中国企业500强', '民企500强(百强)', '制造业民企50强'] },
+    { name: '同程旅行', loc: '斜塘', badges: ['民企500强(百强)'] },
+    { name: '阿特斯', loc: '枫桥', badges: ['中国民企500强', '制造业民企500强'] },
+    { name: '东山精密', loc: '东山', badges: ['中国民企500强', '制造业民企500强'] },
+    { name: '旭创科技', loc: '胜浦', badges: ['中国民企500强', '制造业民企500强'] },
+    { name: '中亿丰', loc: '澄阳', badges: ['中国民企500强'] },
+    { name: '江苏吴中', loc: '郭巷', badges: ['中国民企500强'] },
+    { name: '金螳螂', loc: '吴门桥', badges: ['中国民企500强'] },
+    { name: '江南化纤', loc: '黄埭', badges: ['制造业民企500强'] },
+    { name: '东吴黄金', loc: '唯亭', badges: ['制造业民企500强'] },
+    { name: '科沃斯', loc: '太湖', badges: ['制造业民企500强'] }
+  ];
+
+  const SKYSCRAPERS = [
+    [1,'苏州九龙仓国际金融中心',450,92,'金鸡湖','江苏省第一高楼'],
+    [2,'苏州新鸿基环球贸易广场',310,69,'金鸡湖',''],
+    [3,'东方之门',302,66,'金鸡湖','异形高楼'],
+    [4,'环球188-A座',282,49,'金鸡湖',''],
+    [5,'环球188-B座',258,46,'金鸡湖',''],
+    [6,'芯城汇主楼',234,57,'北河泾',''],
+    [7,'苏州新地中心-A座',232,54,'狮山',''],
+    [8,'苏州中海财富中心-A座',230,44,'金鸡湖',''],
+    [9,'苏州现代传媒广场-A座',229,50,'金鸡湖',''],
+    [10,'中润苏州中心',228,43,'长桥',''],
+    [11,'中新大厦',223,49,'斜塘',''],
+    [12,'月亮湾建屋广场-E座',223,44,'斜塘',''],
+    [13,'苏州中心广场-9号楼',222,62,'金鸡湖',''],
+    [14,'苏州恒泰自贸商务中心',221,45,'跨塘',''],
+    [15,'龙湖狮山天街',218,46,'狮山',''],
+    [16,'天都大厦-A座',217,45,'狮山',''],
+    [17,'中海星湖ONE',208,53,'金鸡湖',''],
+    [18,'苏州湾畔商务中心',202,50,'太湖',''],
+    [19,'雅戈尔太阳城-A座',200,52,'胜浦','住宅'],
+    [20,'雅戈尔太阳城-B座',200,52,'胜浦','住宅']
+  ];
+
+  // [商场名称, 区县, 商圈/地点, 邻近地铁站, 备注]
+  const SUZHOU_MALLS = [
+    ['苏州中心商场','苏州工业园区','湖西','东方之门','超大型商场、核心商业中心'],
+    ['比斯特苏州购物村','苏州工业园区','阳澄半岛','/','超大型商场、核心商业中心'],
+    ['永旺梦乐城钟南街店','苏州工业园区','东沙湖','钟南街','主要商业中心'],
+    ['苏州新光天地','苏州工业园区','湖东','时代广场','主要商业中心'],
+    ['苏州久光百货','苏州工业园区','湖东','时代广场','主要商业中心'],
+    ['苏州印象城','苏州工业园区','湖西','中央公园','主要商业中心'],
+    ['圆融时代广场','苏州工业园区','湖东','时代广场','主要商业中心'],
+    ['诚品生活苏州','苏州工业园区','湖东','时代广场','主要商业中心'],
+    ['邻瑞广场','苏州工业园区','双湖','华莲','主要商业中心'],
+    ['金鸡湖天虹购物中心','苏州工业园区','湖西','中央公园','主要商业中心'],
+    ['奥体中心商业广场','苏州工业园区','奥体','苏州奥体中心',''],
+    ['龙湖星湖天街','苏州工业园区','青剑湖','/',''],
+    ['星悦汇','苏州工业园区','湖西','东方之门',''],
+    ['星澜荟','苏州工业园区','奥体','涵青桥',''],
+    ['时尚舞台奥特莱斯','苏州工业园区','高贸区','/',''],
+    ['万科美好广场','苏州工业园区','娄葑','徐家浜',''],
+    ['苏悦广场','苏州工业园区','湖西','星海广场',''],
+    ['中天湖畔广场','苏州工业园区','湖西','烟雨桥',''],
+    ['星海生活广场','苏州工业园区','湖西','星海广场',''],
+    ['翰林邻里中心','苏州工业园区','独墅湖高教区','仁爱路',''],
+    ['凤凰广场','苏州工业园区','湖西','星海广场',''],
+    ['文星广场','苏州工业园区','独墅湖高教区','仁爱路',''],
+    ['联丰广场','苏州工业园区','斜塘','斜塘',''],
+    ['新城邻里中心','苏州工业园区','湖西','积翠桥',''],
+    ['环球188广场','苏州工业园区','湖西','星海广场',''],
+    ['阳澄湖邻里中心','苏州工业园区','青剑湖','/',''],
+    ['金鸡湖商业广场','苏州工业园区','湖东','星湖街',''],
+    ['独墅湖邻里中心','苏州工业园区','月亮湾','独墅湖邻里中心',''],
+    ['合乐城','苏州工业园区','娄葑','惹云桥',''],
+    ['领汇广场','苏州工业园区','白塘','南施街',''],
+    ['佳兆巷邻里中心','苏州工业园区','奥体','儿童医院总院',''],
+    ['星汇生活广场','苏州工业园区','湖东','华池浜',''],
+    ['双湖广场','苏州工业园区','娄葑','墅浦路北',''],
+    ['月光码头','苏州工业园区','湖东','文化博览中心',''],
+    ['方洲邻里中心','苏州工业园区','奥体','方洲公园',''],
+    ['东沙湖邻里中心','苏州工业园区','东沙湖','东沙湖',''],
+    ['688艺术潮流空间','苏州工业园区','湖西','东方之门',''],
+    ['丰隆汇购物中心','苏州工业园区','湖东','苏州当代美术馆',''],
+    ['欧尚商业中心','苏州工业园区','奥体','/',''],
+    ['曼哈顿广场','苏州工业园区','青剑湖','/',''],
+    ['星悦里怡邻','苏州工业园区','阳澄半岛','/',''],
+    ['顺达广场','苏州工业园区','双湖','莲池桥',''],
+    ['圆融星座购物中心','苏州工业园区','湖东','苏州当代美术馆',''],
+    ['苏州万象天地','姑苏区','石路','石路','主要商业中心'],
+    ['仁恒仓街商业广场','姑苏区','相门','相门','主要商业中心'],
+    ['平江万达广场','姑苏区','平江新城','平泷路东','主要商业中心'],
+    ['美罗百货观前店','姑苏区','观前街','察院场','主要商业中心'],
+    ['石路国际商城','姑苏区','石路','石路','主要商业中心'],
+    ['竹辉环宇荟','姑苏区','南门','南园北路',''],
+    ['无界美罗小奢中心','姑苏区','拙政园','拙政园苏博',''],
+    ['海市山塘','姑苏区','石路','山塘街',''],
+    ['苏州金地广场','姑苏区','南门','南门',''],
+    ['龙湖胥江天街','姑苏区','劳动路','劳动路',''],
+    ['石路天虹购物中心','姑苏区','石路','石路',''],
+    ['苏州复悦城','姑苏区','金阊新城','富强',''],
+    ['金门国际商业广场','姑苏区','寒山寺','西环路',''],
+    ['苏州世贸生活广场','姑苏区','沧浪新城','新郭',''],
+    ['韩国购物城','姑苏区','观前街','悬桥巷',''],
+    ['苏州人民广场','姑苏区','观前街','察院场',''],
+    ['观前街1号','姑苏区','观前街','悬桥巷',''],
+    ['泰华商城','姑苏区','南门','南门',''],
+    ['石路奥特莱斯','姑苏区','石路','石路',''],
+    ['汇邻广场','姑苏区','南环路','团结桥',''],
+    ['西城永捷商业广场','姑苏区','石路','广济南路',''],
+    ['亿象城','姑苏区','沧浪新城','友联',''],
+    ['苏州城市生活广场','姑苏区','平江新城','平泷路东',''],
+    ['石路太阳广场','姑苏区','石路','石路',''],
+    ['今雨荟','姑苏区','石路','桐泾北路',''],
+    ['第一百货','姑苏区','观前街','察院场',''],
+    ['长发商厦','姑苏区','观前街','悬桥巷',''],
+    ['龙湖狮山天街','虎丘区','新区狮山','狮山路','超大型商场、核心商业中心'],
+    ['金鹰奥莱中心','虎丘区','新区狮山','狮子山','主要商业中心'],
+    ['永旺梦乐城苏州新区店','虎丘区','浒墅关','苏州新区火车站','主要商业中心'],
+    ['绿宝广场','虎丘区','新区狮山','何山','主要商业中心'],
+    ['泉屋百货','虎丘区','新区狮山','玉山路','主要商业中心'],
+    ['苏州科技城丰茂里','虎丘区','科技城','/',''],
+    ['阳山美好荟','虎丘区','阳山','/',''],
+    ['星悦里科技城店','虎丘区','科技城','/',''],
+    ['汇金商业广场','虎丘区','横塘','/',''],
+    ['马涧商业广场','虎丘区','马涧','/',''],
+    ['星韵宝龙广场','虎丘区','横塘','横山',''],
+    ['苏州红唐','虎丘区','新区狮山','沙金桥',''],
+    ['狮山梦之城','虎丘区','新区狮山','索山桥西',''],
+    ['易生活购物公园','虎丘区','新区狮山','塔园路',''],
+    ['科技城梦之城','虎丘区','科技城','/',''],
+    ['港龙城商业广场','虎丘区','枫桥','西津桥',''],
+    ['美罗百货新区店','虎丘区','新区狮山','玉山路',''],
+    ['龙湖东吴天街','吴中区','吴中城区','石湖东路','主要商业中心'],
+    ['苏州悠方购物中心','吴中区','金枫路','金枫路','主要商业中心'],
+    ['吴中万达广场','吴中区','吴中城区','新家桥','主要商业中心'],
+    ['尹山湖歌林公园','吴中区','尹山湖','独墅湖南','主要商业中心'],
+    ['苏州湾歌林公园','吴中区','吴中太湖新城','/','主要商业中心'],
+    ['永旺梦乐城吴中店','吴中区','吴中太湖新城','/','主要商业中心'],
+    ['SM城市广场','吴中区','越溪','越溪',''],
+    ['丽丰购物中心','吴中区','吴中城区','宝带路',''],
+    ['长申购物中心','吴中区','尹山湖','郭苑路',''],
+    ['木渎天虹购物中心','吴中区','木渎','渎川桥',''],
+    ['太湖中心Mall','吴中区','太湖度假区','/',''],
+    ['苏州湾中心广场','吴中区','吴中太湖新城','木里',''],
+    ['金鑫大运城','吴中区','苏福路','大治桥',''],
+    ['长江壹号生活广场','吴中区','苏福路','西跨塘',''],
+    ['海星生活广场','吴中区','吴中城区','石湖东路',''],
+    ['苏悦汇商业广场','吴中区','石湖','/',''],
+    ['惠润金峰邻里中心','吴中区','木渎南','/',''],
+    ['万嘉生活广场','吴中区','甪直','/',''],
+    ['苏州大悦城','相城区','龙道浜','龙道浜','超大型商场、核心商业中心'],
+    ['龙湖相城天街','相城区','相城元和','夏圩','主要商业中心'],
+    ['高铁吾悦广场','相城区','高铁新城','大湾','主要商业中心'],
+    ['繁花商业中心','相城区','繁花','御窑','主要商业中心'],
+    ['相城天虹购物中心','相城区','相城元和','夏圩','主要商业中心'],
+    ['苏州环球港','相城区','相城元和','华元路东',''],
+    ['苏州复悦荟','相城区','黄桥','/',''],
+    ['圆融购物中心南天成路店','相城区','高铁新城','高铁苏州北站',''],
+    ['太平邻里中心','相城区','太平','/',''],
+    ['黄埭中翔生活广场','相城区','黄埭','/',''],
+    ['苏州王府井生活广场','相城区','相城元和','华元路东',''],
+    ['永金商业广场','相城区','陆慕','陆慕',''],
+    ['恒达中环百汇广场','相城区','陆慕北','阳澄湖中路',''],
+    ['漕湖商业广场','相城区','漕湖','/',''],
+    ['亿象新天地','相城区','蠡口','活力岛',''],
+    ['中翔时尚广场','相城区','蠡口','徐图港',''],
+    ['海亮香榭时光生活广场','相城区','陆慕','陆慕','']
+  ];
 
   // 锦囊奇遇赛：四枚姑苏锦囊定义
   const JINNANG_LIST = [
@@ -2439,31 +2969,85 @@
    * 九、AI 苏州话自主发言调度器（纯气泡展示，均衡概率，绝不念出）
    * ========================================================================= */
   const ChatSys = {
+    knowIdx: { 1: 0, 2: 0, 3: 0 },
+    speakerCounts: { 1: 0, 2: 0, 3: 0 },
+    playerCooldown: { 1: 0, 2: 0, 3: 0 },
+    lastSpeaker: -1,
+
+    resetRound() {
+      this.speakerCounts = { 1: 0, 2: 0, 3: 0 };
+      this.playerCooldown = { 1: 0, 2: 0, 3: 0 };
+      this.lastSpeaker = -1;
+    },
+
+    getFairnessFactor(pIdx) {
+      const activeAIs = Game.activeSeats().filter(i => !Net.isHumanSeat(i));
+      if (activeAIs.length <= 1) return 1;
+      const counts = activeAIs.map(i => this.speakerCounts[i] || 0);
+      const minCnt = Math.min(...counts);
+      const myCnt = this.speakerCounts[pIdx] || 0;
+      if (myCnt === minCnt) return this.lastSpeaker === pIdx ? 0.9 : 1.75;
+      return Math.pow(0.4, myCnt - minCnt);
+    },
+
+    emitBubble(pIdx, msg, duration = 3800) {
+      const now = Date.now();
+      State.chatCooldown = now;
+      this.playerCooldown[pIdx] = now;
+      this.speakerCounts[pIdx] = (this.speakerCounts[pIdx] || 0) + 1;
+      this.lastSpeaker = pIdx;
+      UI.showBubble(pIdx, msg, duration);
+      AudioSys.sfxChat();
+      if (Net.mode === 'host') Net.broadcastEvent({ kind: 'bubble', pid: pIdx, msg });
+    },
+
     trySpeak(pIdx, key, baseProb) {
       if (Net.mode === 'guest' || Net.isHumanSeat(pIdx) || !Game.activeSeats().includes(pIdx) || State.phase === 'ended') return false;
       const now = Date.now();
-      if (now - State.chatCooldown < 3600) return false;
+      if (now - State.chatCooldown < 2200) return false;
+      if (now - (this.playerCooldown[pIdx] || 0) < 6200) return false;
       if (State.lastChatKey === key && Math.random() < 0.72) return false;
 
       const used = State.chatCounts[key] || 0;
       const minUsed = Math.min(...Object.values(State.chatCounts));
-      let prob = baseProb * (used > minUsed ? Math.pow(0.52, used - minUsed) : 1.25);
-      prob = Math.min(0.88, Math.max(0.06, prob));
+      let prob = baseProb * (used > minUsed ? Math.pow(0.52, used - minUsed) : 1.2) * this.getFairnessFactor(pIdx);
+      prob = Math.min(0.88, Math.max(0.05, prob));
       if (Math.random() > prob) return false;
 
-      State.chatCooldown = now;
       State.chatCounts[key] = used + 1;
       State.lastChatKey = key;
-      UI.showBubble(pIdx, DIALECT_LINES[key], 3800);
-      AudioSys.sfxChat();
-      if (Net.mode === 'host') Net.broadcastEvent({ kind: 'bubble', pid: pIdx, msg: DIALECT_LINES[key] });
+      this.emitBubble(pIdx, DIALECT_LINES[key], 3800);
+      return true;
+    },
+
+    tryKnowledgeBubble(pIdx, baseProb = 0.24) {
+      const pool = KNOWLEDGE_BUBBLES[pIdx];
+      if (!pool || !pool.length) return false;
+      if (Net.mode === 'guest' || Net.isHumanSeat(pIdx) || !Game.activeSeats().includes(pIdx) || State.phase === 'ended') return false;
+      const now = Date.now();
+      if (now - State.chatCooldown < 2400) return false;
+      if (now - (this.playerCooldown[pIdx] || 0) < 6800) return false;
+
+      const prob = Math.min(0.85, Math.max(0.06, baseProb * this.getFairnessFactor(pIdx)));
+      if (Math.random() > prob) return false;
+
+      const idx = this.knowIdx[pIdx] % pool.length;
+      this.knowIdx[pIdx] = idx + 1;
+      this.emitBubble(pIdx, pool[idx], 4800);
       return true;
     },
 
     randomOtherAI(excludeIdx = -1) {
       const arr = Game.activeSeats().filter(i => i !== excludeIdx && !Net.isHumanSeat(i));
       if (!arr.length) return -1;
-      return arr[Math.floor(Math.random() * arr.length)];
+      // 优先选择本局发言次数最少的角色，避免靠后座位（如金鸡湖雀圣）被冷却窗口饿死
+      const minCnt = Math.min(...arr.map(i => this.speakerCounts[i] || 0));
+      let cands = arr.filter(i => (this.speakerCounts[i] || 0) === minCnt);
+      if (cands.length > 1) {
+        const nonLast = cands.filter(i => i !== this.lastSpeaker);
+        if (nonLast.length) cands = nonLast;
+      }
+      return cands[Math.floor(Math.random() * cands.length)];
     },
 
     armSlowTimer() {
@@ -2485,22 +3069,25 @@
       const p = State.players[pIdx];
       if (!p || Net.mode === 'guest') return;
       const waits = Rules.getListening(pIdx, p.hand);
+      let spoke = false;
       if (Net.isHumanSeat(pIdx)) {
         const aiSeat = this.randomOtherAI(pIdx);
         if (aiSeat < 0) return;
         if (waits.length >= 2) {
-          this.trySpeak(aiSeat, 'otherGood', 0.45);
+          spoke = this.trySpeak(aiSeat, 'otherGood', 0.45);
         } else if (tile === '百搭') {
-          this.trySpeak(aiSeat, 'otherBad', 0.6);
+          spoke = this.trySpeak(aiSeat, 'otherBad', 0.6);
         }
+        if (!spoke) this.tryKnowledgeBubble(aiSeat, 0.22);
       } else {
         if (waits.length > 0) {
-          this.trySpeak(pIdx, 'selfTing', 0.34);
+          spoke = this.trySpeak(pIdx, 'selfTing', 0.34);
         } else {
           const q = Rules.handQuality(p.hand);
-          if (q >= 96 && p.flowers.length >= 2) this.trySpeak(pIdx, 'selfGood', 0.24);
-          else if (q <= 54) this.trySpeak(pIdx, 'selfBad', 0.42);
+          if (q >= 96 && p.flowers.length >= 2) spoke = this.trySpeak(pIdx, 'selfGood', 0.24);
+          else if (q <= 54) spoke = this.trySpeak(pIdx, 'selfBad', 0.42);
         }
+        if (!spoke) this.tryKnowledgeBubble(pIdx, 0.20);
       }
     }
   };
@@ -3102,6 +3689,7 @@
       State.dilingReason = '';
       State.chatCounts = { slow: 0, otherGood: 0, otherBad: 0, selfGood: 0, selfBad: 0, selfTing: 0 };
       State.lastChatKey = '';
+      ChatSys.resetRound();
       State.selectedIdx = -1;
       State.advisorTile = null;
       State.pendingClaim = null;
@@ -3342,6 +3930,7 @@
     },
 
     showAdvisor() {
+      if (State.matchMode === 'online' || Net.isOnline()) return;
       const mySeat = Net.mySeat;
       if (State.phase !== 'playing' || State.inputLocked || State.turn !== mySeat || State.pendingClaim) return;
       const tile = AI.chooseDiscard(mySeat);
@@ -3858,6 +4447,10 @@
     bubbleTimers: [0, 0, 0, 0],
     waveTimers: [0, 0, 0, 0],
     toastTimer: 0,
+    codexTab: 'fan',
+    mallFilter: '核心',
+    hotelFilter: '苏州工业园区',
+    figureFilter: '代表人物',
 
     toDisplaySeat(gameSeat) {
       return (gameSeat - Net.mySeat + 4) % 4;
@@ -3867,13 +4460,259 @@
       for (let i = 0; i < 4; i++) {
         document.getElementById('av' + i).innerHTML = getAvatarSVG(i);
       }
+      if (/MicroMessenger/i.test(navigator.userAgent || '')) {
+        const wxBar = document.getElementById('wxTipBar');
+        if (wxBar) wxBar.classList.add('show');
+      }
       this.renderChallenges();
       this.syncSettingsUI();
       this.syncModeHighlights();
       makePlayers(false);
       this.renderAll();
     },
+    openCodex(tab = 'fan') {
+      this.codexTab = tab || 'fan';
+      this.renderCodexTab();
+      this.openModal('codexModal');
+    },
 
+    switchCodexTab(tab) {
+      this.codexTab = tab;
+      this.renderCodexTab();
+    },
+
+    setMallFilter(flt) {
+      this.mallFilter = flt;
+      this.renderCodexTab();
+    },
+
+    setHotelFilter(flt) {
+      this.hotelFilter = flt;
+      this.renderCodexTab();
+    },
+
+    setFigureFilter(flt) {
+      this.figureFilter = flt;
+      this.renderCodexTab();
+    },
+
+    renderCodexTab() {
+      const tab = this.codexTab || 'fan';
+      document.querySelectorAll('#codexTabs .codex-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-ctab') === tab);
+      });
+      const countEl = document.getElementById('codexCount');
+      const bodyEl = document.getElementById('codexBody');
+      if (!bodyEl) return;
+
+      if (tab === 'fan') {
+        const unlocked = new Set(State.stats.unlockedFans || []);
+        countEl.textContent = `（已点亮 ${unlocked.size} / ${FAN_CATALOG.length}）`;
+        bodyEl.innerHTML = `<div class="codex-grid">${FAN_CATALOG.map(f => {
+          const got = unlocked.has(f.name);
+          return `<div class="codex-card ${got ? '' : 'locked'}">
+            ${getFanArtSVG(f.name)}
+            <div style="font-weight:900;color:var(--gold-hi);margin-top:4px;">${f.name}</div>
+            <div style="font-size:0.78em;color:var(--muted);">${f.flowers ? `+${f.flowers}花` : '底花5花'} · ${got ? '已解锁' : '未达成'}</div>
+          </div>`;
+        }).join('')}</div>`;
+      } else if (tab === 'wenbao') {
+        countEl.textContent = `（世界遗产 ${WORLD_HERITAGE.length} 处 · 全国重点文保 ${NATIONAL_WENBAO.length} 处 · 历史名人）`;
+        const figTabs = ['代表人物', '古代苏州籍', '事迹相关', '近现当代'];
+        let figHtml = '';
+        if (this.figureFilter === '代表人物') {
+          figHtml = `<div class="xz-grid-wide">
+            ${HERO_FIGURES.map(([nm, era, bio]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${nm}</span><span class="xz-tag gold">${era}</span></div>
+                <div class="xz-desc">${bio}</div>
+              </div>
+            `).join('')}
+          </div>`;
+        } else {
+          const listMap = { '古代苏州籍': ANCIENT_FIGURES, '事迹相关': RELATED_FIGURES, '近现当代': MODERN_FIGURES };
+          const rows = listMap[this.figureFilter] || ANCIENT_FIGURES;
+          figHtml = `<div style="display:flex;flex-direction:column;gap:8px;">
+            ${rows.map(([grp, names]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${grp}</span><span class="xz-tag">${this.figureFilter}</span></div>
+                <div class="xz-desc">${names}</div>
+              </div>
+            `).join('')}
+          </div>`;
+        }
+        bodyEl.innerHTML = `
+          <div class="xz-sec-title"><span>🏛️ 世界文化遗产（苏州古典园林 &amp; 中国大运河苏州段）</span><span class="xz-tag gold">${WORLD_HERITAGE.length} 处</span></div>
+          <div class="xz-grid">
+            ${WORLD_HERITAGE.map(w => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${w.name}</span><span class="xz-tag gold">世界遗产</span></div>
+                <div class="xz-meta">${w.loc ? `${w.type} · ${w.loc}` : w.type}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="xz-sec-title"><span>📜 全国重点文物保护单位（苏州市区全览）</span><span class="xz-tag">${NATIONAL_WENBAO.length} 处</span></div>
+          <div class="xz-grid">
+            ${NATIONAL_WENBAO.map(([name, cat, loc]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag">国保</span></div>
+                <div class="xz-meta">${cat} · ${loc}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="xz-sec-title"><span>🖋️ 苏州历史名人</span><span class="xz-tag gold">代表人物 ${HERO_FIGURES.length} 位</span></div>
+          <div class="xz-filter-row">
+            ${figTabs.map(f => `<button type="button" class="xz-pill ${this.figureFilter === f ? 'active' : ''}" onclick="UI.setFigureFilter('${f}')">${f}</button>`).join('')}
+          </div>
+          ${figHtml}`;
+      } else if (tab === 'feiyi') {
+        countEl.textContent = `（国家级非遗 ${NATIONAL_FEIYI.length} 项 · 省级非遗 ${PROVINCIAL_FEIYI.length} 项）`;
+        bodyEl.innerHTML = `
+          <div class="xz-sec-title"><span>🧵 姑苏阿婆话非遗 · 国家级非物质文化遗产名录</span><span class="xz-tag jade">${NATIONAL_FEIYI.length} 项</span></div>
+          <div class="xz-grid-wide">
+            ${NATIONAL_FEIYI.map(([name, cat, desc]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag jade">${cat}</span></div>
+                <div class="xz-desc">${desc}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="xz-sec-title"><span>🪡 省级非物质文化遗产名录</span><span class="xz-tag">${PROVINCIAL_FEIYI.length} 项</span></div>
+          <div class="xz-grid">
+            ${PROVINCIAL_FEIYI.map(([name, cat]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag">${cat}</span></div>
+              </div>
+            `).join('')}
+          </div>`;
+      } else if (tab === 'suzhou') {
+        countEl.textContent = '（顶奢与豪华酒店 · 500强企业 · 摩天高楼 · 商圈商场 · 七普人口）';
+        const hotelFilters = ['苏州工业园区', '姑苏区', '虎丘区', '吴中区', '相城区'];
+        const filteredHotels = UPSCALE_HOTELS.filter(h => h[1] === this.hotelFilter);
+        const mallFilters = ['核心', '苏州工业园区', '姑苏区', '虎丘区', '吴中区', '相城区'];
+        const filteredMalls = this.mallFilter === '核心'
+          ? SUZHOU_MALLS.filter(m => m[4])
+          : SUZHOU_MALLS.filter(m => m[1] === this.mallFilter);
+
+        bodyEl.innerHTML = `
+          <div class="xz-sec-title"><span>🏨 顶奢级别酒店</span><span class="xz-tag gold">${LUXURY_HOTELS.length} 家</span></div>
+          <div class="xz-grid-wide">
+            ${LUXURY_HOTELS.map(([name, loc, grp, pos]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag gold">${pos}</span></div>
+                <div class="xz-meta">所属集团：${grp} · 所在板块：${loc}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="xz-sec-title"><span>✨ 豪华级别酒店（共 ${UPSCALE_HOTELS.length} 家）</span><span class="xz-tag jade">当前显示 ${filteredHotels.length} 家</span></div>
+          <div class="xz-filter-row">
+            ${hotelFilters.map(f => `<button type="button" class="xz-pill ${this.hotelFilter === f ? 'active' : ''}" onclick="UI.setHotelFilter('${f}')">${f}</button>`).join('')}
+          </div>
+          <div class="xz-grid-wide">
+            ${filteredHotels.map(([nm, dist, grp, pos, loc]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${nm}</span><span class="xz-tag jade">${pos}</span></div>
+                <div class="xz-meta">所属集团：${grp} · ${loc}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="xz-sec-title"><span>🏢 500 强级别企业（2025 榜单）</span><span class="xz-tag jade">${TOP500_CORPS.length} 家</span></div>
+          <div class="xz-grid-wide">
+            ${TOP500_CORPS.map(c => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${c.name}</span><span class="xz-meta">${c.loc}</span></div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">
+                  ${c.badges.map(b => `<span class="xz-tag ${b.includes('企业500强') || b.includes('百强') || b.includes('50强') ? 'gold' : 'jade'}">${b}</span>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="xz-sec-title"><span>🏙️ 苏州摩天高楼 TOP 20（200 米及以上）</span><span class="xz-tag">最高 450 米</span></div>
+          <div class="tourney-table-wrap">
+            <table class="res-table" style="margin-top:0;">
+              <tr><th>排名</th><th>大楼名称</th><th>高度(m)</th><th>层数</th><th>位置</th><th>备注</th></tr>
+              ${SKYSCRAPERS.map(([rk, nm, h, fl, loc, note]) => `
+                <tr>
+                  <td><b>#${rk}</b></td>
+                  <td style="text-align:left;font-weight:800;color:#fff6df;">${nm}</td>
+                  <td class="score-pos">${h}m</td>
+                  <td>${fl}层</td>
+                  <td>${loc}</td>
+                  <td style="font-size:0.86em;color:var(--gold-hi);">${note || '—'}</td>
+                </tr>
+              `).join('')}
+            </table>
+          </div>
+
+          <div class="xz-sec-title"><span>🛍️ 苏州重点商场与商圈（共 ${SUZHOU_MALLS.length} 座）</span><span class="xz-tag">当前显示 ${filteredMalls.length} 座</span></div>
+          <div class="xz-filter-row">
+            ${mallFilters.map(f => `<button type="button" class="xz-pill ${this.mallFilter === f ? 'active' : ''}" onclick="UI.setMallFilter('${f}')">${f === '核心' ? '★ 核心/主要商业中心' : f}</button>`).join('')}
+          </div>
+          <div class="xz-grid">
+            ${filteredMalls.map(([nm, dist, area, metro, note]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd">
+                  <span class="xz-name">${nm}</span>
+                  ${note ? `<span class="xz-tag ${note.includes('超大型') ? 'gold' : 'jade'}">${note.includes('超大型') ? '核心超大' : '主要商圈'}</span>` : ''}
+                </div>
+                <div class="xz-meta">${dist} · ${area}${metro && metro !== '/' ? ' · 🚇' + metro : ''}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="xz-sec-title"><span>📊 第七次全国人口普查核心数据（苏州市区）</span><span class="xz-tag">2020 七普</span></div>
+          <div class="xz-stat-grid">
+            <div class="xz-stat-box"><div class="xz-stat-val">517.05万</div><div class="xz-stat-lbl">苏州市区常住人口</div></div>
+            <div class="xz-stat-box"><div class="xz-stat-val">1274.83万</div><div class="xz-stat-lbl">苏州市全市域人口</div></div>
+            <div class="xz-stat-box"><div class="xz-stat-val">440.10万</div><div class="xz-stat-lbl">中心城区人口</div></div>
+            <div class="xz-stat-box"><div class="xz-stat-val">91.51%</div><div class="xz-stat-lbl">城镇化率(473.17万)</div></div>
+            <div class="xz-stat-box"><div class="xz-stat-val">146.96万</div><div class="xz-stat-lbl">大学文化程度人口</div></div>
+            <div class="xz-stat-box"><div class="xz-stat-val">48.22%</div><div class="xz-stat-lbl">流动人口(249.34万)</div></div>
+          </div>
+          <div class="xz-grid-wide">
+            <div class="xz-card">
+              <div class="xz-name">👥 性别与年龄结构</div>
+              <div class="xz-desc">男 268.14万(51.86%)，女 248.92万(48.14%)，性别比 107.72。0–14岁占 14.04%，15–59岁占 70.00%，60岁及以上占 15.96%（65+ 占 11.37%）。</div>
+            </div>
+            <div class="xz-card">
+              <div class="xz-name">🎓 学历与流动人口来源</div>
+              <div class="xz-desc">16–59岁含博士 9,232人、硕士 90,978人、本科 64.98万、大专 66.08万。省外流动人口前五：河南、安徽、山东、四川、陕西。</div>
+            </div>
+            <div class="xz-card">
+              <div class="xz-name">🏠 住房与就业结构</div>
+              <div class="xz-desc">户均住房 2.50间，人均住房面积 36.42㎡。三次产业就业比 1.26% : 42.12% : 56.62%，制造业(33.54%)与批零业(16.20%)居前。</div>
+            </div>
+          </div>`;
+      }
+    },
+
+    renderResultXinzhi() {
+      const box = document.getElementById('resXinzhi');
+      if (!box) return;
+      const pid = [1, 2, 3][Math.floor(Math.random() * 3)];
+      const pool = KNOWLEDGE_BUBBLES[pid];
+      const msg = pool[Math.floor(Math.random() * pool.length)];
+      const tagMap = { 1: '📜 书生说文保', 2: '🧵 阿婆话非遗', 3: '🏙️ 雀圣看苏州' };
+      const tabMap = { 1: 'wenbao', 2: 'feiyi', 3: 'suzhou' };
+      box.innerHTML = `
+        <div class="res-xz-card">
+          <div class="avatar" style="width:40px;height:40px;">${getAvatarSVG(pid)}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+              <span style="font-weight:900;color:var(--gold-hi);font-size:0.88em;">今日一则 · 苏州新志</span>
+              <span class="xz-tag">${tagMap[pid]}</span>
+            </div>
+            <div class="xz-desc">${msg}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+            <button class="btn" style="padding:3px 8px;font-size:0.78em;" onclick="UI.renderResultXinzhi()">换一条</button>
+            <button class="btn" style="padding:3px 8px;font-size:0.78em;" onclick="UI.openCodex('${tabMap[pid]}')">看图鉴</button>
+          </div>
+        </div>`;
+    },
     openModal(id) {
       const el = document.getElementById(id);
       if (el) el.classList.add('open');
@@ -4074,20 +4913,6 @@
           <div class="opt-card-desc">${ch.desc}</div>
         </button>
       `).join('');
-    },
-
-    openCodex() {
-      const unlocked = new Set(State.stats.unlockedFans || []);
-      document.getElementById('codexCount').textContent = `（已点亮 ${unlocked.size} / ${FAN_CATALOG.length}）`;
-      document.getElementById('codexGrid').innerHTML = FAN_CATALOG.map(f => {
-        const got = unlocked.has(f.name);
-        return `<div class="codex-card ${got ? '' : 'locked'}">
-          ${getFanArtSVG(f.name)}
-          <div style="font-weight:900;color:var(--gold-hi);margin-top:4px;">${f.name}</div>
-          <div style="font-size:0.78em;color:var(--muted);">${f.flowers ? `+${f.flowers}花` : '底花5花'} · ${got ? '已解锁' : '未达成'}</div>
-        </div>`;
-      }).join('');
-      this.openModal('codexModal');
     },
 
     renderTracker() {
@@ -4294,7 +5119,9 @@
         if (State.selectedIdx >= 0 && State.players[mySeat].hand[State.selectedIdx]) {
           btns.push(`<button class="btn btn-jade" onclick="Game.onTileClick(${State.selectedIdx})">打出 ${State.players[mySeat].hand[State.selectedIdx]}</button>`);
         }
-        btns.push(`<button class="btn" onclick="Game.showAdvisor()">💡 军师提示</button>`);
+        if (State.matchMode !== 'online' && !Net.isOnline()) {
+          btns.push(`<button class="btn" onclick="Game.showAdvisor()">💡 军师提示</button>`);
+        }
       }
       bar.innerHTML = btns.join('');
     },
@@ -4368,6 +5195,7 @@
         else if (State.matchMode === 'jinnang') nextLabel = '🏆 查看奇遇赛总榜';
       }
       document.getElementById('resNextBtn').textContent = nextLabel;
+      this.renderResultXinzhi();
       this.openModal('resultModal');
     },
 
