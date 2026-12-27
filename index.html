@@ -3,12 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.7</title>
-  <!-- 优先调用本机「方正金陵」，非阻塞异步补充霞鹜文楷雕版风字体；纯离线或慢网时首屏秒开回退系统宋/楷体 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" media="print" onload="this.media='all'" />
-  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" /></noscript>
-  <!-- 联机对战局专用轻量 P2P 库（defer 延迟加载，不影响纯离线单机游玩） -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <title>苏州麻将 v2.7.1</title>
+  <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
       --bg-center: #1b5c4d;
@@ -1602,12 +1598,17 @@
       :root, body.scale-large, body.scale-xlarge {
         --tw: calc((100vw - 38px) / 7);
         --th: calc(((100vw - 38px) / 7) * 1.36);
-        --rw: 24px; --rh: 34px;
+        --rw: 19px; --rh: 27px;
         --mw: 24px; --mh: 34px;
         --fw: 22px; --fh: 31px;
         --side-w: 66px;
         --base-fs: 12px;
       }
+      .river { gap: 1.5px; }
+      .river.dense { gap: 1px; }
+      .river.dense .tile-river { width: 17px; height: 24px; }
+      .river.ultra { gap: 1px; }
+      .river.ultra .tile-river { width: 15px; height: 21px; }
       .topbar { padding: 4px 8px; gap: 4px; }
       .seal-su { width: 26px; height: 26px; font-size: 15px; }
       .brand-tag, .desk-only { display: none !important; }
@@ -1657,7 +1658,7 @@
       :root {
         --tw: clamp(34px, 5.4vw, 48px);
         --th: clamp(47px, 7.5vw, 66px);
-        --rw: 22px; --rh: 30px; --mw: 22px; --mh: 30px; --fw: 20px; --fh: 28px;
+        --rw: 18px; --rh: 25px; --mw: 22px; --mh: 30px; --fw: 20px; --fh: 28px;
         --side-w: 88px; --base-fs: 11px;
       }
       .topbar { padding: 3px 10px; }
@@ -2687,18 +2688,12 @@
 <canvas id="fxCanvas"></canvas>
 
 <div class="app">
-  <!-- 微信内置浏览器语音引导轻提示（仅微信内显示） -->
-  <div id="wxTipBar" class="wx-tip-bar">
-    <span>🔊 微信内若无报牌语音，点右上角 <b>···</b> 选择「在默认浏览器中打开」即可畅听四角色语音</span>
-    <button class="btn" style="padding:2px 8px;font-size:11px;" onclick="document.getElementById('wxTipBar').classList.remove('show')">知道了</button>
-  </div>
-
   <!-- 顶部栏 -->
   <header class="topbar">
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.7</span>
+      <span class="brand-tag">v2.7.1</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -2898,7 +2893,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.7</span>
+      <span class="brand-tag">v2.7.1</span>
     </div>
     <div class="modal-body">
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">一、选择规则模式</div>
@@ -3248,11 +3243,11 @@
     <div class="modal-body">
       <div id="resArt"></div>
       <div id="resBreakdown"></div>
-      <table class="res-table" id="resTable"></table>
       <div class="res-actions-bar">
         <button id="resNextBtn" class="btn btn-gold" style="padding:9px 30px;font-size:1.06em;" onclick="Game.nextRoundFromResult()">开始下一局</button>
         <button class="btn" onclick="UI.closeModal('resultModal')">留在牌桌</button>
       </div>
+      <table class="res-table" id="resTable"></table>
       <div id="resHands" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;"></div>
       <div id="resXinzhi"></div>
     </div>
@@ -5683,12 +5678,51 @@
       }
     },
 
-    createRoom() {
-      if (typeof window.Peer === 'undefined') {
-        this.setStatus('联机组件未加载（请确认当前设备已连接网络后刷新页面）');
-        return;
-      }
+    _peerLoadPromise: null,
+
+    ensurePeerJS() {
+      if (typeof window.Peer !== 'undefined') return Promise.resolve(true);
+      if (this._peerLoadPromise) return this._peerLoadPromise;
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+        'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+      ];
+      const tryLoad = (idx) => new Promise(resolve => {
+        if (typeof window.Peer !== 'undefined') { resolve(true); return; }
+        if (idx >= urls.length) { resolve(false); return; }
+        const s = document.createElement('script');
+        s.src = urls[idx];
+        s.async = true;
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(tid);
+          if (ok && typeof window.Peer !== 'undefined') resolve(true);
+          else { try { s.remove(); } catch (e) {} resolve(tryLoad(idx + 1)); }
+        };
+        const tid = setTimeout(() => finish(false), 7000);
+        s.onload = () => finish(true);
+        s.onerror = () => finish(false);
+        document.head.appendChild(s);
+      });
+      this._peerLoadPromise = tryLoad(0).then(ok => {
+        if (!ok) this._peerLoadPromise = null;
+        return ok;
+      });
+      return this._peerLoadPromise;
+    },
+
+    async createRoom() {
       AudioSys.unlock(false);
+      if (typeof window.Peer === 'undefined') {
+        this.setStatus('正在加载联机组件...');
+        const ok = await this.ensurePeerJS();
+        if (!ok || typeof window.Peer === 'undefined') {
+          this.setStatus('联机组件加载失败（请确认当前设备已连接网络后重试）');
+          return;
+        }
+      }
       this.cleanupPeer();
       const nickEl = document.getElementById('olNick');
       const rawNick = ((nickEl && nickEl.value) || '').trim().slice(0, 10);
@@ -5818,17 +5852,21 @@
       conn.on('error', onDrop);
     },
 
-    joinRoom() {
-      if (typeof window.Peer === 'undefined') {
-        this.setStatus('联机组件未加载（请确认当前设备已连接网络后刷新页面）');
-        return;
-      }
+    async joinRoom() {
       const code = (document.getElementById('olCodeInput').value || '').replace(/\D/g, '');
       if (code.length !== 6) {
         this.setStatus('请输入完整的 6 位数字房间号');
         return;
       }
       AudioSys.unlock(false);
+      if (typeof window.Peer === 'undefined') {
+        this.setStatus('正在加载联机组件...');
+        const ok = await this.ensurePeerJS();
+        if (!ok || typeof window.Peer === 'undefined') {
+          this.setStatus('联机组件加载失败（请确认当前设备已连接网络后重试）');
+          return;
+        }
+      }
       this.cleanupPeer();
       const rawNick = (document.getElementById('olNick').value || '').trim().slice(0, 10);
       // 未手动修改默认空值或旧占位名时传空，由房主按入座顺序自动分配差异化默认名（相城老农、平江茶客、金阊商贾）
@@ -7017,6 +7055,13 @@
       UI.renderAll();
       if (Net.mode === 'host') {
         Net.broadcastEvent({ kind: 'stamp', text: stampWord, pid: mainWinner, voiceLine, mp3Key: winVoiceKey, sfx: 'win' });
+      }
+
+      // 先完整展示胡牌印章（980ms），再播放番型专属动效，避免动效遮罩压盖印章
+      await sleep(1050);
+      if (token !== State.sessionToken) return;
+
+      if (Net.mode === 'host') {
         Net.broadcastEvent({ kind: 'result', info: resPayload });
       }
 
@@ -7120,13 +7165,6 @@
     init() {
       for (let i = 0; i < 4; i++) {
         document.getElementById('av' + i).innerHTML = getAvatarSVG(i);
-      }
-      if (/MicroMessenger/i.test(navigator.userAgent || '')) {
-        const wxBar = document.getElementById('wxTipBar');
-        if (wxBar) wxBar.classList.add('show');
-      }
-      if (document.fonts && document.fonts.load) {
-        document.fonts.load('700 64px "LXGW WenKai"', '碰杠胡自摸抢多响补花荒庄').catch(() => {});
       }
       this.renderThemeGrid();
       this.renderEmojiBar();
@@ -8255,11 +8293,8 @@
     UI.init();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootApp, { once: true });
-  } else {
-    bootApp();
-  }
+  // 脚本位于 <body> 末尾，DOM 已就绪，立即同步启动确保首屏秒开
+  bootApp();
 
   // 静默注销客户端可能残留的旧版 Service Worker 与旧音频缓存
   if ('serviceWorker' in navigator) {
