@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.8.2</title>
+  <title>苏州麻将 v2.8.4</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -1591,6 +1591,17 @@
       --base-fs: 18px;
     }
 
+    /* 结算终局牌展示行 */
+    .res-hand-row {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .res-hand-name {
+      min-width: 74px; font-size: 0.84em; color: var(--gold-hi); font-weight: 800; flex-shrink: 0;
+    }
+    .res-hand-tiles {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    }
+
     /* =====================================================================
      * 手机竖屏深度适配（7+7 双排大牌面、底栏零遮挡）
      * ===================================================================== */
@@ -1617,6 +1628,8 @@
       .avatar { width: 26px; height: 26px; }
       .pcard { padding: 3px 6px; gap: 5px; }
       .pcard.side { padding: 4px 3px; }
+      .pcard.side .pmeta { flex-direction: column; gap: 2px; line-height: 1.2; }
+      .pcard.side .pmeta-dot { display: none; }
       .score-pill { padding: 2px 8px; font-size: 1.08em; }
       .tile-back-h, .tile-back-v { display: none; }
       .arena { padding: 5px; gap: 4px; }
@@ -1641,6 +1654,11 @@
       .res-hero-score { width: 100%; align-items: center; text-align: center; flex-direction: row; justify-content: space-between; padding: 7px 12px; }
       .res-hero-num { font-size: 2.05em; }
       .res-delta-cell { font-size: 1.24em; }
+      .res-hand-row { flex-direction: column; align-items: flex-start; gap: 3px; }
+      .res-hand-name { min-width: 0; font-size: 0.8em; }
+      .res-hand-tiles { flex-wrap: nowrap; gap: 1.5px; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .res-hand-tiles .meld-group { gap: 1px; margin-right: 3px; flex-shrink: 0; }
+      .res-hand-tiles .tile-river { width: clamp(15px, calc((100% - 24px) / 14), 21px); height: auto; aspect-ratio: 50 / 70; flex: 0 0 auto; }
       .watermark { top: 44px; right: 6px; bottom: auto; font-size: 10px; padding: 1px 7px; }
       .speech-bubble { font-size: 12px; max-width: 175px; padding: 5px 8px; }
       .emoji-float { font-size: 30px; }
@@ -1666,29 +1684,42 @@
       .compass { min-width: 148px; padding: 4px 8px; }
     }
 
-    /* ===== v2.7 超过 5 秒未出牌半透明提示 ===== */
+    /* ===== v2.7 超过 5 秒未出牌半透明提示（置于军师提示与悬浮操作栏正上方，绝不叠压与遮盖手牌） ===== */
     .discard-remind-toast {
-      position: fixed;
+      position: absolute;
       left: 50%;
-      bottom: max(124px, calc(env(safe-area-inset-bottom) + 116px));
-      transform: translate(-50%, 10px) scale(0.96);
-      z-index: 58;
-      padding: 8px 18px;
+      bottom: calc(100% + 52px);
+      transform: translate(-50%, 6px) scale(0.96);
+      z-index: 44;
+      padding: 6px 16px;
       border-radius: 999px;
-      background: rgba(12, 24, 20, 0.72);
+      background: rgba(12, 24, 20, 0.76);
       color: #fff6dc;
       border: 1px solid rgba(247, 222, 151, 0.55);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
-      font-size: 0.92em;
+      font-size: 0.88em;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       white-space: nowrap;
       pointer-events: none;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease, bottom 0.2s ease;
+    }
+    #actionBar.hero-float + #discardRemindToast {
+      bottom: calc(100% + 78px);
+    }
+    @media (max-width: 767px) and (orientation: portrait) {
+      .discard-remind-toast {
+        bottom: calc(100% + 44px);
+        padding: 5px 13px;
+        font-size: 0.82em;
+      }
+      #actionBar.hero-float + #discardRemindToast {
+        bottom: calc(100% + 68px);
+      }
     }
     .discard-remind-toast.show {
       opacity: 1;
@@ -2682,6 +2713,319 @@
       }
     }
     /* ===== v2.7 FAN FX CSS END ===== */
+
+    /* ===== v2.8.4 JINNANG FX CSS START ===== */
+    .jn-fx-overlay,
+    .jn-fx-overlay *,
+    .jn-fx-overlay *::before,
+    .jn-fx-overlay *::after {
+      box-sizing: border-box;
+    }
+    .jn-fx-overlay {
+      --jn-color: #b45309;
+      --jn-dur: 2.15s;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      display: none;
+      place-items: center;
+      overflow: hidden;
+      pointer-events: none;
+      perspective: 900px;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .jn-fx-overlay.is-playing {
+      display: grid;
+      pointer-events: auto;
+    }
+    .jn-fx-overlay > * {
+      position: absolute;
+      pointer-events: none;
+    }
+    .jn-bg, .jn-layer-a, .jn-layer-b, .jn-particles {
+      inset: 0;
+      transform-style: preserve-3d;
+    }
+    .jn-bg::before, .jn-bg::after,
+    .jn-layer-a::before, .jn-layer-a::after,
+    .jn-layer-b::before, .jn-layer-b::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+    .jn-particles .pt {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .jn-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      z-index: 5;
+      will-change: transform, opacity;
+    }
+    .jn-emblem {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #fffbe6 0%, var(--jn-color) 70%, #140a04 100%);
+      border: 3.5px solid #ffe49c;
+      box-shadow: 0 0 42px rgba(255, 214, 112, 0.72), inset 0 0 22px rgba(255, 245, 204, 0.5);
+      will-change: transform, opacity;
+    }
+    .jn-icon {
+      position: absolute;
+      top: -16px;
+      right: -14px;
+      font-size: 32px;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.65));
+      z-index: 3;
+    }
+    .jn-sym {
+      font: 900 58px/1 "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", serif;
+      color: #fffaf0;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      z-index: 2;
+    }
+    .jn-caption {
+      text-align: center;
+      color: #fff9ec;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.78);
+      animation: jn-cap-in var(--jn-dur) cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .jn-tag {
+      font: 700 13px/1.2 system-ui, -apple-system, sans-serif;
+      letter-spacing: .16em;
+      color: #fde68a;
+      margin-bottom: 5px;
+    }
+    .jn-name {
+      font: 900 28px/1.18 "Songti SC", "Noto Serif SC", "PingFang SC", serif;
+      letter-spacing: .2em;
+      padding-left: .2em;
+    }
+    .jn-short {
+      margin-top: 7px;
+      display: inline-block;
+      padding: 4px 16px;
+      border-radius: 999px;
+      font: 800 13px/1.35 system-ui, -apple-system, sans-serif;
+      color: #361d00;
+      background: linear-gradient(90deg, #fef08a, #f59e0b, #fef08a);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+    }
+    .jn-skip-hint {
+      bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .42);
+      color: rgba(255, 248, 231, .86);
+      font: 600 12px/1.2 system-ui, -apple-system, sans-serif;
+      letter-spacing: .08em;
+      border: 1px solid rgba(255, 224, 150, .3);
+      z-index: 6;
+      white-space: nowrap;
+      animation: fx-hint-in .35s ease both;
+    }
+    @keyframes jn-cap-in {
+      0%   { opacity: 0; transform: translateY(18px) scale(.9); }
+      15%  { opacity: 1; transform: translateY(0) scale(1); }
+      84%  { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-10px) scale(.97); }
+    }
+
+    /* 1. 阊门五龙：玄金龙阵双环 + 五龙气柱破空 + 金鳞升腾 */
+    .jn--wulong .jn-bg {
+      inset: -35vmax;
+      background:
+        repeating-conic-gradient(from 0deg, rgba(245, 158, 11, .22) 0 12deg, transparent 12deg 36deg),
+        radial-gradient(circle, rgba(180, 83, 9, .84), rgba(22, 12, 3, .96) 72%);
+      animation: jn-wl-bg 2.15s linear both;
+    }
+    .jn--wulong .jn-layer-a::before,
+    .jn--wulong .jn-layer-a::after {
+      left: 50%; top: 50%; width: 240px; height: 240px; margin: -120px 0 0 -120px;
+      border-radius: 50%;
+      border: 3px dashed #fde047;
+      box-shadow: 0 0 28px rgba(245, 158, 11, .75);
+    }
+    .jn--wulong .jn-layer-a::before { animation: jn-wl-ring-a 2.15s linear both; }
+    .jn--wulong .jn-layer-a::after  { width: 176px; height: 176px; margin: -88px 0 0 -88px; border-style: solid; border-color: rgba(254, 240, 138, .9) transparent; animation: jn-wl-ring-b 2.15s linear both; }
+    .jn--wulong .jn-particles .pt {
+      bottom: 0; top: auto; width: 22px; height: 72vh; margin-left: -11px;
+      background: linear-gradient(0deg, rgba(253, 224, 71, .88), rgba(217, 119, 6, .25) 60%, transparent);
+      transform-origin: bottom center;
+      animation: jn-wl-pillar 1.6s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * .055s) both;
+    }
+    .jn--wulong .jn-emblem {
+      border-color: #fde047;
+      box-shadow: 0 0 56px rgba(251, 191, 36, .95), 0 0 96px rgba(180, 83, 9, .85);
+      animation: jn-wl-emblem 2.15s cubic-bezier(.16, 1.3, .3, 1) both;
+    }
+    @keyframes jn-wl-bg { 0% { opacity: 0; transform: rotate(0) scale(1.06); } 12%,85% { opacity: 1; } 100% { opacity: 0; transform: rotate(42deg) scale(1); } }
+    @keyframes jn-wl-ring-a { 0% { opacity: 0; transform: perspective(750px) rotateX(66deg) rotateZ(0); } 18%,85% { opacity: .95; } 100% { opacity: 0; transform: perspective(750px) rotateX(66deg) rotateZ(360deg); } }
+    @keyframes jn-wl-ring-b { 0% { opacity: 0; transform: scale(.4) rotate(0); } 20%,85% { opacity: .95; transform: scale(1) rotate(-220deg); } 100% { opacity: 0; transform: scale(1.25) rotate(-360deg); } }
+    @keyframes jn-wl-pillar {
+      0% { opacity: 0; transform: translateX(calc((var(--i) - 4.5) * 38px)) scaleY(0); }
+      22% { opacity: .95; transform: translateX(calc((var(--i) - 4.5) * 38px)) scaleY(1); }
+      78% { opacity: .65; }
+      100% { opacity: 0; transform: translateX(calc((var(--i) - 4.5) * 42px)) scaleY(1.12); }
+    }
+    @keyframes jn-wl-emblem {
+      0% { opacity: 0; transform: scale(2.1) rotate(-20deg); }
+      16% { opacity: 1; transform: scale(.92) rotate(0); }
+      28%,85% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.16); }
+    }
+
+    /* 2. 园林繁花：绯金月洞花窗 + 十二瓣飞花漫天绽放 */
+    .jn--fanhua .jn-bg {
+      background: radial-gradient(circle, rgba(244, 114, 182, .62), rgba(131, 24, 67, .88) 54%, rgba(28, 6, 18, .96) 92%);
+      animation: jn-fh-bg 2.15s ease both;
+    }
+    .jn--fanhua .jn-layer-a::before,
+    .jn--fanhua .jn-layer-a::after {
+      left: 50%; top: 50%; width: 224px; height: 224px; margin: -112px 0 0 -112px;
+      border-radius: 50%;
+      border: 3px solid rgba(251, 207, 232, .88);
+      box-shadow: 0 0 36px rgba(244, 114, 182, .75);
+    }
+    .jn--fanhua .jn-layer-a::before { animation: jn-fh-window 2.15s cubic-bezier(.16, 1, .3, 1) both; }
+    .jn--fanhua .jn-layer-a::after  { width: 164px; height: 164px; margin: -82px 0 0 -82px; border-radius: 16px; border-color: #fde68a; animation: jn-fh-lattice 2.15s ease-in-out both; }
+    .jn--fanhua .jn-particles .pt {
+      width: 24px; height: 34px; margin: -17px 0 0 -12px;
+      border-radius: 55% 45% 55% 45% / 68% 68% 32% 32%;
+      background: radial-gradient(circle at 45% 28%, #fff1f2, #f472b6 56%, #be185d);
+      box-shadow: 0 0 16px rgba(251, 113, 133, .85);
+      animation: jn-fh-petal 1.85s cubic-bezier(.16, .92, .3, 1) calc(var(--i) * .045s) both;
+    }
+    .jn--fanhua .jn-emblem {
+      border-color: #fbcfe8;
+      box-shadow: 0 0 54px rgba(244, 114, 182, .92), 0 0 90px rgba(253, 224, 71, .45);
+      animation: jn-fh-emblem 2.15s cubic-bezier(.18, 1.32, .32, 1) both;
+    }
+    @keyframes jn-fh-bg { 0%,100% { opacity: 0; } 12%,86% { opacity: 1; } }
+    @keyframes jn-fh-window { 0% { opacity: 0; transform: scale(.35); } 26%,84% { opacity: .92; transform: scale(1); } 100% { opacity: 0; transform: scale(1.24); } }
+    @keyframes jn-fh-lattice { 0% { opacity: 0; transform: rotate(0) scale(.4); } 26%,84% { opacity: .82; transform: rotate(45deg) scale(1); } 100% { opacity: 0; transform: rotate(135deg) scale(1.18); } }
+    @keyframes jn-fh-petal {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-14px) scale(.2); }
+      22% { opacity: 1; transform: rotate(calc(var(--i) * 30deg)) translateY(-118px) scale(1.05); }
+      72% { opacity: .92; transform: rotate(calc(var(--i) * 30deg + 24deg)) translateY(-165px) scale(.92); }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 30deg + 42deg)) translateY(-210px) scale(.45); }
+    }
+    @keyframes jn-fh-emblem {
+      0% { opacity: 0; transform: scale(.25) rotate(-40deg); }
+      24% { opacity: 1; transform: scale(1.12) rotate(6deg); }
+      38%,84% { opacity: 1; transform: scale(1) rotate(0); }
+      100% { opacity: 0; transform: scale(1.12); }
+    }
+
+    /* 3. 风起太湖：青玉太湖三环飓风漩涡 + 疾风青岚横扫 */
+    .jn--taihu .jn-bg {
+      background: radial-gradient(circle, rgba(45, 212, 191, .45), rgba(15, 118, 110, .82) 48%, rgba(4, 24, 28, .96) 90%);
+      animation: jn-th-bg 2.15s ease both;
+    }
+    .jn--taihu .jn-layer-a::before,
+    .jn--taihu .jn-layer-a::after {
+      left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px;
+      border-radius: 50%;
+      border: 4px solid transparent;
+      border-top-color: #99f6e4;
+      border-right-color: rgba(153, 246, 228, .55);
+      filter: drop-shadow(0 0 16px rgba(45, 212, 191, .9));
+    }
+    .jn--taihu .jn-layer-a::before { animation: jn-th-vortex-a 2.15s linear both; }
+    .jn--taihu .jn-layer-a::after  { width: 174px; height: 174px; margin: -87px 0 0 -87px; border-top-color: #fef08a; border-left-color: rgba(94, 234, 212, .7); animation: jn-th-vortex-b 2.15s linear both; }
+    .jn--taihu .jn-particles .pt {
+      left: -45%; width: 62vw; height: 6px; border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(153, 246, 228, .95), #ffffff, transparent);
+      box-shadow: 0 0 16px rgba(45, 212, 191, .85);
+      animation: jn-th-gust 1.15s cubic-bezier(.22, .82, .3, 1) calc(var(--i) * .11s) both;
+    }
+    .jn--taihu .jn-emblem {
+      border-color: #99f6e4;
+      box-shadow: 0 0 54px rgba(45, 212, 191, .92), 0 0 90px rgba(15, 118, 110, .8);
+      animation: jn-th-emblem 2.15s cubic-bezier(.16, 1.25, .3, 1) both;
+    }
+    @keyframes jn-th-bg { 0%,100% { opacity: 0; } 12%,86% { opacity: 1; } }
+    @keyframes jn-th-vortex-a { 0% { opacity: 0; transform: scale(1.65) rotate(0); } 20%,84% { opacity: .95; transform: scale(1) rotate(420deg); } 100% { opacity: 0; transform: scale(.45) rotate(680deg); } }
+    @keyframes jn-th-vortex-b { 0% { opacity: 0; transform: scale(.4) rotate(0); } 20%,84% { opacity: .92; transform: scale(1) rotate(-360deg); } 100% { opacity: 0; transform: scale(1.35) rotate(-560deg); } }
+    @keyframes jn-th-gust {
+      0% { opacity: 0; transform: translate(0, calc((var(--i) - 4) * 34px)); }
+      30% { opacity: 1; }
+      100% { opacity: 0; transform: translate(195vw, calc((var(--i) - 4) * 34px - 26px)); }
+    }
+    @keyframes jn-th-emblem {
+      0% { opacity: 0; transform: rotate(-220deg) scale(.35); }
+      28%,85% { opacity: 1; transform: rotate(0) scale(1); }
+      100% { opacity: 0; transform: rotate(45deg) scale(1.12); }
+    }
+
+    /* 4. 刺激滴零：炽金朱红闪爆 + 双冲击波 + 十二向雷电金星 */
+    .jn--diling4 .jn-bg {
+      background: radial-gradient(circle, rgba(251, 146, 60, .65), rgba(153, 27, 27, .9) 52%, rgba(24, 4, 4, .97) 92%);
+      animation: jn-dl-bg 2.15s ease both;
+    }
+    .jn--diling4 .jn-bg::before {
+      inset: 0;
+      background: radial-gradient(circle, rgba(255, 251, 235, .9), rgba(253, 224, 71, .35) 50%, transparent 78%);
+      animation: jn-dl-flash .42s ease-out both;
+    }
+    .jn--diling4 .jn-layer-a::before,
+    .jn--diling4 .jn-layer-a::after {
+      left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px;
+      border-radius: 50%; border: 4px solid #fde047;
+    }
+    .jn--diling4 .jn-layer-a::before { animation: jn-dl-wave 1.05s ease-out .08s both; }
+    .jn--diling4 .jn-layer-a::after  { border-color: #fb923c; animation: jn-dl-wave 1.05s ease-out .34s both; }
+    .jn--diling4 .jn-particles .pt {
+      width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+      background: #fef08a;
+      box-shadow: 0 0 14px #fde047, 0 0 24px #ef4444;
+      animation: jn-dl-spark 1.35s ease-out calc(.1s + var(--i) * .038s) both;
+    }
+    .jn--diling4 .jn-emblem {
+      border-color: #fef08a;
+      box-shadow: 0 0 60px rgba(253, 224, 71, .95), 0 0 96px rgba(239, 68, 68, .9);
+      animation: jn-dl-emblem 2.15s cubic-bezier(.16, 1.35, .3, 1) both;
+    }
+    @keyframes jn-dl-bg { 0%,100% { opacity: 0; } 10%,86% { opacity: 1; } }
+    @keyframes jn-dl-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes jn-dl-wave { 0% { opacity: 1; transform: scale(.45); } 100% { opacity: 0; transform: scale(3.6); } }
+    @keyframes jn-dl-spark {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-18px) scale(.2); }
+      24% { opacity: 1; transform: rotate(calc(var(--i) * 30deg)) translateY(-136px) scale(1.35); }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-210px) scale(.3); }
+    }
+    @keyframes jn-dl-emblem {
+      0% { opacity: 0; transform: scale(2.2); }
+      15% { opacity: 1; transform: scale(.9); }
+      26% { transform: scale(1.16); }
+      38% { transform: scale(1); }
+      56% { transform: scale(1.09); }
+      68%,86% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.18); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .jn-fx-overlay *, .jn-fx-overlay *::before, .jn-fx-overlay *::after {
+        animation-duration: .2s !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+    /* ===== v2.8.4 JINNANG FX CSS END ===== */
   </style>
 </head>
 <body>
@@ -2693,7 +3037,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.8.2</span>
+      <span class="brand-tag">v2.8.4</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -2762,7 +3106,7 @@
           <div class="avatar" id="av3"></div>
           <div class="pinfo">
             <div class="pname"><span id="pname3">金鸡湖雀圣</span> <span id="dl3" class="dealer-dot">庄</span></div>
-            <div class="pmeta"><span id="sc3" class="score-pill zero">0分</span> · <span id="fl3">0花</span></div>
+            <div class="pmeta"><span id="sc3" class="score-pill zero">0分</span><span class="pmeta-dot"> · </span><span id="fl3">0花</span></div>
           </div>
           <span id="wv3" class="wave-badge"><span class="wave-bars"><i></i><i></i><i></i></span><em id="wvt3"></em></span>
           <div id="bub3" class="speech-bubble bubble-west"></div>
@@ -2808,7 +3152,7 @@
           <div class="avatar" id="av1"></div>
           <div class="pinfo">
             <div class="pname"><span id="pname1">虎丘书生</span> <span id="dl1" class="dealer-dot">庄</span></div>
-            <div class="pmeta"><span id="sc1" class="score-pill zero">0分</span> · <span id="fl1">0花</span></div>
+            <div class="pmeta"><span id="sc1" class="score-pill zero">0分</span><span class="pmeta-dot"> · </span><span id="fl1">0花</span></div>
           </div>
           <span id="wv1" class="wave-badge"><span class="wave-bars"><i></i><i></i><i></i></span><em id="wvt1"></em></span>
           <div id="bub1" class="speech-bubble bubble-east"></div>
@@ -2823,6 +3167,7 @@
     <!-- 南家：我 (id=0) -->
     <section class="south-zone">
       <div id="actionBar" class="action-bar"></div>
+      <div id="discardRemindToast" class="discard-remind-toast" role="status" aria-live="polite">轮到您出牌，请选择一张手牌打出</div>
       <div class="float-bar">
         <div id="tingTip" class="ting-tip"></div>
         <div id="advisorTip" class="advisor-tip"></div>
@@ -2893,9 +3238,15 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.8.2</span>
+      <span class="brand-tag">v2.8.4</span>
     </div>
     <div class="modal-body">
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
+        <button class="btn btn-gold" style="padding:10px 34px;font-size:1.12em;" onclick="Game.startFromWelcome()">开始对局（开启语音）</button>
+        <button class="btn" onclick="UI.closeModal('welcomeModal');UI.openModal('modeModal');">名局残局挑战</button>
+        <button class="btn" onclick="UI.openModal('rulesModal')">查看规则</button>
+      </div>
+
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">一、选择规则模式</div>
       <div class="card-grid-3" style="margin-bottom:14px;">
         <button type="button" class="opt-card" data-rule="classic" onclick="Game.switchRuleMode('classic', false)">
@@ -2916,16 +3267,16 @@
       </div>
 
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">二、选择对局赛制</div>
-      <div class="card-grid-3" style="margin-bottom:14px;">
-        <button type="button" class="opt-card" data-match="classic" onclick="Game.selectMatchMode('classic', false)">
-          <span class="picked-badge">✓ 当前选中</span>
-          <div class="opt-card-title">自由经典局</div>
-          <div class="opt-card-desc">随开随打，支持连庄、滴零顺延与持续积分。</div>
-        </button>
+      <div class="card-grid-3" style="margin-bottom:10px;">
         <button type="button" class="opt-card" data-match="online" onclick="Game.selectMatchMode('online', false)">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">联机对战局</div>
           <div class="opt-card-desc">创建 6 位房间号与好友同桌联机，空位由 AI 自动补齐。</div>
+        </button>
+        <button type="button" class="opt-card" data-match="classic" onclick="Game.selectMatchMode('classic', false)">
+          <span class="picked-badge">✓ 当前选中</span>
+          <div class="opt-card-title">自由经典局</div>
+          <div class="opt-card-desc">随开随打，支持连庄、滴零顺延与持续积分。</div>
         </button>
         <button type="button" class="opt-card" data-match="duel" onclick="Game.selectMatchMode('duel', false)">
           <span class="picked-badge">✓ 当前选中</span>
@@ -2949,11 +3300,6 @@
         </button>
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0 8px;">
-        <button class="btn btn-gold" style="padding:10px 34px;font-size:1.12em;" onclick="Game.startFromWelcome()">开始对局（开启语音）</button>
-        <button class="btn" onclick="UI.closeModal('welcomeModal');UI.openModal('modeModal');">名局残局挑战</button>
-        <button class="btn" onclick="UI.openModal('rulesModal')">查看规则</button>
-      </div>
       <div style="text-align:center;font-size:0.8em;color:var(--muted);border-top:1px solid var(--border-subtle);padding-top:8px;margin-top:8px;">
         作者：haoyuhugeo &amp; Gemini 4 Neon
       </div>
@@ -3208,8 +3554,25 @@
   </div>
 </div>
 
-<!-- v2.7 超过 5 秒未出牌半透明提醒 -->
-<div id="discardRemindToast" class="discard-remind-toast" role="status" aria-live="polite">轮到您出牌，请选择一张手牌打出</div>
+<!-- v2.8.4 姑苏锦囊全屏炫酷动效复用层（全站仅 1 个节点） -->
+<div class="jn-fx-overlay" id="jinnangFxOverlay" aria-hidden="true">
+  <div class="jn-bg"></div>
+  <div class="jn-layer-a"></div>
+  <div class="jn-layer-b"></div>
+  <div class="jn-particles"></div>
+  <div class="jn-stage">
+    <div class="jn-emblem">
+      <span class="jn-icon"></span>
+      <span class="jn-sym"></span>
+    </div>
+    <div class="jn-caption">
+      <div class="jn-tag"></div>
+      <div class="jn-name"></div>
+      <div class="jn-short"></div>
+    </div>
+  </div>
+  <div class="jn-skip-hint">轻点屏幕跳过</div>
+</div>
 
 <!-- v2.7 胡牌专属纯 CSS 动效复用层（全站仅 1 个节点） -->
 <div class="fan-fx-overlay" id="fanFxOverlay" aria-hidden="true">
@@ -4207,6 +4570,180 @@
     playNext();
   }
   /* ===== v2.7 FAN FX JS END ===== */
+
+  /* ===== v2.8.4 JINNANG FX JS START ===== */
+  const JINNANG_FX_CONFIG = {
+    wulong: {
+      cls: 'jn--wulong',
+      pts: 10,
+      dur: 2150,
+      color: '#b45309',
+      sym: '龙',
+      tag: '姑苏锦囊 · 阊门龙威'
+    },
+    fanhua: {
+      cls: 'jn--fanhua',
+      pts: 12,
+      dur: 2150,
+      color: '#be185d',
+      sym: '花',
+      tag: '姑苏锦囊 · 满园春色'
+    },
+    taihu: {
+      cls: 'jn--taihu',
+      pts: 9,
+      dur: 2150,
+      color: '#0f766e',
+      sym: '风',
+      tag: '姑苏锦囊 · 太湖飓岚'
+    },
+    diling4: {
+      cls: 'jn--diling4',
+      pts: 12,
+      dur: 2150,
+      color: '#b91c1c',
+      sym: '倍',
+      tag: '姑苏锦囊 · 天降双倍'
+    }
+  };
+
+  let __jinnangFxCleanup = null;
+
+  function playJinnangSfx(id) {
+    if (!isSfxAllowedForFanFx()) return;
+    const ctx = getFxAudioContext();
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const now = ctx.currentTime + 0.04;
+      const seqMap = {
+        wulong:  [220.00, 329.63, 440.00, 659.25, 880.00], // 威严五龙上扬和弦
+        fanhua:  [523.25, 659.25, 783.99, 987.77, 1174.66], // 清丽繁花琶音
+        taihu:   [293.66, 392.00, 493.88, 587.33, 783.99], // 浩荡太湖清风
+        diling4: [261.63, 392.00, 523.25, 783.99, 1046.50] // 炽烈双倍金钟
+      };
+      const freqs = seqMap[id] || seqMap.wulong;
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = (id === 'wulong' || id === 'diling4') && idx === 0 ? 'triangle' : 'sine';
+        const t0 = now + idx * 0.065;
+        const dur = idx === freqs.length - 1 ? 0.92 : 0.52;
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.06, t0 + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.03);
+      });
+    } catch (_) {}
+  }
+
+  function stopJinnangEffect() {
+    if (typeof __jinnangFxCleanup === 'function') {
+      const fn = __jinnangFxCleanup;
+      __jinnangFxCleanup = null;
+      fn(false);
+    }
+  }
+
+  function playJinnangEffect(jinnang, options = {}) {
+    const { skipGuardMs = 220, onDone } = options;
+    stopJinnangEffect();
+
+    const safeDoneOnce = (() => {
+      let called = false;
+      return () => {
+        if (called) return;
+        called = true;
+        if (typeof onDone === 'function') onDone();
+      };
+    })();
+
+    const overlay = document.getElementById('jinnangFxOverlay');
+    const cfg = jinnang && JINNANG_FX_CONFIG[jinnang.id];
+    if (!overlay || !cfg) {
+      safeDoneOnce();
+      return;
+    }
+
+    const ptBox = overlay.querySelector('.jn-particles');
+    const iconEl = overlay.querySelector('.jn-icon');
+    const symEl = overlay.querySelector('.jn-sym');
+    const tagEl = overlay.querySelector('.jn-tag');
+    const nameEl = overlay.querySelector('.jn-name');
+    const descEl = overlay.querySelector('.jn-short');
+
+    const reducedMotion = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+
+    let timer = null;
+    let startedAt = 0;
+    let finished = false;
+
+    const cleanup = (triggerCallback) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      timer = null;
+      overlay.className = 'jn-fx-overlay';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.onclick = null;
+      document.removeEventListener('keydown', onKeyDown);
+      ptBox.innerHTML = '';
+      if (__jinnangFxCleanup === cleanup) __jinnangFxCleanup = null;
+      if (triggerCallback) safeDoneOnce();
+    };
+
+    ptBox.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < cfg.pts; i++) {
+      const p = document.createElement('i');
+      p.className = 'pt';
+      p.style.setProperty('--i', i);
+      frag.appendChild(p);
+    }
+    ptBox.appendChild(frag);
+
+    overlay.style.setProperty('--jn-color', cfg.color);
+    iconEl.textContent = jinnang.icon || '';
+    symEl.textContent = cfg.sym;
+    tagEl.textContent = cfg.tag;
+    nameEl.textContent = jinnang.name;
+    descEl.textContent = jinnang.short;
+
+    overlay.className = 'jn-fx-overlay';
+    void overlay.offsetWidth;
+    overlay.setAttribute('aria-hidden', 'false');
+    overlay.classList.add('is-playing', cfg.cls);
+
+    startedAt = performance.now();
+    playJinnangSfx(jinnang.id);
+
+    if (navigator.vibrate) {
+      try { navigator.vibrate([35, 30, 55]); } catch (_) {}
+    }
+
+    const trySkip = () => {
+      if (performance.now() - startedAt < skipGuardMs) return;
+      cleanup(true);
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        trySkip();
+      }
+    };
+
+    __jinnangFxCleanup = cleanup;
+    overlay.onclick = trySkip;
+    document.addEventListener('keydown', onKeyDown);
+    timer = setTimeout(() => cleanup(true), reducedMotion ? 280 : cfg.dur);
+  }
+  /* ===== v2.8.4 JINNANG FX JS END ===== */
 
   const CHALLENGES = [
     {
@@ -5332,7 +5869,7 @@
   const State = {
     sessionToken: 0,
     phase: 'idle',
-    matchMode: 'classic',
+    matchMode: 'online',
     challengeId: null,
     roundNum: 1,
     dealer: 0,
@@ -5622,7 +6159,8 @@
       setup.style.display = 'none';
       room.style.display = '';
       document.getElementById('olRoomCode').textContent = this.roomCode;
-      document.getElementById('olRoleTag').textContent = this.mode === 'host' ? '房主 (南位)' : `好友 (${['南','东','北','西'][this.mySeat]}位)`;
+      const rmLabel = { classic: '经典', expanded: '拓番', baida: '百搭' }[State.settings.ruleMode] || '拓番';
+      document.getElementById('olRoleTag').textContent = (this.mode === 'host' ? '房主 (南位)' : `好友 (${['南','东','北','西'][this.mySeat]}位)`) + ` · ${rmLabel}模式`;
       const startBtn = document.getElementById('olStartBtn');
       if (startBtn) startBtn.style.display = this.mode === 'host' ? '' : 'none';
 
@@ -6024,9 +6562,14 @@
             this._autoAssignedNick = assignedName;
           }
         }
+        const prevRuleMode = State.settings.ruleMode;
+        const ruleNameMap = { classic: '经典模式', expanded: '拓番模式', baida: '百搭模式' };
         State.matchMode = 'online';
         if (msg.ruleMode) State.settings.ruleMode = msg.ruleMode;
+        const ruleChanged = Boolean(msg.ruleMode && msg.ruleMode !== prevRuleMode);
+        const hostRuleLabel = ruleNameMap[State.settings.ruleMode] || '拓番模式';
         stopFanEffects();
+        stopJinnangEffect();
         UI.clearDiscardReminder();
         UI.closeModal('welcomeModal');
         UI.closeModal('modeModal');
@@ -6036,23 +6579,38 @@
         if (msg.inProgress) {
           UI.closeModal('onlineModal');
           UI.closeModal('resultModal');
-          this.setStatus(msg.reconnected ? `已重连恢复原座位（${seatDir}位），同步牌局中...` : `已加入进行中的牌局（${seatDir}位）`);
+          this.setStatus(msg.reconnected ? `已重连恢复原座位（${seatDir}位 · ${hostRuleLabel}），同步牌局中...` : `已加入进行中的牌局（${seatDir}位 · ${hostRuleLabel}）`);
           UI.showRuleToast(
-            msg.reconnected ? `🔄 已断线重连，恢复原座位（${seatDir}位）！` : `🌐 已加入进行中的牌局（${seatDir}位）！`,
-            'info', 3000
+            msg.reconnected
+              ? `🔄 已断线重连，恢复原座位（${seatDir}位 · ${hostRuleLabel}）！`
+              : `🌐 已加入牌局并同步房主规则（${hostRuleLabel}）！`,
+            'info', 3200
           );
         } else if (msg.reconnected) {
-          this.setStatus(`已恢复原座位（${seatDir}位），等待房主点击「开始联机对局」...`);
-          UI.showRuleToast(`🔄 已恢复原座位（${seatDir}位）！`, 'info', 2800);
+          this.setStatus(`已恢复原座位（${seatDir}位 · ${hostRuleLabel}），等待房主点击「开始联机对局」...`);
+          UI.showRuleToast(`🔄 已恢复原座位（${seatDir}位 · ${hostRuleLabel}）！`, 'info', 2800);
         } else {
-          this.setStatus('已成功加入房间！等待房主点击「开始联机对局」...');
+          this.setStatus(`已成功加入房间（房主规则：${hostRuleLabel}）！等待房主点击「开始联机对局」...`);
+          if (ruleChanged) {
+            UI.showRuleToast(`🌐 已自动切换为房主规则：${hostRuleLabel}`, 'info', 3000);
+          }
         }
         this.updateLobbyUI();
         return;
       }
       if (msg.type === 'lobby') {
+        const prevRuleMode = State.settings.ruleMode;
+        const ruleNameMap = { classic: '经典模式', expanded: '拓番模式', baida: '百搭模式' };
         this.seats = msg.seats;
-        if (msg.ruleMode) State.settings.ruleMode = msg.ruleMode;
+        if (msg.ruleMode && msg.ruleMode !== prevRuleMode) {
+          State.settings.ruleMode = msg.ruleMode;
+          const hostRuleLabel = ruleNameMap[msg.ruleMode] || msg.ruleMode;
+          this.setStatus(`房主已切换规则为：${hostRuleLabel}，等待开始对局...`);
+          UI.showRuleToast(`🌐 房主已切换为：${hostRuleLabel}`, 'info', 2600);
+        } else if (msg.ruleMode) {
+          State.settings.ruleMode = msg.ruleMode;
+        }
+        UI.syncModeHighlights();
         UI.syncSettingsUI();
         this.updateLobbyUI();
         return;
@@ -6069,7 +6627,13 @@
     applyGuestSnapshot(snap) {
       this.seats = snap.seats || this.seats;
       State.phase = snap.phase;
-      State.settings.ruleMode = snap.ruleMode || State.settings.ruleMode;
+      if (snap.ruleMode && snap.ruleMode !== State.settings.ruleMode) {
+        State.settings.ruleMode = snap.ruleMode;
+        UI.syncModeHighlights();
+        UI.syncSettingsUI();
+      } else if (snap.ruleMode) {
+        State.settings.ruleMode = snap.ruleMode;
+      }
       State.roundNum = snap.roundNum;
       State.dealer = snap.dealer;
       State.turn = snap.turn;
@@ -6100,11 +6664,13 @@
       if (!ev) return;
       if (ev.kind === 'close_lobby') {
         stopFanEffects();
+        stopJinnangEffect();
         UI.clearDiscardReminder();
         UI.closeModal('onlineModal');
         UI.closeModal('resultModal');
       } else if (ev.kind === 'dice') {
         stopFanEffects();
+        stopJinnangEffect();
         UI.clearDiscardReminder();
         UI.closeModal('onlineModal');
         UI.closeModal('resultModal');
@@ -6166,6 +6732,7 @@
 
     leaveRoom(startFree = false) {
       stopFanEffects();
+      stopJinnangEffect();
       UI.clearDiscardReminder();
       this.cleanupPeer();
       this.mode = 'offline';
@@ -6328,6 +6895,7 @@
       const token = State.sessionToken;
       ChatSys.clearSlowTimer();
       stopFanEffects();
+      stopJinnangEffect();
       UI.clearDiscardReminder();
       AudioSys.stopVoice();
       AudioSys.scheduleIdleWarmup();
@@ -6394,12 +6962,15 @@
       UI.syncModeHighlights();
       UI.renderAll();
 
-      // 锦囊奇遇赛：每局开局前 4 选 1 姑苏锦囊
+      // 锦囊奇遇赛：每局开局前 4 选 1 姑苏锦囊，选定后先播放全屏炫酷动效再开局
       if (State.matchMode === 'jinnang') {
         UI.setHint(`第 ${State.roundNum}/8 局：请选择本局姑苏锦囊`);
         const picked = await UI.promptJinnangChoice(State.roundNum, token);
         if (token !== State.sessionToken || !picked) return;
         State.activeJinnang = picked;
+        UI.renderAll();
+        await new Promise(resolve => playJinnangEffect(picked, { onDone: resolve }));
+        if (token !== State.sessionToken) return;
         UI.showRuleToast(`【姑苏锦囊生效】${picked.icon} ${picked.name}：${picked.short}`, 'info', 3400);
       }
 
@@ -8152,10 +8723,12 @@
       document.getElementById('resHands').innerHTML = active.map(i => {
         const p = State.players[i];
         return `
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span style="min-width:74px;font-size:0.84em;color:var(--gold-hi);font-weight:800;">${Net.getSeatName(i)}</span>
-          ${p.melds.map(m => `<span class="meld-group">${Array(m.type === 'pong' ? 3 : 4).fill(`<div class="tile tile-river">${getTileSVG(m.tile, false)}</div>`).join('')}</span>`).join('')}
-          ${p.hand.map(t => `<div class="tile tile-river">${getTileSVG(t, false)}</div>`).join('')}
+        <div class="res-hand-row">
+          <span class="res-hand-name">${Net.getSeatName(i)}</span>
+          <div class="res-hand-tiles">
+            ${p.melds.map(m => `<span class="meld-group">${Array(m.type === 'pong' ? 3 : 4).fill(`<div class="tile tile-river">${getTileSVG(m.tile, false)}</div>`).join('')}</span>`).join('')}
+            ${p.hand.map(t => `<div class="tile tile-river">${getTileSVG(t, false)}</div>`).join('')}
+          </div>
         </div>`;
       }).join('');
 
