@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.5</title>
-  <!-- 优先调用本机「方正金陵」，在线时自动补充霞鹜文楷雕版风字体；纯离线时平滑回退系统宋/楷体 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" />
-  <!-- 联机对战局专用轻量 P2P 库（不影响纯离线单机游玩） -->
+  <title>苏州麻将 v2.7</title>
+  <!-- 优先调用本机「方正金陵」，非阻塞异步补充霞鹜文楷雕版风字体；纯离线或慢网时首屏秒开回退系统宋/楷体 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" /></noscript>
+  <!-- 联机对战局专用轻量 P2P 库（defer 延迟加载，不影响纯离线单机游玩） -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <style>
     :root {
@@ -1663,6 +1664,1023 @@
       .tile-back-h, .tile-back-v { display: none; }
       .compass { min-width: 148px; padding: 4px 8px; }
     }
+
+    /* ===== v2.7 超过 5 秒未出牌半透明提示 ===== */
+    .discard-remind-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(124px, calc(env(safe-area-inset-bottom) + 116px));
+      transform: translate(-50%, 10px) scale(0.96);
+      z-index: 58;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(12, 24, 20, 0.72);
+      color: #fff6dc;
+      border: 1px solid rgba(247, 222, 151, 0.55);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      font-size: 0.92em;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+    }
+    .discard-remind-toast.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0) scale(1);
+      animation: discard-remind-pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes discard-remind-pulse {
+      0%, 100% { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32), 0 0 0 0 rgba(247, 222, 151, 0.32); }
+      50% { box-shadow: 0 6px 22px rgba(0, 0, 0, 0.38), 0 0 14px 2px rgba(247, 222, 151, 0.55); }
+    }
+
+    /* ===== v2.7 FAN FX CSS START ===== */
+    .fan-fx-overlay,
+    .fan-fx-overlay *,
+    .fan-fx-overlay *::before,
+    .fan-fx-overlay *::after {
+      box-sizing: border-box;
+    }
+    .fan-fx-overlay {
+      --fx-color: #2b7a63;
+      --fx-dur: 1.4s;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      place-items: center;
+      overflow: hidden;
+      pointer-events: none;
+      perspective: 900px;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .fan-fx-overlay.is-playing {
+      display: grid;
+      pointer-events: auto;
+    }
+    .fan-fx-overlay > * {
+      position: absolute;
+      pointer-events: none;
+    }
+    .fx-bg, .fx-layer-a, .fx-layer-b, .fx-particles {
+      inset: 0;
+      transform-style: preserve-3d;
+    }
+    .fx-bg::before, .fx-bg::after,
+    .fx-layer-a::before, .fx-layer-a::after,
+    .fx-layer-b::before, .fx-layer-b::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+    .fx-particles .pt {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .fx-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 5;
+      will-change: transform, opacity;
+    }
+    .fx-seal {
+      position: relative;
+      z-index: 2;
+      width: 96px;
+      height: 96px;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      background: radial-gradient(circle at 30% 25%, #fff9ea 0%, var(--fx-color) 72%);
+      color: #fffaf0;
+      font: 900 54px/1 "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", serif;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, .42);
+      border: 3px solid rgba(255, 224, 150, .92);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .38), inset 0 0 16px rgba(255, 240, 190, .45);
+      overflow: hidden;
+      will-change: transform, opacity;
+    }
+    .fx-seal .fx-sym { position: relative; z-index: 2; }
+    .fx-step-badge {
+      position: absolute;
+      top: -10px;
+      right: -12px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffe99e, #d49b27);
+      color: #3a1f00;
+      font: 800 11px/1.2 system-ui, -apple-system, sans-serif;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+      z-index: 7;
+      display: none;
+    }
+    .fx-step-badge.is-show { display: inline-block; }
+    .fx-caption {
+      text-align: center;
+      color: #fff8e7;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, .72);
+      animation: fx-cap-in var(--fx-dur) cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .fx-subtitle {
+      margin-bottom: 4px;
+      font: 700 13px/1.2 system-ui, -apple-system, sans-serif;
+      letter-spacing: .12em;
+      color: rgba(255, 238, 190, .92);
+    }
+    .fx-name {
+      font: 800 22px/1.2 "Songti SC", "Noto Serif SC", "PingFang SC", sans-serif;
+      letter-spacing: .16em;
+      padding-left: .16em;
+    }
+    .fx-meta {
+      margin-top: 4px;
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font: 700 12px/1.4 system-ui, -apple-system, sans-serif;
+      color: #3d2400;
+      background: linear-gradient(90deg, #f9e29c, #e5b84b, #f9e29c);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+    }
+    .fx-skip-hint {
+      bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .42);
+      color: rgba(255, 248, 231, .86);
+      font: 600 12px/1.2 system-ui, -apple-system, sans-serif;
+      letter-spacing: .08em;
+      border: 1px solid rgba(255, 224, 150, .3);
+      z-index: 6;
+      white-space: nowrap;
+      animation: fx-hint-in .35s ease both;
+    }
+    @keyframes fx-cap-in {
+      0%   { opacity: 0; transform: translateY(14px) scale(.92); }
+      16%  { opacity: 1; transform: translateY(0) scale(1); }
+      80%  { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-8px) scale(.98); }
+    }
+    @keyframes fx-hint-in {
+      0% { opacity: 0; transform: translate(-50%, 8px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    /* 1. 平胡：静水涟漪落印 (0.95s) */
+    .fx--pinghu { --fx-dur: .95s; }
+    .fx--pinghu .fx-bg {
+      background: radial-gradient(circle, rgba(43, 122, 99, .18), transparent 62%);
+      animation: fx-ping-bg .95s ease-out both;
+    }
+    .fx--pinghu .fx-layer-a::before {
+      left: 50%; top: 50%; width: 110px; height: 110px;
+      margin: -55px 0 0 -55px; border-radius: 50%;
+      border: 2px solid rgba(132, 224, 194, .85);
+      animation: fx-ping-ripple .9s cubic-bezier(.16, 1, .3, 1) .08s both;
+    }
+    .fx--pinghu .fx-seal {
+      border-radius: 50%;
+      animation: fx-ping-seal .95s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    @keyframes fx-ping-bg { 0%,100% { opacity: 0; } 25%,65% { opacity: 1; } }
+    @keyframes fx-ping-ripple {
+      0%   { opacity: .9; transform: scale(.45); }
+      100% { opacity: 0;  transform: scale(2.8); }
+    }
+    @keyframes fx-ping-seal {
+      0%   { opacity: 0; transform: scale(1.65); }
+      18%  { opacity: 1; transform: scale(.96); }
+      30%,80% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(.92); }
+    }
+
+    /* 2. 小门清：双扉轻启 (1.15s) */
+    .fx--xiaomenqing { --fx-dur: 1.15s; }
+    .fx--xiaomenqing .fx-layer-a::before,
+    .fx--xiaomenqing .fx-layer-a::after {
+      top: 50%; width: 76px; height: 150px; margin-top: -75px;
+      background: linear-gradient(180deg, rgba(226, 245, 250, .92), rgba(29, 111, 138, .86));
+      border: 2px solid rgba(255, 240, 200, .78);
+      box-shadow: inset 0 0 0 6px rgba(255, 255, 255, .18);
+    }
+    .fx--xiaomenqing .fx-layer-a::before {
+      right: 50%; border-radius: 10px 0 0 10px;
+      animation: fx-xmq-left 1.15s cubic-bezier(.25, .9, .3, 1) both;
+    }
+    .fx--xiaomenqing .fx-layer-a::after {
+      left: 50%; border-radius: 0 10px 10px 0;
+      animation: fx-xmq-right 1.15s cubic-bezier(.25, .9, .3, 1) both;
+    }
+    .fx--xiaomenqing .fx-seal { animation: fx-xmq-seal 1.15s ease both; }
+    @keyframes fx-xmq-left {
+      0% { opacity: 0; transform: translateX(0); }
+      15% { opacity: 1; transform: translateX(0); }
+      42%,78% { opacity: .95; transform: translateX(-68px); }
+      100% { opacity: 0; transform: translateX(-92px); }
+    }
+    @keyframes fx-xmq-right {
+      0% { opacity: 0; transform: translateX(0); }
+      15% { opacity: 1; transform: translateX(0); }
+      42%,78% { opacity: .95; transform: translateX(68px); }
+      100% { opacity: 0; transform: translateX(92px); }
+    }
+    @keyframes fx-xmq-seal {
+      0%,16% { opacity: 0; transform: scale(.75); }
+      38%,80% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(.94); }
+    }
+
+    /* 3. 大门清：朱门3D洞开 + 斜向扫光 (1.45s) */
+    .fx--damenqing { --fx-dur: 1.45s; }
+    .fx--damenqing .fx-bg {
+      background: radial-gradient(circle, rgba(27, 79, 114, .65), rgba(8, 22, 34, .82) 72%);
+      animation: fx-dmq-bg 1.45s ease both;
+    }
+    .fx--damenqing .fx-layer-a::before,
+    .fx--damenqing .fx-layer-a::after {
+      top: 0; bottom: 0; width: 50vw;
+      background: repeating-linear-gradient(90deg, rgba(20, 56, 84, .95) 0 18px, rgba(35, 92, 130, .95) 18px 22px);
+      border-color: #f3d285; border-style: solid;
+      backface-visibility: hidden;
+    }
+    .fx--damenqing .fx-layer-a::before {
+      left: 0; border-width: 0 3px 0 0; transform-origin: left center;
+      animation: fx-dmq-left 1.45s cubic-bezier(.2, .85, .25, 1) both;
+    }
+    .fx--damenqing .fx-layer-a::after {
+      right: 0; border-width: 0 0 0 3px; transform-origin: right center;
+      animation: fx-dmq-right 1.45s cubic-bezier(.2, .85, .25, 1) both;
+    }
+    .fx--damenqing .fx-layer-b::before {
+      left: 0; top: 0; width: 35vw; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 240, 195, .36), transparent);
+      animation: fx-dmq-wipe .72s ease-out .34s both;
+    }
+    .fx--damenqing .fx-seal {
+      box-shadow: 0 0 0 6px rgba(27, 79, 114, .65), 0 0 0 9px rgba(243, 210, 133, .85), 0 14px 36px rgba(0, 0, 0, .5);
+      animation: fx-dmq-seal 1.45s cubic-bezier(.16, 1, .3, 1) both;
+    }
+    @keyframes fx-dmq-bg { 0%,100% { opacity: 0; } 14%,82% { opacity: 1; } }
+    @keyframes fx-dmq-left {
+      0% { transform: perspective(900px) rotateY(0); opacity: .95; }
+      38%,80% { transform: perspective(900px) rotateY(-82deg); opacity: .88; }
+      100% { transform: perspective(900px) rotateY(-95deg); opacity: 0; }
+    }
+    @keyframes fx-dmq-right {
+      0% { transform: perspective(900px) rotateY(0); opacity: .95; }
+      38%,80% { transform: perspective(900px) rotateY(82deg); opacity: .88; }
+      100% { transform: perspective(900px) rotateY(95deg); opacity: 0; }
+    }
+    @keyframes fx-dmq-wipe {
+      0% { opacity: 0; transform: translateX(-45vw) skewX(-20deg); }
+      30% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(120vw) skewX(-20deg); }
+    }
+    @keyframes fx-dmq-seal {
+      0%,18% { opacity: 0; transform: scale(.6); }
+      40%,82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.1); }
+    }
+
+    /* 4. 大吊车：聚光灯悬丝金钩摇晃 (1.75s) */
+    .fx--dadiaoche { --fx-dur: 1.75s; }
+    .fx--dadiaoche .fx-bg {
+      background:
+        radial-gradient(circle at 50% 48%, transparent 72px, rgba(16, 8, 2, .86) 240px),
+        conic-gradient(from 156deg at 50% -10%, rgba(255, 210, 128, .28) 0 48deg, transparent 48deg);
+      animation: fx-ddc-spot 1.75s ease both;
+    }
+    .fx--dadiaoche .fx-stage::before {
+      content: '';
+      position: absolute;
+      left: 50%; bottom: 100%;
+      width: 4px; height: 60vh; margin-left: -2px;
+      z-index: -1;
+      background: linear-gradient(180deg, rgba(255, 224, 150, .12), #f1c46d 80%, #fff4cf);
+    }
+    .fx--dadiaoche .fx-stage {
+      transform-origin: 50% -42vh;
+      animation: fx-ddc-swing 1.75s cubic-bezier(.28, .85, .36, 1) both;
+    }
+    .fx--dadiaoche .fx-seal {
+      box-shadow: 0 0 36px rgba(255, 165, 65, .65), inset 0 0 18px rgba(255, 232, 168, .55);
+    }
+    @keyframes fx-ddc-spot { 0%,100% { opacity: 0; } 14%,84% { opacity: 1; } }
+    @keyframes fx-ddc-swing {
+      0% { opacity: 0; transform: translateY(-200px) rotate(-14deg); }
+      22% { opacity: 1; transform: translateY(0) rotate(-14deg); }
+      42% { transform: translateY(0) rotate(9deg); }
+      62% { transform: translateY(0) rotate(-3deg); }
+      82% { opacity: 1; transform: translateY(0) rotate(0); }
+      100% { opacity: 0; transform: translateY(16px) scale(.94); }
+    }
+
+    /* 5. 碰碰胡：四牌砸落 + 四连震屏 (1.35s) */
+    .fx--pengpenghu { --fx-dur: 1.35s; }
+    .fx--pengpenghu .fx-bg {
+      background: radial-gradient(circle, rgba(156, 44, 44, .42), rgba(24, 6, 6, .72) 75%);
+      animation: fx-pph-shake 1.35s linear both;
+    }
+    .fx--pengpenghu .fx-particles .pt {
+      width: 24px; height: 34px; margin: -17px 0 0 -12px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #fff5e1, #f3d2b3);
+      border: 2px solid #9c2c2c;
+      box-shadow: 0 3px 0 #701919;
+      animation: fx-pph-tile .6s cubic-bezier(.18, 1.4, .4, 1) calc(var(--i) * .11s) both;
+    }
+    .fx--pengpenghu .fx-seal { animation: fx-pph-seal 1.35s ease-out both; }
+    @keyframes fx-pph-shake {
+      0%,100% { opacity: 0; transform: translate3d(0, 0, 0); }
+      10%,82% { opacity: 1; }
+      12% { transform: translate3d(-4px, 3px, 0); }
+      23% { transform: translate3d(4px, -3px, 0); }
+      34% { transform: translate3d(-3px, 2px, 0); }
+      45% { transform: translate3d(3px, -2px, 0); }
+      52% { transform: translate3d(0, 0, 0); }
+    }
+    @keyframes fx-pph-tile {
+      0% { opacity: 0; transform: translate(calc((var(--i) - 1.5) * 44px), -140px) scale(1.6); }
+      30% { opacity: 1; transform: translate(calc((var(--i) - 1.5) * 44px), -86px) scale(.92); }
+      55% { opacity: 1; transform: translate(calc((var(--i) - 1.5) * 44px), -92px) scale(1); }
+      100% { opacity: 0; transform: translate(calc((var(--i) - 1.5) * 44px), -102px) scale(.85); }
+    }
+    @keyframes fx-pph-seal {
+      0% { opacity: 0; transform: scale(1.8); }
+      12% { opacity: 1; transform: scale(.92); }
+      23% { transform: scale(1.16); }
+      34% { transform: scale(.94); }
+      45% { transform: scale(1.12); }
+      56%,82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(.9); }
+    }
+
+    /* 6. 混一色：双色墨云旋轨 (1.35s) */
+    .fx--hunyise { --fx-dur: 1.35s; }
+    .fx--hunyise .fx-bg {
+      inset: -35vmax;
+      background: conic-gradient(from 0deg, rgba(108, 52, 131, .52), rgba(210, 195, 224, .28), rgba(74, 35, 90, .58), rgba(108, 52, 131, .52));
+      animation: fx-hys-swirl 1.35s ease-in-out both;
+    }
+    .fx--hunyise .fx-layer-a::before {
+      left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px;
+      border-radius: 50%; border: 3px solid transparent;
+      border-top-color: #f4dcff; border-bottom-color: #e6be6c;
+      animation: fx-hys-orbit 1.35s linear both;
+    }
+    .fx--hunyise .fx-seal { animation: fx-hys-seal 1.35s cubic-bezier(.22, 1, .36, 1) both; }
+    @keyframes fx-hys-swirl {
+      0% { opacity: 0; transform: scale(1.08) rotate(0deg); }
+      25%,75% { opacity: 1; transform: scale(1) rotate(70deg); }
+      100% { opacity: 0; transform: scale(1.05) rotate(120deg); }
+    }
+    @keyframes fx-hys-orbit {
+      0% { opacity: 0; transform: perspective(700px) rotateX(68deg) rotateZ(0deg); }
+      20%,80% { opacity: .95; }
+      100% { opacity: 0; transform: perspective(700px) rotateX(68deg) rotateZ(360deg); }
+    }
+    @keyframes fx-hys-seal {
+      0% { opacity: 0; transform: scale(.55) rotate(-18deg); }
+      28%,80% { opacity: 1; transform: scale(1) rotate(0); }
+      100% { opacity: 0; transform: scale(1.08); }
+    }
+
+    /* 7. 清一色：全屏翡翠染墨 + 斜刃斩光 + 竹叶飞落 (1.75s) */
+    .fx--qingyise { --fx-dur: 1.75s; }
+    .fx--qingyise .fx-bg {
+      background: linear-gradient(135deg, rgba(10, 48, 26, .88), rgba(20, 90, 50, .82) 55%, rgba(235, 200, 110, .35));
+      animation: fx-qys-curtain 1.75s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .fx--qingyise .fx-layer-a::before {
+      left: -30%; top: 44%; width: 160%; height: 18px;
+      background: linear-gradient(90deg, transparent, #fff7d4 45%, #8ef5be 55%, transparent);
+      box-shadow: 0 0 24px rgba(170, 255, 205, .8);
+      animation: fx-qys-slash .65s cubic-bezier(.2, .9, .3, 1) .16s both;
+    }
+    .fx--qingyise .fx-particles .pt {
+      width: 18px; height: 6px; border-radius: 100% 0 100% 0;
+      background: linear-gradient(90deg, #a8f0c6, #1e8449);
+      animation: fx-qys-leaf 1.4s ease-out calc(var(--i) * .07s) both;
+    }
+    .fx--qingyise .fx-seal {
+      box-shadow: 0 0 38px rgba(72, 214, 134, .65), inset 0 0 20px rgba(255, 245, 200, .55);
+      animation: fx-qys-seal 1.75s cubic-bezier(.16, 1, .3, 1) both;
+    }
+    @keyframes fx-qys-curtain {
+      0% { opacity: 0; clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+      24%,80% { opacity: 1; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+      100% { opacity: 0; clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); }
+    }
+    @keyframes fx-qys-slash {
+      0% { opacity: 0; transform: translateX(-100%) rotate(-16deg); }
+      30% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(100%) rotate(-16deg); }
+    }
+    @keyframes fx-qys-leaf {
+      0% { opacity: 0; transform: translate(calc(-180px + var(--i) * 44px), -220px) rotate(0deg); }
+      20% { opacity: .95; }
+      100% { opacity: 0; transform: translate(calc(-60px + var(--i) * 52px), 240px) rotate(240deg); }
+    }
+    @keyframes fx-qys-seal {
+      0% { opacity: 0; transform: scale(1.75); }
+      16% { opacity: 1; transform: scale(.94); }
+      28%,82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.12); }
+    }
+
+    /* 8. 杠上开花：金梅八瓣绽放 (1.75s) */
+    .fx--gangshangkaihua { --fx-dur: 1.75s; }
+    .fx--gangshangkaihua .fx-bg {
+      background: radial-gradient(circle, rgba(255, 224, 140, .55), rgba(183, 121, 31, .35) 38%, rgba(28, 16, 4, .7) 80%);
+      animation: fx-gskh-bloom 1.75s ease both;
+    }
+    .fx--gangshangkaihua .fx-particles .pt {
+      width: 22px; height: 32px; margin: -16px 0 0 -11px;
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      background: radial-gradient(circle at 50% 25%, #fff9e6, #f5b041 58%, #d68910);
+      box-shadow: 0 0 12px rgba(255, 210, 110, .75);
+      animation: fx-gskh-petal 1.45s cubic-bezier(.16, .9, .3, 1) calc(var(--i) * .04s) both;
+    }
+    .fx--gangshangkaihua .fx-seal {
+      border-radius: 50%;
+      animation: fx-gskh-core 1.75s cubic-bezier(.2, 1.3, .35, 1) both;
+    }
+    @keyframes fx-gskh-bloom { 0%,100% { opacity: 0; transform: scale(.7); } 22%,76% { opacity: 1; transform: scale(1); } }
+    @keyframes fx-gskh-petal {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 45deg)) translateY(-10px) scale(.25); }
+      22% { opacity: 1; transform: rotate(calc(var(--i) * 45deg)) translateY(-108px) scale(1); }
+      70% { opacity: .9; transform: rotate(calc(var(--i) * 45deg + 16deg)) translateY(-142px) scale(.92); }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 45deg + 28deg)) translateY(-170px) scale(.5); }
+    }
+    @keyframes fx-gskh-core {
+      0% { opacity: 0; transform: scale(.3) rotate(-25deg); }
+      26% { opacity: 1; transform: scale(1.08) rotate(0); }
+      40%,82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(.9); }
+    }
+
+    /* 9. 海底捞月：碧海孤月波光 (1.75s) */
+    .fx--haidilaoyue { --fx-dur: 1.75s; }
+    .fx--haidilaoyue .fx-bg {
+      background: linear-gradient(180deg, rgba(10, 22, 46, .9) 0%, rgba(26, 56, 98, .85) 56%, rgba(8, 28, 52, .95) 100%);
+      animation: fx-hdly-sea 1.75s ease both;
+    }
+    .fx--haidilaoyue .fx-layer-a::before {
+      left: -10%; bottom: 0; width: 120%; height: 34vh;
+      background: repeating-linear-gradient(180deg, rgba(130, 195, 255, .22) 0 4px, transparent 4px 18px);
+      border-top: 2px solid rgba(185, 224, 255, .6);
+      border-radius: 50% 50% 0 0 / 28px 28px 0 0;
+      animation: fx-hdly-wave 1.75s ease-in-out both;
+    }
+    .fx--haidilaoyue .fx-layer-b::before {
+      left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 248, 214, .42), transparent 68%);
+      animation: fx-hdly-glint 1.75s ease-out both;
+    }
+    .fx--haidilaoyue .fx-seal {
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fffef4, #d4e4f7 52%, #1f3a60 100%);
+      color: #162c4a; text-shadow: none;
+      box-shadow: 0 0 45px rgba(210, 232, 255, .8);
+      animation: fx-hdly-moon 1.75s cubic-bezier(.16, 1, .3, 1) both;
+    }
+    @keyframes fx-hdly-sea { 0%,100% { opacity: 0; } 14%,84% { opacity: 1; } }
+    @keyframes fx-hdly-wave {
+      0% { transform: translateY(40px) translateX(-16px); opacity: 0; }
+      20%,80% { opacity: .9; }
+      50% { transform: translateY(0) translateX(16px); }
+      100% { transform: translateY(36px) translateX(-8px); opacity: 0; }
+    }
+    @keyframes fx-hdly-glint {
+      0% { opacity: 0; transform: translateY(130px) scale(.6); }
+      45%,80% { opacity: 1; transform: translateY(0) scale(1.25); }
+      100% { opacity: 0; transform: translateY(-20px) scale(1.4); }
+    }
+    @keyframes fx-hdly-moon {
+      0% { opacity: 0; transform: translateY(160px) scale(.65); }
+      42%,82% { opacity: 1; transform: translateY(-10px) scale(1); }
+      100% { opacity: 0; transform: translateY(-30px) scale(.94); }
+    }
+
+    /* 10. 七小对：七星连珠紫晶 + 六角印章 (1.55s) */
+    .fx--qixiaodui { --fx-dur: 1.55s; }
+    .fx--qixiaodui .fx-bg {
+      background: radial-gradient(circle, rgba(136, 78, 160, .48), rgba(20, 8, 30, .78) 72%);
+      animation: fx-qxd-arc 1.55s ease both;
+    }
+    .fx--qixiaodui .fx-layer-a::before {
+      left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px 0 0 -105px;
+      border-radius: 50%; border: 1.5px dashed rgba(235, 196, 255, .65);
+      animation: fx-qxd-ring 1.55s linear both;
+    }
+    .fx--qixiaodui .fx-particles .pt {
+      width: 14px; height: 14px; margin: -7px 0 0 -7px;
+      background: #f5d8ff;
+      box-shadow: 0 0 12px #d988ff, 0 0 22px #884ea0;
+      animation: fx-qxd-star 1.2s ease-out calc(var(--i) * .08s) both;
+    }
+    .fx--qixiaodui .fx-seal {
+      border-radius: 6px;
+      clip-path: polygon(16% 0, 84% 0, 100% 50%, 84% 100%, 16% 100%, 0 50%);
+      animation: fx-qxd-seal 1.55s ease both;
+    }
+    .fx--qixiaodui .fx-stage { filter: drop-shadow(0 0 18px rgba(217, 136, 255, .7)); }
+    @keyframes fx-qxd-arc { 0%,100% { opacity: 0; } 18%,82% { opacity: 1; } }
+    @keyframes fx-qxd-ring { 0% { opacity: 0; transform: scale(.6) rotate(0); } 25%,80% { opacity: .8; } 100% { opacity: 0; transform: scale(1.1) rotate(90deg); } }
+    @keyframes fx-qxd-star {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 51.4deg - 90deg)) translateX(105px) rotate(45deg) scale(0); }
+      25% { opacity: 1; transform: rotate(calc(var(--i) * 51.4deg - 90deg)) translateX(105px) rotate(45deg) scale(1.3); }
+      75% { opacity: .95; transform: rotate(calc(var(--i) * 51.4deg - 90deg)) translateX(105px) rotate(45deg) scale(.95); }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 51.4deg - 90deg)) translateX(120px) rotate(45deg) scale(0); }
+    }
+    @keyframes fx-qxd-seal {
+      0% { opacity: 0; transform: scale(.55); }
+      26%,80% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.1); }
+    }
+
+    /* 11. 豪华七小对：八角徽章3D翻面 + 双金框对转迸星 (1.75s) */
+    .fx--haohua-qixiaodui { --fx-dur: 1.75s; }
+    .fx--haohua-qixiaodui .fx-bg {
+      background: radial-gradient(circle, rgba(125, 60, 152, .62), rgba(22, 6, 32, .85) 72%);
+      animation: fx-hh7-bg 1.75s ease both;
+    }
+    .fx--haohua-qixiaodui .fx-layer-a::before,
+    .fx--haohua-qixiaodui .fx-layer-a::after {
+      left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px 0 0 -85px;
+      border: 2.5px solid #f7dc88;
+    }
+    .fx--haohua-qixiaodui .fx-layer-a::before { animation: fx-hh7-ring-a 1.75s linear both; }
+    .fx--haohua-qixiaodui .fx-layer-a::after  { animation: fx-hh7-ring-b 1.75s linear both; }
+    .fx--haohua-qixiaodui .fx-particles .pt {
+      width: 8px; height: 8px; margin: -4px 0 0 -4px;
+      background: #ffe999; box-shadow: 0 0 10px #ffd04b;
+      animation: fx-hh7-spark 1.2s ease-out calc(.15s + var(--i) * .05s) both;
+    }
+    .fx--haohua-qixiaodui .fx-seal {
+      border-radius: 6px;
+      clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+      animation: fx-hh7-flip 1.75s cubic-bezier(.2, 1.15, .3, 1) both;
+    }
+    .fx--haohua-qixiaodui .fx-stage { filter: drop-shadow(0 0 22px rgba(247, 220, 136, .75)); }
+    @keyframes fx-hh7-bg { 0%,100% { opacity: 0; } 14%,84% { opacity: 1; } }
+    @keyframes fx-hh7-ring-a { 0% { opacity: 0; transform: rotate(45deg) scale(.5); } 25%,80% { opacity: .9; } 100% { opacity: 0; transform: rotate(225deg) scale(1.18); } }
+    @keyframes fx-hh7-ring-b { 0% { opacity: 0; transform: rotate(0deg) scale(.5); } 25%,80% { opacity: .75; } 100% { opacity: 0; transform: rotate(-180deg) scale(1.18); } }
+    @keyframes fx-hh7-spark {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 45deg)) translateX(48px) rotate(45deg) scale(0); }
+      25% { opacity: 1; }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 45deg)) translateX(158px) rotate(45deg) scale(1.2); }
+    }
+    @keyframes fx-hh7-flip {
+      0% { opacity: 0; transform: perspective(700px) rotateY(-180deg) scale(.55); }
+      32% { opacity: 1; transform: perspective(700px) rotateY(0deg) scale(1.06); }
+      45%,82% { opacity: 1; transform: perspective(700px) rotateY(0deg) scale(1); }
+      100% { opacity: 0; transform: perspective(700px) rotateY(90deg) scale(.92); }
+    }
+
+    /* 12. 超豪华七小对：闪白爆屏 + 双冲击波 + 八道紫电 (1.95s) */
+    .fx--chaohaohua-qixiaodui { --fx-dur: 1.95s; }
+    .fx--chaohaohua-qixiaodui .fx-bg {
+      background: radial-gradient(circle, rgba(220, 150, 255, .45), rgba(99, 32, 122, .72) 40%, rgba(16, 4, 24, .92) 82%);
+      animation: fx-chh7-bg 1.95s ease both;
+    }
+    .fx--chaohaohua-qixiaodui .fx-bg::before {
+      inset: 0;
+      background: radial-gradient(circle, rgba(255, 245, 255, .85), rgba(220, 150, 255, .3) 55%, transparent 80%);
+      animation: fx-chh7-flash .38s ease-out both;
+    }
+    .fx--chaohaohua-qixiaodui .fx-layer-a::before,
+    .fx--chaohaohua-qixiaodui .fx-layer-a::after {
+      left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px;
+      border-radius: 50%; border: 4px solid #f7baff;
+    }
+    .fx--chaohaohua-qixiaodui .fx-layer-a::before { animation: fx-chh7-wave .95s ease-out .1s both; }
+    .fx--chaohaohua-qixiaodui .fx-layer-a::after  { border-color: #ffe27a; animation: fx-chh7-wave .95s ease-out .34s both; }
+    .fx--chaohaohua-qixiaodui .fx-particles .pt {
+      width: 8px; height: 110px; margin: -55px 0 0 -4px;
+      background: linear-gradient(180deg, transparent, #fff, #df85ff, transparent);
+      clip-path: polygon(50% 0, 100% 34%, 30% 42%, 85% 70%, 20% 100%, 45% 60%, 0 46%);
+      animation: fx-chh7-bolt .6s ease-out calc(.08s + var(--i) * .06s) both;
+    }
+    .fx--chaohaohua-qixiaodui .fx-seal {
+      box-shadow: 0 0 36px #df85ff, 0 0 65px rgba(255, 224, 120, .75);
+      animation: fx-chh7-seal 1.95s cubic-bezier(.16, 1.35, .3, 1) both;
+    }
+    @keyframes fx-chh7-bg { 0%,100% { opacity: 0; } 12%,82% { opacity: 1; } }
+    @keyframes fx-chh7-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes fx-chh7-wave {
+      0% { opacity: 1; transform: scale(.5); }
+      100% { opacity: 0; transform: scale(3.4); }
+    }
+    @keyframes fx-chh7-bolt {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 45deg)) translateY(-100px) scaleY(.2); }
+      25% { opacity: 1; transform: rotate(calc(var(--i) * 45deg)) translateY(-120px) scaleY(1.1); }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 45deg)) translateY(-150px) scaleY(.8); }
+    }
+    @keyframes fx-chh7-seal {
+      0% { opacity: 0; transform: scale(2.1); }
+      14% { opacity: 1; transform: scale(.9); }
+      24% { transform: scale(1.12); }
+      36%,82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(.88); }
+    }
+
+    /* 13. 超超豪华七小对：辐射星芒 + 皇冠 + 双轴星环 + 金烬升腾 (2.4s) */
+    .fx--chaochaohaohua-qixiaodui { --fx-dur: 2.4s; }
+    .fx--chaochaohaohua-qixiaodui .fx-bg {
+      inset: -35vmax;
+      background:
+        repeating-conic-gradient(from 0deg, rgba(255, 215, 96, .28) 0 10deg, transparent 10deg 24deg),
+        radial-gradient(circle, rgba(138, 44, 180, .82), rgba(20, 4, 30, .96) 76%);
+      animation: fx-cchh7-rays 2.4s linear both;
+    }
+    .fx--chaochaohaohua-qixiaodui .fx-layer-a::before,
+    .fx--chaochaohaohua-qixiaodui .fx-layer-a::after {
+      left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px;
+      border-radius: 50%; border: 3px solid rgba(255, 218, 108, .85);
+    }
+    .fx--chaochaohaohua-qixiaodui .fx-layer-a::before { animation: fx-cchh7-halo 2.4s linear both; }
+    .fx--chaochaohaohua-qixiaodui .fx-layer-a::after  { animation: fx-cchh7-halo-b 2.4s linear both; }
+    .fx--chaochaohaohua-qixiaodui .fx-layer-b::before {
+      left: 50%; top: 50%; width: 78px; height: 34px; margin: -120px 0 0 -39px;
+      background: linear-gradient(180deg, #fff6c2, #e6a825);
+      clip-path: polygon(0 100%, 8% 20%, 30% 62%, 50% 0, 70% 62%, 92% 20%, 100% 100%);
+      filter: drop-shadow(0 0 8px rgba(255, 215, 80, .9));
+      animation: fx-cchh7-crown 2.4s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .fx--chaochaohaohua-qixiaodui .fx-particles .pt {
+      width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+      background: #fff2a8; box-shadow: 0 0 12px #ffcb3d;
+      animation: fx-cchh7-ember 1.8s ease-out calc(var(--i) * .1s) both;
+    }
+    .fx--chaochaohaohua-qixiaodui .fx-seal {
+      width: 112px; height: 112px; font-size: 62px;
+      border: 4px solid #ffe27a;
+      box-shadow: 0 0 50px rgba(255, 210, 90, .85), 0 0 90px rgba(155, 50, 210, .9);
+      animation: fx-cchh7-seal 2.4s cubic-bezier(.16, 1.25, .3, 1) both;
+    }
+    @keyframes fx-cchh7-rays { 0% { opacity: 0; transform: scale(1.08) rotate(0); } 12%,86% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(54deg); } }
+    @keyframes fx-cchh7-halo { 0% { opacity: 0; transform: perspective(750px) rotateX(68deg) rotateZ(0); } 18%,86% { opacity: 1; } 100% { opacity: 0; transform: perspective(750px) rotateX(68deg) rotateZ(360deg); } }
+    @keyframes fx-cchh7-halo-b { 0% { opacity: 0; transform: perspective(750px) rotateY(68deg) rotateZ(0); } 18%,86% { opacity: .9; } 100% { opacity: 0; transform: perspective(750px) rotateY(68deg) rotateZ(-360deg); } }
+    @keyframes fx-cchh7-crown {
+      0%,14% { opacity: 0; transform: translateY(-48px) scale(.6); }
+      34%,84% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-20px) scale(.85); }
+    }
+    @keyframes fx-cchh7-ember {
+      0% { opacity: 0; transform: translate(calc((var(--i) - 5.5) * 26px), 130px) scale(.5); }
+      25% { opacity: 1; }
+      100% { opacity: 0; transform: translate(calc((var(--i) - 5.5) * 32px), -190px) scale(1.2); }
+    }
+    @keyframes fx-cchh7-seal {
+      0% { opacity: 0; transform: scale(.25); }
+      18% { opacity: 1; transform: scale(1.18); }
+      28%,86% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.25); }
+    }
+
+    /* 14. 地胡：纵轴震屏 + 六道金土光柱破地而起 (2.1s) */
+    .fx--dihu { --fx-dur: 2.1s; }
+    .fx--dihu .fx-bg {
+      background: linear-gradient(0deg, rgba(168, 108, 14, .92) 0%, rgba(126, 81, 9, .68) 45%, rgba(20, 12, 2, .85) 100%);
+      animation: fx-dh-quake 2.1s linear both;
+    }
+    .fx--dihu .fx-particles .pt {
+      bottom: 0; top: auto; width: 28px; height: 65vh; margin-left: -14px;
+      background: linear-gradient(0deg, rgba(255, 214, 112, .72), rgba(212, 146, 36, .18) 65%, transparent);
+      transform-origin: bottom center;
+      animation: fx-dh-pillar 1.4s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * .06s) both;
+    }
+    .fx--dihu .fx-seal {
+      border-radius: 10px;
+      box-shadow: 0 0 42px rgba(255, 198, 72, .75);
+      animation: fx-dh-seal 2.1s cubic-bezier(.18, 1.28, .3, 1) both;
+    }
+    @keyframes fx-dh-quake {
+      0%,100% { opacity: 0; transform: translateY(0); }
+      10%,84% { opacity: 1; }
+      12% { transform: translateY(7px); }
+      18% { transform: translateY(-6px); }
+      24% { transform: translateY(4px); }
+      30% { transform: translateY(0); }
+    }
+    @keyframes fx-dh-pillar {
+      0% { opacity: 0; transform: translateX(calc((var(--i) - 2.5) * 60px)) scaleY(0); }
+      24% { opacity: 1; transform: translateX(calc((var(--i) - 2.5) * 60px)) scaleY(1); }
+      80% { opacity: .65; }
+      100% { opacity: 0; transform: translateX(calc((var(--i) - 2.5) * 60px)) scaleY(1.1); }
+    }
+    @keyframes fx-dh-seal {
+      0% { opacity: 0; transform: translateY(200px) scale(.85); }
+      24% { opacity: 1; transform: translateY(-14px) scale(1.08); }
+      36%,84% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-20px) scale(1.08); }
+    }
+
+    /* 15. 天胡：顶部圣光扇面 + 天降牌匾 + 金雨倾泻 (2.35s) */
+    .fx--tianhu { --fx-dur: 2.35s; }
+    .fx--tianhu .fx-bg {
+      background:
+        conic-gradient(from 135deg at 50% -15%, rgba(255, 240, 175, .42) 0 18deg, transparent 18deg 32deg, rgba(255, 214, 120, .38) 32deg 52deg, transparent 52deg 66deg, rgba(255, 240, 175, .42) 66deg 90deg, transparent 90deg),
+        linear-gradient(180deg, rgba(168, 42, 26, .9) 0%, rgba(112, 24, 18, .72) 55%, rgba(28, 6, 6, .88) 100%);
+      animation: fx-th-heavens 2.35s ease both;
+    }
+    .fx--tianhu .fx-particles .pt {
+      top: 0; width: 2px; height: 90px;
+      background: linear-gradient(180deg, transparent, #ffe89e, #fffdf0);
+      animation: fx-th-rain 1.1s linear calc(var(--i) * .1s) 2 both;
+    }
+    .fx--tianhu .fx-seal {
+      width: 108px; height: 108px; font-size: 60px;
+      border: 4px solid #ffe69a;
+      box-shadow: 0 0 60px rgba(255, 218, 118, .92);
+      animation: fx-th-descend 2.35s cubic-bezier(.16, 1, .3, 1) both;
+    }
+    @keyframes fx-th-heavens { 0%,100% { opacity: 0; } 12%,86% { opacity: 1; } }
+    @keyframes fx-th-rain {
+      0% { opacity: 0; transform: translate(calc((var(--i) - 4.5) * 38px), -120px); }
+      20% { opacity: .9; }
+      100% { opacity: 0; transform: translate(calc((var(--i) - 4.5) * 38px), 105vh); }
+    }
+    @keyframes fx-th-descend {
+      0% { opacity: 0; transform: translateY(-220px) scale(1.45); }
+      24% { opacity: 1; transform: translateY(10px) scale(.96); }
+      36%,85% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(18px) scale(1.12); }
+    }
+
+    /* 16. 一条龙：金龙光带横扫 + 九颗龙珠波浪尾迹 (1.75s) */
+    .fx--yitiaolong { --fx-dur: 1.75s; }
+    .fx--yitiaolong .fx-bg {
+      background: radial-gradient(circle, rgba(185, 119, 14, .48), rgba(22, 12, 2, .78) 76%);
+      animation: fx-ytl-bg 1.75s ease both;
+    }
+    .fx--yitiaolong .fx-layer-a::before {
+      left: -110%; top: 50%; width: 130%; height: 28px; margin-top: -14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #b9770e 25%, #ffe694 75%, #fffdf0 94%, transparent);
+      box-shadow: 0 0 26px rgba(255, 200, 75, .85);
+      animation: fx-ytl-sweep 1.05s cubic-bezier(.3, .1, .2, 1) .06s both;
+    }
+    .fx--yitiaolong .fx-particles .pt {
+      width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+      background: radial-gradient(circle, #fff8d6, #f5b041);
+      box-shadow: 0 0 12px #f7c948;
+      animation: fx-ytl-node .85s ease-out calc(.18s + var(--i) * .055s) both;
+    }
+    .fx--yitiaolong .fx-seal { animation: fx-ytl-seal 1.75s cubic-bezier(.22, 1, .36, 1) both; }
+    @keyframes fx-ytl-bg { 0%,100% { opacity: 0; } 14%,84% { opacity: 1; } }
+    @keyframes fx-ytl-sweep {
+      0% { opacity: 0; transform: translateX(0) skewX(-24deg); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(185%) skewX(-24deg); }
+    }
+    @keyframes fx-ytl-node {
+      0% { opacity: 0; transform: translate(calc((var(--i) - 4) * 34px), var(--wy, 0px)) scale(.2); }
+      30% { opacity: 1; transform: translate(calc((var(--i) - 4) * 34px), calc(var(--wy, 0px) * -0.4)) scale(1.1); }
+      100% { opacity: 0; transform: translate(calc((var(--i) - 4) * 34px + 45px), calc(var(--wy, 0px) * -0.8)) scale(.4); }
+    }
+    @keyframes fx-ytl-seal {
+      0%,14% { opacity: 0; transform: translateX(-90px) rotate(-22deg) scale(.6); }
+      38%,82% { opacity: 1; transform: translateX(0) rotate(0) scale(1); }
+      100% { opacity: 0; transform: translateX(40px) scale(.94); }
+    }
+
+    /* 17. 小三风：三缕青岚掠过 (1.25s) */
+    .fx--xiaosanfeng { --fx-dur: 1.25s; }
+    .fx--xiaosanfeng .fx-particles .pt {
+      left: -40%; width: 55vw; height: 6px; border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(162, 240, 224, .9), transparent);
+      box-shadow: 0 0 12px rgba(17, 120, 100, .75);
+      animation: fx-x3f-gust .95s cubic-bezier(.25, .8, .3, 1) calc(var(--i) * .14s) both;
+    }
+    .fx--xiaosanfeng .fx-seal { animation: fx-x3f-drift 1.25s cubic-bezier(.22, 1, .36, 1) both; }
+    @keyframes fx-x3f-gust {
+      0% { opacity: 0; transform: translate(0, calc((var(--i) - 1) * 58px)); }
+      35% { opacity: 1; }
+      100% { opacity: 0; transform: translate(190vw, calc((var(--i) - 1) * 58px - 18px)); }
+    }
+    @keyframes fx-x3f-drift {
+      0% { opacity: 0; transform: translateX(-70px) skewX(-10deg); }
+      28%,80% { opacity: 1; transform: translateX(0) skewX(0); }
+      100% { opacity: 0; transform: translateX(52px) skewX(6deg); }
+    }
+
+    /* 18. 三风刻：三环飓风旋涡聚岚 (1.65s) */
+    .fx--sanfengke { --fx-dur: 1.65s; }
+    .fx--sanfengke .fx-bg {
+      background: radial-gradient(circle, rgba(14, 98, 81, .52), rgba(4, 24, 20, .82) 74%);
+      animation: fx-3fk-bg 1.65s ease both;
+    }
+    .fx--sanfengke .fx-particles .pt {
+      margin: calc((var(--i) + 1) * -42px) 0 0 calc((var(--i) + 1) * -42px);
+      width: calc((var(--i) + 1) * 84px);
+      height: calc((var(--i) + 1) * 84px);
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: #9df3e2;
+      border-right-color: rgba(157, 243, 226, .45);
+      animation: fx-3fk-vortex 1.65s linear calc(var(--i) * .06s) both;
+    }
+    .fx--sanfengke .fx-seal { animation: fx-3fk-lock 1.65s cubic-bezier(.16, 1.25, .3, 1) both; }
+    @keyframes fx-3fk-bg { 0%,100% { opacity: 0; } 18%,82% { opacity: 1; } }
+    @keyframes fx-3fk-vortex {
+      0% { opacity: 0; transform: scale(1.6) rotate(0deg); }
+      25%,78% { opacity: .95; transform: scale(1) rotate(320deg); }
+      100% { opacity: 0; transform: scale(.5) rotate(560deg); }
+    }
+    @keyframes fx-3fk-lock {
+      0% { opacity: 0; transform: rotate(-180deg) scale(.4); }
+      32%,82% { opacity: 1; transform: rotate(0) scale(1); }
+      100% { opacity: 0; transform: scale(1.1); }
+    }
+
+    /* 19. 小四喜：东南西北四盏朱灯迎春 (1.85s) */
+    .fx--xiaosixi { --fx-dur: 1.85s; }
+    .fx--xiaosixi .fx-bg {
+      background: radial-gradient(circle, rgba(255, 198, 128, .35), rgba(169, 50, 38, .65) 55%, rgba(28, 6, 4, .85) 90%);
+      animation: fx-xsx-glow 1.85s ease both;
+    }
+    .fx--xiaosixi .fx-particles .pt {
+      width: 30px; height: 40px; margin: -20px 0 0 -15px; border-radius: 50% / 44%;
+      background: radial-gradient(circle at 50% 40%, #ffe694, #e74c3c 62%, #922b21);
+      border-top: 4px solid #f7dc88; border-bottom: 4px solid #f7dc88;
+      box-shadow: 0 0 22px rgba(255, 120, 60, .85);
+      animation: fx-xsx-lantern 1.85s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .fx--xiaosixi .fx-seal { animation: fx-xsx-seal 1.85s ease-out both; }
+    @keyframes fx-xsx-glow { 0%,100% { opacity: 0; } 18%,82% { opacity: 1; } }
+    @keyframes fx-xsx-lantern {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 90deg)) translateY(-180px) rotate(calc(var(--i) * -90deg)) scale(.4); }
+      28%,80% { opacity: 1; transform: rotate(calc(var(--i) * 90deg)) translateY(-112px) rotate(calc(var(--i) * -90deg)) scale(1); }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 90deg)) translateY(-140px) rotate(calc(var(--i) * -90deg)) scale(.7); }
+    }
+    @keyframes fx-xsx-seal {
+      0% { opacity: 0; transform: scale(.65); }
+      24%,82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.06); }
+    }
+
+    /* 20. 大四喜：双金画框 + 十二向烟火 + 双次心跳脉动 (2.35s) */
+    .fx--dasixi { --fx-dur: 2.35s; }
+    .fx--dasixi .fx-bg {
+      background: radial-gradient(circle, rgba(220, 58, 42, .68), rgba(123, 36, 28, .9) 62%, rgba(26, 4, 4, .96) 100%);
+      animation: fx-dsx-bg 2.35s ease both;
+    }
+    .fx--dasixi .fx-layer-a::before {
+      inset: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      border: 3px solid #ffe08a;
+      box-shadow: inset 0 0 0 6px rgba(123, 36, 28, .7), inset 0 0 0 8px #ffe08a;
+      animation: fx-dsx-frame 2.35s cubic-bezier(.16, 1, .3, 1) both;
+    }
+    .fx--dasixi .fx-particles .pt {
+      width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+      background: #ffe99e; box-shadow: 0 0 12px #ffae42, 0 0 20px #ff5a36;
+      animation: fx-dsx-firework 1.25s ease-out calc(.12s + var(--i) * .04s) both;
+    }
+    .fx--dasixi .fx-seal {
+      width: 112px; height: 112px; font-size: 62px;
+      border: 4px solid #ffe285;
+      box-shadow: 0 0 54px rgba(255, 200, 82, .9);
+      animation: fx-dsx-pulse 2.35s cubic-bezier(.16, 1.3, .3, 1) both;
+    }
+    @keyframes fx-dsx-bg { 0%,100% { opacity: 0; } 10%,86% { opacity: 1; } }
+    @keyframes fx-dsx-frame {
+      0% { opacity: 0; transform: scale(1.18); }
+      22%,84% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.06); }
+    }
+    @keyframes fx-dsx-firework {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-20px) scale(.2); }
+      28% { opacity: 1; transform: rotate(calc(var(--i) * 30deg)) translateY(-136px) scale(1.3); }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-195px) scale(.3); }
+    }
+    @keyframes fx-dsx-pulse {
+      0% { opacity: 0; transform: scale(1.9); }
+      16% { opacity: 1; transform: scale(.94); }
+      28% { transform: scale(1.12); }
+      40% { transform: scale(1); }
+      58% { transform: scale(1.08); }
+      70%,86% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.16); }
+    }
+
+    /* 21. 花中小三元：红绿白三才玉璧旋入 (1.7s) */
+    .fx--huazhong-xiaosanyuan { --fx-dur: 1.7s; }
+    .fx--huazhong-xiaosanyuan .fx-bg {
+      background: radial-gradient(circle, rgba(31, 97, 141, .52), rgba(8, 22, 38, .82) 74%);
+      animation: fx-hxsy-bg 1.7s ease both;
+    }
+    .fx--huazhong-xiaosanyuan .fx-particles .pt {
+      width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
+      animation: fx-hxsy-orbit 1.7s cubic-bezier(.3, .1, .25, 1) both;
+    }
+    .fx--huazhong-xiaosanyuan .fx-particles .pt:nth-child(1) { background: radial-gradient(circle at 35% 30%, #ffd6d6, #c0392b); box-shadow: 0 0 18px #e74c3c; }
+    .fx--huazhong-xiaosanyuan .fx-particles .pt:nth-child(2) { background: radial-gradient(circle at 35% 30%, #d4ffe4, #1e8449); box-shadow: 0 0 18px #2ecc71; }
+    .fx--huazhong-xiaosanyuan .fx-particles .pt:nth-child(3) { background: radial-gradient(circle at 35% 30%, #ffffff, #85c1e9); box-shadow: 0 0 18px #d6eaf8; }
+    .fx--huazhong-xiaosanyuan .fx-seal { animation: fx-hxsy-seal 1.7s cubic-bezier(.22, 1, .36, 1) both; }
+    @keyframes fx-hxsy-bg { 0%,100% { opacity: 0; } 14%,84% { opacity: 1; } }
+    @keyframes fx-hxsy-orbit {
+      0% { opacity: 0; transform: rotate(calc(var(--i) * 120deg)) translateX(140px) scale(.5); }
+      25% { opacity: 1; transform: rotate(calc(var(--i) * 120deg + 180deg)) translateX(92px) scale(1); }
+      65% { opacity: 1; transform: rotate(calc(var(--i) * 120deg + 360deg)) translateX(48px) scale(.9); }
+      100% { opacity: 0; transform: rotate(calc(var(--i) * 120deg + 420deg)) translateX(0) scale(.2); }
+    }
+    @keyframes fx-hxsy-seal {
+      0% { opacity: 0; transform: scale(.5); }
+      36%,82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.1); }
+    }
+
+    /* 22. 花中大三元：中发白三色巨型光柱冲天 (2.05s) */
+    .fx--huazhong-dasanyuan { --fx-dur: 2.05s; }
+    .fx--huazhong-dasanyuan .fx-bg {
+      background: radial-gradient(circle, rgba(21, 67, 96, .72), rgba(4, 14, 28, .92) 78%);
+      animation: fx-hdsy-bg 2.05s ease both;
+    }
+    .fx--huazhong-dasanyuan .fx-particles .pt {
+      top: 0; bottom: 0; width: 42px; margin-left: -21px;
+      transform-origin: bottom center;
+      animation: fx-hdsy-beam 2.05s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * .08s) both;
+    }
+    .fx--huazhong-dasanyuan .fx-particles .pt:nth-child(1) { left: 26%; background: linear-gradient(0deg, rgba(231, 76, 60, .82), rgba(231, 76, 60, .18), transparent); }
+    .fx--huazhong-dasanyuan .fx-particles .pt:nth-child(2) { left: 50%; background: linear-gradient(0deg, rgba(46, 204, 113, .82), rgba(46, 204, 113, .18), transparent); }
+    .fx--huazhong-dasanyuan .fx-particles .pt:nth-child(3) { left: 74%; background: linear-gradient(0deg, rgba(214, 234, 248, .9), rgba(133, 193, 233, .22), transparent); }
+    .fx--huazhong-dasanyuan .fx-seal {
+      width: 106px; height: 106px; font-size: 58px;
+      box-shadow: 0 0 48px rgba(133, 193, 233, .85);
+      animation: fx-hdsy-crest 2.05s cubic-bezier(.16, 1.25, .3, 1) both;
+    }
+    @keyframes fx-hdsy-bg { 0%,100% { opacity: 0; } 12%,84% { opacity: 1; } }
+    @keyframes fx-hdsy-beam {
+      0% { opacity: 0; transform: scaleY(0); }
+      22%,78% { opacity: .95; transform: scaleY(1); }
+      100% { opacity: 0; transform: scaleY(1.08) scaleX(.3); }
+    }
+    @keyframes fx-hdsy-crest {
+      0% { opacity: 0; transform: translateY(50px) scale(.6); }
+      28%,84% { opacity: 1; transform: translateY(-6px) scale(1); }
+      100% { opacity: 0; transform: translateY(-28px) scale(1.08); }
+    }
+
+    /* 23. 无百搭：素金菱框旋转 + 玉镜竖向高光扫过 (1.25s) */
+    .fx--wubaidai { --fx-dur: 1.25s; }
+    .fx--wubaidai .fx-bg {
+      background: radial-gradient(circle, rgba(255, 244, 196, .24), transparent 58%);
+      animation: fx-wbd-bg 1.25s ease both;
+    }
+    .fx--wubaidai .fx-layer-a::before {
+      left: 50%; top: 50%; width: 132px; height: 132px; margin: -66px 0 0 -66px;
+      border: 2px solid #f7dc88;
+      animation: fx-wbd-border 1.25s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .fx--wubaidai .fx-seal::after {
+      content: ''; position: absolute; left: -20%; top: -110%; width: 140%; height: 42%;
+      background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .85), transparent);
+      animation: fx-wbd-sheen .75s ease-out .22s both;
+    }
+    .fx--wubaidai .fx-seal { animation: fx-wbd-seal 1.25s ease both; }
+    @keyframes fx-wbd-bg { 0%,100% { opacity: 0; } 22%,76% { opacity: 1; } }
+    @keyframes fx-wbd-border {
+      0% { opacity: 0; transform: rotate(0deg) scale(.65); }
+      26%,78% { opacity: .9; transform: rotate(45deg) scale(1); }
+      100% { opacity: 0; transform: rotate(45deg) scale(1.16); }
+    }
+    @keyframes fx-wbd-sheen {
+      0% { opacity: 0; transform: translateY(0) rotate(-18deg); }
+      30% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(250px) rotate(-18deg); }
+    }
+    @keyframes fx-wbd-seal {
+      0% { opacity: 0; transform: scale(.86); }
+      20%,82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(.96); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fan-fx-overlay *, .fan-fx-overlay *::before, .fan-fx-overlay *::after {
+        animation-duration: .2s !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+    /* ===== v2.7 FAN FX CSS END ===== */
   </style>
 </head>
 <body>
@@ -1680,7 +2698,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.5</span>
+      <span class="brand-tag">v2.7</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -1880,7 +2898,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.5</span>
+      <span class="brand-tag">v2.7</span>
     </div>
     <div class="modal-body">
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">一、选择规则模式</div>
@@ -2149,8 +3167,11 @@
           <option value="single">单击直接出牌</option>
         </select>
       </div>
-      <div class="set-row">
-        <label><input id="optVoice" type="checkbox" onchange="UI.setSetting('voice', this.checked)" /> 报牌语音</label>
+      <div class="set-row" style="flex-wrap:wrap;gap:6px;">
+        <label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <input id="optVoice" type="checkbox" onchange="UI.setSetting('voice', this.checked)" /> 报牌语音
+          <span style="font-size:0.74em;color:var(--muted);font-weight:400;">（iPhone 请关闭侧面静音键）</span>
+        </label>
         <input id="optVoiceVol" type="range" min="0" max="1" step="0.05" oninput="UI.setSetting('voiceVol', +this.value)" />
       </div>
       <div class="set-row">
@@ -2160,6 +3181,10 @@
       <div class="set-row">
         <label><input id="optBgm" type="checkbox" onchange="UI.setSetting('bgm', this.checked)" /> 江南丝竹背景乐</label>
         <input id="optBgmVol" type="range" min="0" max="0.6" step="0.02" oninput="UI.setSetting('bgmVol', +this.value)" />
+      </div>
+      <div class="set-row">
+        <label><input id="optFanFx" type="checkbox" onchange="UI.setFanFx(this.checked)" /> 胡牌动效</label>
+        <span style="font-size:0.78em;color:var(--muted);">23 种番型专属全屏动效</span>
       </div>
       <div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -2185,6 +3210,29 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- v2.7 超过 5 秒未出牌半透明提醒 -->
+<div id="discardRemindToast" class="discard-remind-toast" role="status" aria-live="polite">轮到您出牌，请选择一张手牌打出</div>
+
+<!-- v2.7 胡牌专属纯 CSS 动效复用层（全站仅 1 个节点） -->
+<div class="fan-fx-overlay" id="fanFxOverlay" aria-hidden="true">
+  <div class="fx-bg"></div>
+  <div class="fx-layer-a"></div>
+  <div class="fx-layer-b"></div>
+  <div class="fx-particles"></div>
+  <div class="fx-stage">
+    <div class="fx-seal">
+      <span class="fx-sym"></span>
+    </div>
+    <span class="fx-step-badge" aria-hidden="true"></span>
+    <div class="fx-caption">
+      <div class="fx-subtitle"></div>
+      <div class="fx-name"></div>
+      <div class="fx-meta"></div>
+    </div>
+  </div>
+  <div class="fx-skip-hint">轻点屏幕跳过</div>
 </div>
 
 <!-- 本局结算弹窗 -->
@@ -2883,6 +3931,279 @@
     { name: '无百搭', flowers: 5, color: '#9a7d0a', sym: '纯' }
   ];
 
+  /* ===== v2.7 FAN FX JS START ===== */
+  const FAN_FX_STORAGE_KEY = 'szmj_fan_fx_enabled';
+
+  const FAN_FX_CONFIG = {
+    '平胡':           { cls: 'fx--pinghu',                   pts: 0,  dur: 950,  tier: 1 },
+    '小门清':         { cls: 'fx--xiaomenqing',              pts: 0,  dur: 1150, tier: 1 },
+    '大门清':         { cls: 'fx--damenqing',                pts: 0,  dur: 1450, tier: 2 },
+    '大吊车':         { cls: 'fx--dadiaoche',                pts: 0,  dur: 1750, tier: 2 },
+    '碰碰胡':         { cls: 'fx--pengpenghu',               pts: 4,  dur: 1350, tier: 2 },
+    '混一色':         { cls: 'fx--hunyise',                  pts: 0,  dur: 1350, tier: 2 },
+    '清一色':         { cls: 'fx--qingyise',                 pts: 8,  dur: 1750, tier: 3 },
+    '杠上开花':       { cls: 'fx--gangshangkaihua',          pts: 8,  dur: 1750, tier: 3 },
+    '海底捞月':       { cls: 'fx--haidilaoyue',              pts: 0,  dur: 1750, tier: 3 },
+    '七小对':         { cls: 'fx--qixiaodui',                pts: 7,  dur: 1550, tier: 3 },
+    '豪华七小对':     { cls: 'fx--haohua-qixiaodui',         pts: 8,  dur: 1750, tier: 4 },
+    '超豪华七小对':   { cls: 'fx--chaohaohua-qixiaodui',     pts: 8,  dur: 1950, tier: 4 },
+    '超超豪华七小对': { cls: 'fx--chaochaohaohua-qixiaodui', pts: 12, dur: 2400, tier: 4 },
+    '地胡':           { cls: 'fx--dihu',                     pts: 6,  dur: 2100, tier: 4 },
+    '天胡':           { cls: 'fx--tianhu',                   pts: 10, dur: 2350, tier: 4 },
+    '一条龙':         { cls: 'fx--yitiaolong',               pts: 9,  dur: 1750, tier: 3 },
+    '小三风':         { cls: 'fx--xiaosanfeng',              pts: 3,  dur: 1250, tier: 2 },
+    '三风刻':         { cls: 'fx--sanfengke',                pts: 3,  dur: 1650, tier: 3 },
+    '小四喜':         { cls: 'fx--xiaosixi',                 pts: 4,  dur: 1850, tier: 4 },
+    '大四喜':         { cls: 'fx--dasixi',                   pts: 12, dur: 2350, tier: 4 },
+    '花中小三元':     { cls: 'fx--huazhong-xiaosanyuan',     pts: 3,  dur: 1700, tier: 3 },
+    '花中大三元':     { cls: 'fx--huazhong-dasanyuan',       pts: 3,  dur: 2050, tier: 4 },
+    '无百搭':         { cls: 'fx--wubaidai',                 pts: 0,  dur: 1250, tier: 1 },
+  };
+
+  let __fanFxActiveCleanup = null;
+
+  function isFanFxEnabled() {
+    try {
+      const val = localStorage.getItem(FAN_FX_STORAGE_KEY);
+      return val === null ? true : val === '1';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function setFanFxEnabled(enabled) {
+    try {
+      localStorage.setItem(FAN_FX_STORAGE_KEY, enabled ? '1' : '0');
+    } catch (_) {}
+  }
+
+  function getFxAudioContext() {
+    return (typeof AudioSys !== 'undefined' && AudioSys) ? AudioSys.ensureCtx() : null;
+  }
+
+  function isSfxAllowedForFanFx() {
+    return Boolean(State && State.settings && State.settings.sfx && (Number(State.settings.sfxVol) || 0) > 0);
+  }
+
+  // 延迟约 90ms 垫音，避免盖住“胡哉 / 自摸 / 抢杠”人声报牌
+  function playFanFxSfx(tier) {
+    if (!isSfxAllowedForFanFx()) return;
+    const ctx = getFxAudioContext();
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const baseDelay = tier === 1 ? 0.08 : 0.095;
+      const now = ctx.currentTime + baseDelay;
+      const notesByTier = {
+        1: [523.25],
+        2: [523.25, 659.25],
+        3: [523.25, 659.25, 783.99],
+        4: [261.63, 392.00, 523.25, 659.25, 1046.50],
+      };
+      const freqs = notesByTier[tier] || notesByTier[1];
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = tier >= 4 && idx === 0 ? 'triangle' : 'sine';
+        const t0 = now + idx * (tier >= 4 ? 0.055 : 0.045);
+        const dur = tier >= 4 ? 0.85 : (tier >= 3 ? 0.62 : 0.42);
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(tier >= 4 ? 0.065 : 0.045, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      });
+    } catch (_) {}
+  }
+
+  function resolveFanFxList(fanInput, maxCount = 2) {
+    const rawList = (Array.isArray(fanInput) ? fanInput : [fanInput])
+      .map(item => {
+        const name = typeof item === 'string' ? item : item?.name;
+        if (!name || !FAN_FX_CONFIG[name]) return null;
+        const catalogEntry = (typeof FAN_CATALOG !== 'undefined' && Array.isArray(FAN_CATALOG))
+          ? FAN_CATALOG.find(f => f.name === name)
+          : null;
+        return {
+          name,
+          flowers: (typeof item === 'object' && typeof item?.flowers === 'number')
+            ? item.flowers
+            : (catalogEntry?.flowers ?? 0),
+          color: catalogEntry?.color ?? '#2b7a63',
+          sym: catalogEntry?.sym ?? name.charAt(0),
+        };
+      })
+      .filter(Boolean);
+
+    const seen = new Set();
+    let deduped = rawList.filter(f => {
+      if (seen.has(f.name)) return false;
+      seen.add(f.name);
+      return true;
+    });
+
+    if (deduped.length > 1 && deduped.some(f => f.flowers > 0)) {
+      deduped = deduped.filter(f => f.name !== '平胡');
+    }
+
+    deduped.sort((a, b) => b.flowers - a.flowers);
+    const limit = typeof maxCount === 'number' && maxCount > 0 ? maxCount : 2;
+    return deduped.slice(0, limit);
+  }
+
+  function stopFanEffects() {
+    if (typeof __fanFxActiveCleanup === 'function') {
+      const fn = __fanFxActiveCleanup;
+      __fanFxActiveCleanup = null;
+      fn(false);
+    }
+  }
+
+  function playFanEffects(fanInput, options = {}) {
+    const {
+      winnerName = '',
+      isZimo = false,
+      isQianggang = false,
+      maxCount = 2,
+      skipGuardMs = 180,
+      onDone,
+    } = options;
+
+    stopFanEffects();
+
+    const safeDoneOnce = (() => {
+      let called = false;
+      return () => {
+        if (called) return;
+        called = true;
+        if (typeof onDone === 'function') onDone();
+      };
+    })();
+
+    const overlay = document.getElementById('fanFxOverlay');
+    if (!overlay || !isFanFxEnabled()) {
+      safeDoneOnce();
+      return;
+    }
+
+    const list = resolveFanFxList(fanInput, maxCount);
+    if (!list.length) {
+      safeDoneOnce();
+      return;
+    }
+
+    const ptBox = overlay.querySelector('.fx-particles');
+    const symEl = overlay.querySelector('.fx-sym');
+    const badgeEl = overlay.querySelector('.fx-step-badge');
+    const subEl = overlay.querySelector('.fx-subtitle');
+    const nameEl = overlay.querySelector('.fx-name');
+    const metaEl = overlay.querySelector('.fx-meta');
+
+    const reducedMotion = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+
+    let idx = 0;
+    let timer = null;
+    let stepStartedAt = 0;
+    let finished = false;
+
+    const actionTag = isQianggang ? '抢杠胡' : (isZimo ? '自摸' : '胡哉');
+    const subtitleText = winnerName ? `${winnerName} · ${actionTag}` : actionTag;
+
+    const cleanup = (triggerCallback) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      timer = null;
+      overlay.className = 'fan-fx-overlay';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.onclick = null;
+      document.removeEventListener('keydown', onKeyDown);
+      ptBox.innerHTML = '';
+      badgeEl.classList.remove('is-show');
+      if (__fanFxActiveCleanup === cleanup) __fanFxActiveCleanup = null;
+      if (triggerCallback) safeDoneOnce();
+    };
+
+    const playNext = () => {
+      if (finished) return;
+      clearTimeout(timer);
+      if (idx >= list.length) {
+        cleanup(true);
+        return;
+      }
+
+      const fan = list[idx++];
+      const cfg = FAN_FX_CONFIG[fan.name];
+
+      ptBox.innerHTML = '';
+      if (cfg.pts > 0) {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < cfg.pts; i++) {
+          const p = document.createElement('i');
+          p.className = 'pt';
+          p.style.setProperty('--i', i);
+          if (fan.name === '一条龙') {
+            p.style.setProperty('--wy', `${Math.round(Math.sin(i * 0.9) * 32)}px`);
+          }
+          frag.appendChild(p);
+        }
+        ptBox.appendChild(frag);
+      }
+
+      overlay.style.setProperty('--fx-color', fan.color);
+      symEl.textContent = fan.sym;
+      subEl.textContent = subtitleText;
+      nameEl.textContent = fan.name;
+      metaEl.textContent = fan.flowers > 0 ? `+${fan.flowers} 花` : '基本胡';
+
+      if (list.length > 1) {
+        badgeEl.textContent = `${idx} / ${list.length}`;
+        badgeEl.classList.add('is-show');
+      } else {
+        badgeEl.classList.remove('is-show');
+      }
+
+      overlay.className = 'fan-fx-overlay';
+      void overlay.offsetWidth;
+      overlay.setAttribute('aria-hidden', 'false');
+      overlay.classList.add('is-playing', cfg.cls);
+
+      stepStartedAt = performance.now();
+      playFanFxSfx(cfg.tier);
+
+      if (fan.flowers >= 10 && navigator.vibrate) {
+        try {
+          navigator.vibrate(fan.flowers >= 40 ? [40, 35, 70] : [30, 30, 45]);
+        } catch (_) {}
+      }
+
+      const waitMs = reducedMotion ? 260 : cfg.dur;
+      timer = setTimeout(playNext, waitMs);
+    };
+
+    const trySkip = () => {
+      if (performance.now() - stepStartedAt < skipGuardMs) return;
+      playNext();
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        trySkip();
+      }
+    };
+
+    __fanFxActiveCleanup = cleanup;
+    overlay.onclick = trySkip;
+    document.addEventListener('keydown', onKeyDown);
+    playNext();
+  }
+  /* ===== v2.7 FAN FX JS END ===== */
+
   const CHALLENGES = [
     {
       id: 'qingyise', title: '姑苏清一色', ruleMode: 'expanded',
@@ -3071,12 +4392,12 @@
     unlocked: false,
     iosSilentUnlocked: false,
     gestureBound: false,
-    preloadStarted: false,
-    voiceBufferCache: new Map(), // key: `${role}/${fileKey}` -> AudioBuffer
-    voiceInflight: new Map(),    // key: `${role}/${fileKey}` -> Promise<AudioBuffer|null>
-    voice404: new Set(),         // 已确认 404 的资源，避免重复请求
-    voiceFailed: new Set(),      // Web Audio 解码/拉取失败的资源（允许走 HTMLAudio 降级）
-    activeVoice: null,           // { priority, startedAt, stop, setVolume }
+    warmupScheduled: false,
+    bufferCache: new Map(),   // key: url -> AudioBuffer
+    inflightCache: new Map(), // key: url -> Promise<AudioBuffer|null>
+    voice404: new Set(),      // 已确认 404 的 url，避免重复请求
+    voiceFailed: new Set(),   // Web Audio 解码/拉取失败的 url（允许走 HTMLAudio 降级）
+    activeVoice: null,        // { priority, startedAt, stop, setVolume }
     voicePlaySeq: 0,
     lastVoiceKey: '',
     lastVoiceAt: 0,
@@ -3120,13 +4441,47 @@
       this.updateDiag();
     },
 
+    // 在用户手势同步栈第一行直接创建并唤醒 AudioContext（覆盖 suspended 与 iOS interrupted 状态）
+    ensureCtx() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          try { this.ctx = new AC(); } catch (e) {}
+        }
+      }
+      if (this.ctx && this.ctx.state !== 'running') {
+        try {
+          const p = this.ctx.resume();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) {}
+      }
+      return this.ctx;
+    },
+
+    playSilentUnlockFrame(ctx) {
+      if (!ctx || this.iosSilentUnlocked) return;
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        if (typeof src.start === 'function') src.start(0);
+        else if (typeof src.noteOn === 'function') src.noteOn(0);
+        this.iosSilentUnlocked = true;
+      } catch (e) {}
+    },
+
     bindUnlockListeners() {
       if (this.gestureBound) return;
       this.gestureBound = true;
       const evts = ['pointerdown', 'touchstart', 'click', 'keydown'];
       const onFirstGesture = () => {
-        this.unlock(false);
-        if (this.iosSilentUnlocked && this.ctx && this.ctx.state === 'running') {
+        // 必须在用户手势同步调用栈第一行唤醒 AudioContext 并播 1 帧静音解锁
+        const ctx = this.ensureCtx();
+        this.playSilentUnlockFrame(ctx);
+        this.unlocked = true;
+        this.syncBGM();
+        if (this.iosSilentUnlocked && ctx && ctx.state === 'running') {
           evts.forEach(ev => {
             try { window.removeEventListener(ev, onFirstGesture, true); } catch (e) {}
           });
@@ -3135,20 +4490,30 @@
       evts.forEach(ev => {
         try { window.addEventListener(ev, onFirstGesture, { capture: true, passive: true }); } catch (e) {}
       });
+
       const onWxReady = () => {
         try {
           if (window.WeixinJSBridge && typeof window.WeixinJSBridge.invoke === 'function') {
-            window.WeixinJSBridge.invoke('getNetworkType', {}, () => this.unlock(false));
+            window.WeixinJSBridge.invoke('getNetworkType', {}, () => this.unlock());
           } else {
-            this.unlock(false);
+            this.unlock();
           }
         } catch (e) {
-          this.unlock(false);
+          this.unlock();
         }
       };
       try {
         if (document && typeof document.addEventListener === 'function') {
           document.addEventListener('WeixinJSBridgeReady', onWxReady, false);
+          // 从微信聊天切回游戏时，自动恢复 suspended / interrupted 状态的 AudioContext
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && this.ctx && this.ctx.state !== 'running') {
+              try {
+                const p = this.ctx.resume();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              } catch (e) {}
+            }
+          });
         }
         if (typeof window !== 'undefined' && window.WeixinJSBridge) {
           onWxReady();
@@ -3156,35 +4521,10 @@
       } catch (e) {}
     },
 
-    ensureCtx() {
-      if (!this.ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) {
-          try { this.ctx = new AC(); } catch (e) {}
-        }
-      }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        try { this.ctx.resume().catch(() => {}); } catch (e) {}
-      }
-      return this.ctx;
-    },
-
     unlock() {
       const ctx = this.ensureCtx();
+      this.playSilentUnlockFrame(ctx);
       this.unlocked = true;
-      // 播放 1 帧静音采样，确保 iOS Safari 与微信内置浏览器解锁 Web Audio 输出
-      if (ctx && !this.iosSilentUnlocked) {
-        try {
-          const buf = ctx.createBuffer(1, 1, 22050);
-          const src = ctx.createBufferSource();
-          src.buffer = buf;
-          src.connect(ctx.destination);
-          if (typeof src.start === 'function') src.start(0);
-          else if (typeof src.noteOn === 'function') src.noteOn(0);
-          this.iosSilentUnlocked = true;
-        } catch (e) {}
-      }
-      this.startPreload();
       this.syncBGM();
     },
 
@@ -3193,11 +4533,11 @@
       if (!el) return;
       if (custom) { el.textContent = custom; return; }
       const modeTxt = (this.isHttpProtocol() && (window.AudioContext || window.webkitAudioContext))
-        ? 'Web Audio API（支持自动降级）'
+        ? 'Web Audio 按需即拉即播（自动降级）'
         : 'HTMLAudio 兼容模式';
-      const cached = this.voiceBufferCache.size;
+      const cached = this.bufferCache.size;
       const total = VOICE_ROLES.length * VOICE_ALL_KEYS.length;
-      el.textContent = `预置四角色 MP3 语音包（p0~p3 × 38 条）：${modeTxt} · 已缓存 ${cached} / ${total}`;
+      el.textContent = `预置四角色独立 MP3（p0~p3 × 38 条）：${modeTxt} · 已缓存 ${cached} / ${total}`;
     },
 
     importLocalMP3(files) {
@@ -3225,15 +4565,15 @@
     },
 
     fetchVoiceBuffer(role, fileKey) {
-      const cacheKey = `${role}/${fileKey}`;
-      if (this.voiceBufferCache.has(cacheKey)) {
-        return Promise.resolve(this.voiceBufferCache.get(cacheKey));
+      const url = this.getVoiceUrl(role, fileKey);
+      if (this.bufferCache.has(url)) {
+        return Promise.resolve(this.bufferCache.get(url));
       }
-      if (this.voice404.has(cacheKey) || this.voiceFailed.has(cacheKey)) {
+      if (this.voice404.has(url) || this.voiceFailed.has(url)) {
         return Promise.resolve(null);
       }
-      if (this.voiceInflight.has(cacheKey)) {
-        return this.voiceInflight.get(cacheKey);
+      if (this.inflightCache.has(url)) {
+        return this.inflightCache.get(url);
       }
       if (!this.isHttpProtocol() || typeof fetch !== 'function') {
         return Promise.resolve(null);
@@ -3241,12 +4581,11 @@
       const ctx = this.ensureCtx();
       if (!ctx) return Promise.resolve(null);
 
-      const url = this.getVoiceUrl(role, fileKey);
       const task = fetch(url)
         .then(res => {
           if (!res.ok) {
-            if (res.status === 404) this.voice404.add(cacheKey);
-            else this.voiceFailed.add(cacheKey);
+            if (res.status === 404) this.voice404.add(url);
+            else this.voiceFailed.add(url);
             return null;
           }
           return res.arrayBuffer();
@@ -3254,56 +4593,61 @@
         .then(ab => {
           if (!ab) return null;
           return this.decodeAudioBuffer(ctx, ab).catch(() => {
-            this.voiceFailed.add(cacheKey);
+            this.voiceFailed.add(url);
             return null;
           });
         })
         .then(buf => {
           if (buf) {
-            this.voiceBufferCache.set(cacheKey, buf);
-            if (this.voiceBufferCache.size % 12 === 0 || this.voiceBufferCache.size === VOICE_ROLES.length * VOICE_ALL_KEYS.length) {
-              this.updateDiag();
-            }
+            this.bufferCache.set(url, buf);
+            this.updateDiag();
           }
           return buf || null;
         })
         .catch(() => {
-          this.voiceFailed.add(cacheKey);
+          this.voiceFailed.add(url);
           return null;
         })
         .finally(() => {
-          this.voiceInflight.delete(cacheKey);
+          this.inflightCache.delete(url);
         });
 
-      this.voiceInflight.set(cacheKey, task);
+      this.inflightCache.set(url, task);
       return task;
     },
 
-    startPreload() {
-      if (this.preloadStarted) return;
+    // 严格克制的轻度后台预热：仅在首次进入对局且页面空闲后，最多并发 2 路预热 6 个高频动作音（p0 优先），绝不预加载 32 个牌名文件
+    scheduleIdleWarmup() {
+      if (this.warmupScheduled) return;
       if (!this.isHttpProtocol() || typeof fetch !== 'function') return;
-      if (!this.ensureCtx()) return;
-      this.preloadStarted = true;
+      this.warmupScheduled = true;
 
-      // 高频动作优先 -> 百搭与风牌 -> 序数牌（低并发 5 路后台预加载，绝不阻塞首屏与出牌）
-      const queue = [];
-      const highKeys = [...VOICE_ACTION_KEYS];
-      const midKeys = ['百搭', '东', '南', '西', '北'];
-      const numKeys = NORMAL_TYPES.slice(0, 27);
-      for (const k of highKeys) for (const r of VOICE_ROLES) queue.push([r, k]);
-      for (const k of midKeys) for (const r of VOICE_ROLES) queue.push([r, k]);
-      for (const k of numKeys) for (const r of VOICE_ROLES) queue.push([r, k]);
-
-      let cursor = 0;
-      const CONCURRENCY = 5;
-      const runWorker = () => {
-        if (cursor >= queue.length) return;
-        const [role, key] = queue[cursor++];
-        this.fetchVoiceBuffer(role, key)
-          .catch(() => null)
-          .then(runWorker);
+      const runWarmup = () => {
+        if (!this.ensureCtx()) return;
+        const queue = [];
+        // 优先 p0 的 6 个高频动作音，再依次补充 p1~p3 的 6 个动作音
+        for (const r of VOICE_ROLES) {
+          for (const k of VOICE_ACTION_KEYS) {
+            queue.push([r, k]);
+          }
+        }
+        let cursor = 0;
+        const CONCURRENCY = 2;
+        const runWorker = () => {
+          if (cursor >= queue.length) return;
+          const [role, key] = queue[cursor++];
+          this.fetchVoiceBuffer(role, key)
+            .catch(() => null)
+            .then(runWorker);
+        };
+        for (let i = 0; i < CONCURRENCY; i++) runWorker();
       };
-      for (let i = 0; i < CONCURRENCY; i++) runWorker();
+
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => runWarmup(), { timeout: 2200 });
+      } else {
+        setTimeout(runWarmup, 1200);
+      }
     },
 
     stopVoice() {
@@ -3386,7 +4730,7 @@
       } catch (e) {}
     },
 
-    // Fire-and-forget 预置 MP3 报牌入口（严禁在状态机中 await）
+    // Fire-and-forget 按需小 MP3 报牌入口（严禁在状态机中 await，严禁触发双重 TTS）
     playVoice(pidOrPlayer, fileKey, opts = {}) {
       if (!fileKey) return;
       const key = String(fileKey);
@@ -3401,11 +4745,11 @@
 
       const isHigh = VOICE_HIGH_PRIORITY.has(key);
       const priority = isHigh ? 2 : 1;
-      const cacheKey = `${role}/${key}`;
+      const throttleKey = `${role}/${key}`;
       const now = Date.now();
 
       // 轻量节流：120ms 内同一角色同一语音去重（高优先级与手动试听不拦截）
-      if (!force && !isHigh && cacheKey === this.lastVoiceKey && (now - this.lastVoiceAt) < 120) {
+      if (!force && !isHigh && throttleKey === this.lastVoiceKey && (now - this.lastVoiceAt) < 120) {
         return;
       }
 
@@ -3418,7 +4762,7 @@
         this.stopVoice();
       }
 
-      this.lastVoiceKey = cacheKey;
+      this.lastVoiceKey = throttleKey;
       this.lastVoiceAt = now;
       const playId = ++this.voicePlaySeq;
 
@@ -3428,31 +4772,35 @@
         return;
       }
 
-      if (this.voice404.has(cacheKey)) return;
       const url = this.getVoiceUrl(role, key);
+      if (this.voice404.has(url)) return;
 
-      // http/https 优先使用 Web Audio API + Map 缓存
+      // http/https 优先使用 Web Audio API + url 级 bufferCache / inflightCache
       if (this.isHttpProtocol() && this.ensureCtx()) {
-        const cached = this.voiceBufferCache.get(cacheKey);
+        const cached = this.bufferCache.get(url);
         if (cached) {
           if (!this.playWebAudioBuffer(cached, priority, playId)) {
             this.playHtmlAudio(url, priority, playId);
           }
           return;
         }
-        if (this.voiceFailed.has(cacheKey)) {
+        if (this.voiceFailed.has(url)) {
           this.playHtmlAudio(url, priority, playId);
           return;
         }
+        const reqStart = Date.now();
+        const maxLateMs = isHigh ? 2500 : 1500;
         this.fetchVoiceBuffer(role, key)
           .then(buf => {
+            // 超时避免“迟到报牌”：资源已静默写入 bufferCache 供下次秒响，不再补播过时语音
+            if (!force && (Date.now() - reqStart) > maxLateMs) return;
             if (playId !== this.voicePlaySeq) return;
             if (!force && !State.settings.voice) return;
             if (buf) {
               if (!this.playWebAudioBuffer(buf, priority, playId)) {
                 this.playHtmlAudio(url, priority, playId);
               }
-            } else if (!this.voice404.has(cacheKey)) {
+            } else if (!this.voice404.has(url)) {
               // fetch 失败或 decodeAudioData 异常时自动降级 HTMLAudioElement
               this.playHtmlAudio(url, priority, playId);
             }
@@ -4636,6 +5984,8 @@
         }
         State.matchMode = 'online';
         if (msg.ruleMode) State.settings.ruleMode = msg.ruleMode;
+        stopFanEffects();
+        UI.clearDiscardReminder();
         UI.closeModal('welcomeModal');
         UI.closeModal('modeModal');
         UI.syncModeHighlights();
@@ -4707,13 +6057,17 @@
     async applyGuestEvent(ev) {
       if (!ev) return;
       if (ev.kind === 'close_lobby') {
+        stopFanEffects();
+        UI.clearDiscardReminder();
         UI.closeModal('onlineModal');
         UI.closeModal('resultModal');
       } else if (ev.kind === 'dice') {
+        stopFanEffects();
+        UI.clearDiscardReminder();
         UI.closeModal('onlineModal');
         UI.closeModal('resultModal');
         AudioSys.stopVoice();
-        AudioSys.startPreload();
+        AudioSys.scheduleIdleWarmup();
         UI.playDiceAnimation(ev.dice, ev.dealer, ev.diling, ev.dilingMult, ev.dilingReason, State.sessionToken);
       } else if (ev.kind === 'discard') {
         AudioSys.sfxDiscard(ev.pid);
@@ -4742,7 +6096,18 @@
           UI.showRuleToast(ev.msg, ev.level || 'info', 3400);
         }
       } else if (ev.kind === 'result') {
-        UI.showResultModal(ev.info);
+        UI.clearDiscardReminder();
+        if (ev.info && !ev.info.huangzhuang && ev.info.fanFx) {
+          const fx = ev.info.fanFx;
+          playFanEffects(fx.fans, {
+            winnerName: fx.winnerName || '',
+            isZimo: !!fx.isZimo,
+            isQianggang: !!fx.isQianggang,
+            onDone: () => UI.showResultModal(ev.info)
+          });
+        } else {
+          UI.showResultModal(ev.info);
+        }
       }
     },
 
@@ -4758,6 +6123,8 @@
     },
 
     leaveRoom(startFree = false) {
+      stopFanEffects();
+      UI.clearDiscardReminder();
       this.cleanupPeer();
       this.mode = 'offline';
       this.roomCode = '';
@@ -4917,8 +6284,10 @@
       State.sessionToken++;
       const token = State.sessionToken;
       ChatSys.clearSlowTimer();
+      stopFanEffects();
+      UI.clearDiscardReminder();
       AudioSys.stopVoice();
-      AudioSys.startPreload();
+      AudioSys.scheduleIdleWarmup();
       UI.closeModal('resultModal');
       UI.closeModal('tournamentModal');
       UI.closeModal('jinnangModal');
@@ -5540,6 +6909,7 @@
       const token = State.sessionToken;
       State.inputLocked = true;
       ChatSys.clearSlowTimer();
+      UI.clearDiscardReminder();
       State.phase = 'ended';
       const active = this.activeSeats();
       const isMulti = winners.length > 1;
@@ -5555,20 +6925,15 @@
         sortHand(State.players[w].hand);
       }
 
+      // 第 0ms：立即触发独立 MP3 报牌与基础视觉反馈，绝不延后
       AudioSys.sfxWin();
       AudioSys.playVoice(mainWinner, winVoiceKey);
       ParticleFX.burst(90);
       UI.showStamp(stampWord);
       const voiceLine = ctx.isZimo ? PROFILES[mainWinner].lines.zimo : PROFILES[mainWinner].lines.hu;
       UI.showWave(mainWinner, voiceLine);
-      UI.renderAll();
-      if (Net.mode === 'host') {
-        Net.broadcastEvent({ kind: 'stamp', text: stampWord, pid: mainWinner, voiceLine, mp3Key: winVoiceKey, sfx: 'win' });
-      }
-      await this.paceBeat(token, 'win');
-      if (token !== State.sessionToken) return;
 
-      // 计算分数（含园林繁花硬花×3、风起太湖软花×5、刺激滴零×2/×4；双人模式仅活跃玩家间结算）
+      // 同步计算番型与分数（含园林繁花硬花×3、风起太湖软花×5、刺激滴零×2/×4；双人模式仅活跃玩家间结算）
       const mult = State.diling ? (State.dilingMult || 2) : 1;
       const hardMult = (State.activeJinnang && State.activeJinnang.id === 'fanhua') ? 3 : 1;
       const delta = [0, 0, 0, 0];
@@ -5635,16 +7000,42 @@
         });
       }
 
-      const resPayload = { stampWord, loserIdx, ctx, breakdowns, delta, heroFan, isMulti };
+      // 合并本局全部获胜番型（一炮多响合并统一连播最多 2 个最高番，空番型兜底为 ['平胡']）
+      const mergedFans = breakdowns.flatMap(b => b.fans);
+      const winningFans = mergedFans.length > 0 ? mergedFans : ['平胡'];
+      const fxWinnerName = isMulti
+        ? winners.map(w => Net.getSeatName(w)).join(' · ')
+        : Net.getSeatName(mainWinner);
+      const fanFx = {
+        fans: winningFans,
+        winnerName: fxWinnerName,
+        isZimo: !!ctx.isZimo,
+        isQianggang: !!ctx.isQianggang
+      };
+
+      const resPayload = { stampWord, loserIdx, ctx, breakdowns, delta, heroFan, isMulti, fanFx };
       UI.renderAll();
-      if (Net.mode === 'host') Net.broadcastEvent({ kind: 'result', info: resPayload });
-      UI.showResultModal(resPayload);
+      if (Net.mode === 'host') {
+        Net.broadcastEvent({ kind: 'stamp', text: stampWord, pid: mainWinner, voiceLine, mp3Key: winVoiceKey, sfx: 'win' });
+        Net.broadcastEvent({ kind: 'result', info: resPayload });
+      }
+
+      playFanEffects(winningFans, {
+        winnerName: fxWinnerName,
+        isZimo: !!ctx.isZimo,
+        isQianggang: !!ctx.isQianggang,
+        onDone: () => {
+          if (token !== State.sessionToken) return;
+          UI.showResultModal(resPayload);
+        }
+      });
     },
 
     handleHuangzhuang() {
       if (State.phase === 'ended') return;
       State.inputLocked = true;
       ChatSys.clearSlowTimer();
+      UI.clearDiscardReminder();
       State.phase = 'ended';
       const active = this.activeSeats();
       State.prevHuangzhuang = true;
@@ -6181,6 +7572,69 @@
       this.syncSettingsUI();
     },
 
+    setFanFx(enabled) {
+      setFanFxEnabled(Boolean(enabled));
+      if (!enabled) stopFanEffects();
+      this.syncSettingsUI();
+    },
+
+    _discardRemindTimer: null,
+    _discardRemindKey: '',
+
+    clearDiscardReminder() {
+      if (this._discardRemindTimer) {
+        clearTimeout(this._discardRemindTimer);
+        this._discardRemindTimer = null;
+      }
+      this._discardRemindKey = '';
+      const el = document.getElementById('discardRemindToast');
+      if (el) el.classList.remove('show');
+    },
+
+    syncDiscardReminder() {
+      const mySeat = Net.mySeat;
+      const pMe = State.players[mySeat];
+      const shouldRemind = (
+        State.phase === 'playing' &&
+        !State.inputLocked &&
+        !State.pendingClaim &&
+        State.turn === mySeat &&
+        Boolean(pMe && pMe.hand && pMe.hand.length % 3 === 2)
+      );
+      if (!shouldRemind) {
+        this.clearDiscardReminder();
+        return;
+      }
+      const key = `${State.sessionToken}:${State.roundNum}:${mySeat}:${pMe.hand.length}:${pMe.melds.length}:${State.deck.length}:${pMe.justPonged ? 1 : 0}:${State.lastActionWasGang ? 1 : 0}`;
+      if (this._discardRemindKey === key) return;
+      this.clearDiscardReminder();
+      this._discardRemindKey = key;
+      const msg = pMe.justPonged
+        ? '您已碰牌，请打出一张手牌'
+        : (State.lastActionWasGang ? '您已杠牌，请打出一张手牌' : '轮到您出牌，请选择一张手牌打出');
+      this._discardRemindTimer = setTimeout(() => {
+        if (this._discardRemindKey !== key) return;
+        const curSeat = Net.mySeat;
+        const curMe = State.players[curSeat];
+        const stillTurn = (
+          State.phase === 'playing' &&
+          !State.inputLocked &&
+          !State.pendingClaim &&
+          State.turn === curSeat &&
+          Boolean(curMe && curMe.hand && curMe.hand.length % 3 === 2)
+        );
+        if (!stillTurn) {
+          this.clearDiscardReminder();
+          return;
+        }
+        const el = document.getElementById('discardRemindToast');
+        if (el) {
+          el.textContent = msg;
+          el.classList.add('show');
+        }
+      }, 5000);
+    },
+
     clearStats() {
       State.stats = { games: 0, wins: 0, maxScore: 0, unlockedFans: [] };
       saveStorage();
@@ -6238,6 +7692,8 @@
       document.getElementById('optSfxVol').value = s.sfxVol;
       document.getElementById('optBgm').checked = s.bgm;
       document.getElementById('optBgmVol').value = s.bgmVol;
+      const fanFxEl = document.getElementById('optFanFx');
+      if (fanFxEl) fanFxEl.checked = isFanFxEnabled();
       document.getElementById('stGames').textContent = State.stats.games;
       document.getElementById('stWins').textContent = State.stats.wins;
       document.getElementById('stMax').textContent = State.stats.maxScore;
@@ -6291,6 +7747,7 @@
     },
 
     renderAll() {
+      this.syncDiscardReminder();
       // 双人休闲局自动隐藏东、西两家座位与牌河
       const isDuel = State.matchMode === 'duel';
       ['seatWest', 'seatEast', 'river3', 'river1', 'wd3', 'wd1'].forEach(id => {
@@ -6802,6 +8259,18 @@
     document.addEventListener('DOMContentLoaded', bootApp, { once: true });
   } else {
     bootApp();
+  }
+
+  // 静默注销客户端可能残留的旧版 Service Worker 与旧音频缓存
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => {
+      regs.forEach(reg => reg.unregister().catch(() => {}));
+    }).catch(() => {});
+  }
+  if (window.caches && typeof caches.keys === 'function') {
+    caches.keys().then(keys => {
+      keys.filter(k => k.startsWith('suzhou-mj-')).forEach(k => caches.delete(k).catch(() => {}));
+    }).catch(() => {});
   }
 })();
 </script>
