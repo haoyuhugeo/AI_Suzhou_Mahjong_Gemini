@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.8.5</title>
+  <title>苏州麻将 v2.8.6</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -3037,7 +3037,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.8.5</span>
+      <span class="brand-tag">v2.8.6</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -3238,7 +3238,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.8.5</span>
+      <span class="brand-tag">v2.8.6</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -5682,11 +5682,13 @@
         add('地胡', 28);
       }
 
-      const isGangWin = ctx.isGangWin !== undefined ? ctx.isGangWin : !!(ctx.isZimo && State.lastActionWasGang);
-      if (isGangWin && !is7) add('杠上开花', 5);
+      const isGangWin = ctx.isGangWin !== undefined
+        ? ctx.isGangWin
+        : !!(ctx.isZimo && (State.lastActionWasGang || State.lastActionWasFlower));
+      if (isGangWin) add('杠上开花', 5);
       if (State.deck.length === 0) add('海底捞月', 5);
 
-      if (p.flowers.length === 0) add('大门清', 10);
+      if (p.flowers.length === 0 && this.calcSoftFlowers(p, handWithWin) === 0) add('大门清', 10);
       const hasOpenMeld = p.melds.some(m => m.type !== 'angang');
       if (!is7 && !hasOpenMeld) add('小门清', 5);
 
@@ -5913,6 +5915,7 @@
     pendingClaim: null,
     inputLocked: false,
     lastActionWasGang: false,
+    lastActionWasFlower: false,
     slowTimer: null,
     chatCooldown: 0,
     chatCounts: { slow: 0, otherGood: 0, otherBad: 0, selfGood: 0, selfBad: 0, selfTing: 0 },
@@ -6509,6 +6512,8 @@
           dilingReason: State.dilingReason,
           deckCount: State.deck.length,
           lastDiscard: State.lastDiscard,
+          lastActionWasGang: !!State.lastActionWasGang,
+          lastActionWasFlower: !!State.lastActionWasFlower,
           inputLocked: State.inputLocked,
           pendingClaim: (State.pendingClaim && State.pendingClaim.targetSeat === gSeat) ? State.pendingClaim : null,
           seats: this.seats,
@@ -6665,6 +6670,8 @@
       State.dilingReason = snap.dilingReason || '';
       State.deck = Array(snap.deckCount || 0).fill('');
       State.lastDiscard = snap.lastDiscard;
+      State.lastActionWasGang = !!snap.lastActionWasGang;
+      State.lastActionWasFlower = !!snap.lastActionWasFlower;
       State.pendingClaim = snap.pendingClaim;
       State.inputLocked = (snap.turn !== this.mySeat && !snap.pendingClaim);
       if (snap.turn !== this.mySeat) State.selectedIdx = -1;
@@ -6959,6 +6966,7 @@
       State.pendingClaim = null;
       State.lastDiscard = null;
       State.lastActionWasGang = false;
+      State.lastActionWasFlower = false;
 
       // 洗牌发牌（双人休闲局仅给南、北两位活跃玩家发牌与补花）
       const deck = buildDeck(State.settings.ruleMode);
@@ -7082,6 +7090,7 @@
         p.hand.push(drawn);
         p.lastDrawn = drawn;
         const flCnt = this.replaceFlowers(pIdx);
+        State.lastActionWasFlower = flCnt > 0;
         // 仅当牌墙已完全摸空且无法完成补花时，才判定为补花荒庄
         const exhaustedOnFlower = (State.deck.length === 0 && p.hand.length % 3 !== 2);
         if (!exhaustedOnFlower && p.lastDrawn && p.hand.length >= 2) {
@@ -7108,6 +7117,8 @@
             return;
           }
         }
+      } else {
+        State.lastActionWasFlower = false;
       }
 
       if (pIdx === 0) {
@@ -7245,6 +7256,7 @@
       p.discards.push(tile);
       State.lastDiscard = { from: pIdx, tile };
       State.lastActionWasGang = false;
+      State.lastActionWasFlower = false;
       State.selectedIdx = -1;
       State.advisorTile = null;
       sortHand(p.hand);
@@ -7293,9 +7305,18 @@
       }
 
       if (huClaimants.length > 0) {
-        const firstHumanHu = huClaimants.find(c => Net.isHumanSeat(c));
-        if (firstHumanHu !== undefined) {
-          this.promptHumanClaim({ kind: 'hu', from: pIdx, tile, allHu: huClaimants, targetSeat: firstHumanHu });
+        const pendingHumans = huClaimants.filter(c => Net.isHumanSeat(c));
+        const confirmedHu = huClaimants.filter(c => !Net.isHumanSeat(c));
+        if (pendingHumans.length > 0) {
+          this.promptHumanClaim({
+            kind: 'hu',
+            from: pIdx,
+            tile,
+            allHu: huClaimants,
+            confirmedHu,
+            pendingHumans: pendingHumans.slice(1),
+            targetSeat: pendingHumans[0]
+          });
           return;
         }
         await this.executeWin(huClaimants, pIdx, { isZimo: false, winTile: tile });
@@ -7373,21 +7394,17 @@
         Net.sendToHost({ type: 'claim', act });
         return;
       }
-      await this.resolveClaimForSeat(claim.targetSeat !== undefined ? claim.targetSeat : 0, act);
+      await this.resolveClaimForSeat(Net.mySeat, act);
     },
 
     async resolveClaimForSeat(seatIdx, act) {
       const claim = State.pendingClaim;
-      if (!claim) return;
+      if (!claim || (claim.targetSeat !== undefined && claim.targetSeat !== seatIdx)) return;
       const token = State.sessionToken;
       State.pendingClaim = null;
       State.inputLocked = true;
       UI.renderAll();
 
-      if (act === 'hu') {
-        await this.executeWin(claim.allHu || [seatIdx], claim.from, { isZimo: false, isQianggang: claim.kind === 'qianggang', winTile: claim.tile });
-        return;
-      }
       if (act === 'gang') {
         await this.executeMingGang(seatIdx, claim.from, claim.tile, token);
         return;
@@ -7397,27 +7414,45 @@
         return;
       }
 
-      // 选择「过」：记录过胡过圈 / 过碰过圈并弹出规则提示条
+      // 点炮胡 / 抢杠胡：联机多名真人同时可胡时，严格逐人确认「胡 / 过」，全部确认后再统一结算（支持一炮多响）
       if (claim.kind === 'hu' || claim.kind === 'qianggang') {
-        State.players[seatIdx].passedHu.add(claim.tile);
-        const msg = `【过胡过圈】已主动放弃胡「${claim.tile}」，下次摸牌前禁止胡相同牌！`;
-        if (seatIdx === 0) {
-          AudioSys.sfxWarn();
-          UI.showRuleToast(msg, 'warn', 3600);
-        } else if (Net.mode === 'host') {
-          Net.broadcastEvent({ kind: 'toast', targetSeat: seatIdx, msg, level: 'warn' });
+        const confirmedHu = [...(claim.confirmedHu || [])];
+        if (act === 'hu') {
+          if (!confirmedHu.includes(seatIdx)) confirmedHu.push(seatIdx);
+        } else {
+          State.players[seatIdx].passedHu.add(claim.tile);
+          const msg = `【过胡过圈】已主动放弃胡「${claim.tile}」，下次摸牌前禁止胡相同牌！`;
+          if (seatIdx === 0) {
+            AudioSys.sfxWarn();
+            UI.showRuleToast(msg, 'warn', 3600);
+          } else if (Net.mode === 'host') {
+            Net.broadcastEvent({ kind: 'toast', targetSeat: seatIdx, msg, level: 'warn' });
+          }
+          UI.renderAll();
         }
-        UI.renderAll();
-        const otherHu = (claim.allHu || []).filter(i => i !== seatIdx);
-        if (otherHu.length > 0) {
-          const nextHumanHu = otherHu.find(i => Net.isHumanSeat(i));
-          if (nextHumanHu !== undefined) {
-            this.promptHumanClaim({ ...claim, allHu: otherHu, targetSeat: nextHumanHu });
+
+        // 检查队列中下一位尚未确认的真人玩家（若等待期间断线则视为 AI 托管自动确认胡牌）
+        const pendingQueue = [...(claim.pendingHumans || [])];
+        while (pendingQueue.length > 0) {
+          const nextSeat = pendingQueue.shift();
+          if (Net.isHumanSeat(nextSeat)) {
+            this.promptHumanClaim({
+              ...claim,
+              confirmedHu,
+              pendingHumans: pendingQueue,
+              targetSeat: nextSeat
+            });
             return;
           }
-          await this.executeWin(otherHu, claim.from, { isQianggang: claim.kind === 'qianggang', winTile: claim.tile });
+          if (!confirmedHu.includes(nextSeat)) confirmedHu.push(nextSeat);
+        }
+
+        const finalWinners = this.otherSeats(claim.from).filter(s => confirmedHu.includes(s));
+        if (finalWinners.length > 0) {
+          await this.executeWin(finalWinners, claim.from, { isZimo: false, isQianggang: claim.kind === 'qianggang', winTile: claim.tile });
           return;
         }
+
         if (claim.kind === 'qianggang') {
           await this.enterTurn(claim.from, false);
           return;
@@ -7457,6 +7492,7 @@
       p.justPonged = true;
       State.lastDiscard = null;
       State.lastActionWasGang = false;
+      State.lastActionWasFlower = false;
 
       AudioSys.sfxAction();
       AudioSys.playVoice(pIdx, 'pong');
@@ -7544,9 +7580,18 @@
         UI.showRuleToast(`【过胡过圈生效】本圈已过胡「${tile}」，无法抢杠胡此牌！`, 'warn', 3400);
       }
       if (qgClaimants.length > 0) {
-        const firstHumanQg = qgClaimants.find(c => Net.isHumanSeat(c));
-        if (firstHumanQg !== undefined) {
-          this.promptHumanClaim({ kind: 'qianggang', from: pIdx, tile, allHu: qgClaimants, targetSeat: firstHumanQg });
+        const pendingHumans = qgClaimants.filter(c => Net.isHumanSeat(c));
+        const confirmedHu = qgClaimants.filter(c => !Net.isHumanSeat(c));
+        if (pendingHumans.length > 0) {
+          this.promptHumanClaim({
+            kind: 'qianggang',
+            from: pIdx,
+            tile,
+            allHu: qgClaimants,
+            confirmedHu,
+            pendingHumans: pendingHumans.slice(1),
+            targetSeat: pendingHumans[0]
+          });
           return;
         }
         await this.executeWin(qgClaimants, pIdx, { isZimo: false, isQianggang: true, winTile: tile });
