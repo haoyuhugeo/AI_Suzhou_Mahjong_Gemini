@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.8.4</title>
+  <title>苏州麻将 v2.8.5</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -1654,11 +1654,11 @@
       .res-hero-score { width: 100%; align-items: center; text-align: center; flex-direction: row; justify-content: space-between; padding: 7px 12px; }
       .res-hero-num { font-size: 2.05em; }
       .res-delta-cell { font-size: 1.24em; }
-      .res-hand-row { flex-direction: column; align-items: flex-start; gap: 3px; }
+      .res-hand-row { flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; }
       .res-hand-name { min-width: 0; font-size: 0.8em; }
-      .res-hand-tiles { flex-wrap: nowrap; gap: 1.5px; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-      .res-hand-tiles .meld-group { gap: 1px; margin-right: 3px; flex-shrink: 0; }
-      .res-hand-tiles .tile-river { width: clamp(15px, calc((100% - 24px) / 14), 21px); height: auto; aspect-ratio: 50 / 70; flex: 0 0 auto; }
+      .res-hand-tiles { flex-wrap: nowrap; gap: 1.5px; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px 0; }
+      .res-hand-tiles .meld-group { gap: 1px; margin-right: 3px; padding: 1px 2px; flex-shrink: 0; }
+      .res-hand-tiles .tile-river { --rtw: clamp(16px, calc((100vw - 82px) / 15), 22px); width: var(--rtw); height: calc(var(--rtw) * 1.4); flex: 0 0 auto; }
       .watermark { top: 44px; right: 6px; bottom: auto; font-size: 10px; padding: 1px 7px; }
       .speech-bubble { font-size: 12px; max-width: 175px; padding: 5px 8px; }
       .emoji-float { font-size: 30px; }
@@ -3037,7 +3037,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.8.4</span>
+      <span class="brand-tag">v2.8.5</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -3238,7 +3238,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.8.4</span>
+      <span class="brand-tag">v2.8.5</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -5016,20 +5016,17 @@
       if (this.gestureBound) return;
       this.gestureBound = true;
       const evts = ['pointerdown', 'touchstart', 'click', 'keydown'];
-      const onFirstGesture = () => {
-        // 必须在用户手势同步调用栈第一行唤醒 AudioContext 并播 1 帧静音解锁
+      const onGesture = () => {
+        // 必须在用户手势同步调用栈第一行唤醒 AudioContext；若后续 iOS/微信再次中断，下一次轻触可立刻自动恢复
+        const needResume = !this.ctx || !this.iosSilentUnlocked || this.ctx.state !== 'running';
+        if (!needResume) return;
         const ctx = this.ensureCtx();
         this.playSilentUnlockFrame(ctx);
         this.unlocked = true;
         this.syncBGM();
-        if (this.iosSilentUnlocked && ctx && ctx.state === 'running') {
-          evts.forEach(ev => {
-            try { window.removeEventListener(ev, onFirstGesture, true); } catch (e) {}
-          });
-        }
       };
       evts.forEach(ev => {
-        try { window.addEventListener(ev, onFirstGesture, { capture: true, passive: true }); } catch (e) {}
+        try { window.addEventListener(ev, onGesture, { capture: true, passive: true }); } catch (e) {}
       });
 
       const onWxReady = () => {
@@ -5110,7 +5107,7 @@
       if (this.bufferCache.has(url)) {
         return Promise.resolve(this.bufferCache.get(url));
       }
-      if (this.voice404.has(url) || this.voiceFailed.has(url)) {
+      if (this.voice404.has(url)) {
         return Promise.resolve(null);
       }
       if (this.inflightCache.has(url)) {
@@ -5122,21 +5119,25 @@
       const ctx = this.ensureCtx();
       if (!ctx) return Promise.resolve(null);
 
-      const task = fetch(url)
+      // 网络瞬时抖动或解码偶发失败时自动重试 1 次，不再永久拉黑（避免被迫回落至移动端受限的 HTMLAudio）
+      const loadOnce = () => fetch(url)
         .then(res => {
           if (!res.ok) {
             if (res.status === 404) this.voice404.add(url);
-            else this.voiceFailed.add(url);
             return null;
           }
           return res.arrayBuffer();
         })
         .then(ab => {
           if (!ab) return null;
-          return this.decodeAudioBuffer(ctx, ab).catch(() => {
-            this.voiceFailed.add(url);
-            return null;
-          });
+          return this.decodeAudioBuffer(ctx, ab).catch(() => null);
+        })
+        .catch(() => null);
+
+      const task = loadOnce()
+        .then(buf => {
+          if (buf || this.voice404.has(url)) return buf;
+          return loadOnce();
         })
         .then(buf => {
           if (buf) {
@@ -5145,16 +5146,26 @@
           }
           return buf || null;
         })
-        .catch(() => {
-          this.voiceFailed.add(url);
-          return null;
-        })
         .finally(() => {
           this.inflightCache.delete(url);
         });
 
       this.inflightCache.set(url, task);
       return task;
+    },
+
+    // 在 AI 思考停顿期间提前静默拉取即将播报的那 1 个 MP3，命中缓存即可 0ms 瞬响
+    prewarmVoice(pidOrPlayer, fileKey) {
+      if (!fileKey || !State.settings.voice) return;
+      const vol = Math.max(0, Math.min(1, Number(State.settings.voiceVol) || 0));
+      if (vol <= 0) return;
+      const key = String(fileKey);
+      if (!VOICE_KEY_SET.has(key)) return;
+      if (!this.isHttpProtocol() || typeof fetch !== 'function') return;
+      const role = this.resolveRole(pidOrPlayer);
+      const url = this.getVoiceUrl(role, key);
+      if (this.bufferCache.has(url) || this.voice404.has(url) || this.inflightCache.has(url)) return;
+      this.fetchVoiceBuffer(role, key).catch(() => null);
     },
 
     // 严格克制的轻度后台预热：仅在首次进入对局且页面空闲后，最多并发 2 路预热 6 个高频动作音（p0 优先），绝不预加载 32 个牌名文件
@@ -5216,33 +5227,48 @@
       if (!ctx || !buf) return false;
       const vol = Math.max(0, Math.min(1, Number(State.settings.voiceVol) || 0));
       if (vol <= 0) return false;
-      try {
-        const src = ctx.createBufferSource();
-        const gain = ctx.createGain();
-        src.buffer = buf;
-        gain.gain.setValueAtTime(vol, ctx.currentTime);
-        src.connect(gain);
-        gain.connect(ctx.destination);
-        const handle = {
-          stop: () => {
-            try { src.onended = null; src.stop(0); } catch (e) {}
-            try { src.disconnect(); gain.disconnect(); } catch (e) {}
+
+      const startNow = () => {
+        if (stopSeq !== this.voiceStopSeq) return false;
+        try {
+          const src = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          src.buffer = buf;
+          gain.gain.setValueAtTime(vol, ctx.currentTime);
+          src.connect(gain);
+          gain.connect(ctx.destination);
+          const handle = {
+            stop: () => {
+              try { src.onended = null; src.stop(0); } catch (e) {}
+              try { src.disconnect(); gain.disconnect(); } catch (e) {}
+              this.activeVoices.delete(handle);
+            },
+            setVolume: v => {
+              try { gain.gain.setValueAtTime(v, ctx.currentTime); } catch (e) {}
+            }
+          };
+          this.activeVoices.add(handle);
+          src.onended = () => {
             this.activeVoices.delete(handle);
-          },
-          setVolume: v => {
-            try { gain.gain.setValueAtTime(v, ctx.currentTime); } catch (e) {}
-          }
-        };
-        this.activeVoices.add(handle);
-        src.onended = () => {
-          this.activeVoices.delete(handle);
-          try { src.disconnect(); gain.disconnect(); } catch (e) {}
-        };
-        src.start(0);
-        return true;
-      } catch (e) {
-        return false;
+            try { src.disconnect(); gain.disconnect(); } catch (e) {}
+          };
+          src.start(0);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      };
+
+      // 若 iOS/微信端 AudioContext 处于 suspended / interrupted，先等待 resume 完成再起播，避免静音丢音
+      if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+        try {
+          ctx.resume().then(() => startNow()).catch(() => startNow());
+          return true;
+        } catch (e) {
+          return startNow();
+        }
       }
+      return startNow();
     },
 
     playHtmlAudio(url, stopSeq) {
@@ -5316,12 +5342,8 @@
           }
           return;
         }
-        if (this.voiceFailed.has(url)) {
-          this.playHtmlAudio(url, stopSeq);
-          return;
-        }
         const reqStart = Date.now();
-        const maxLateMs = isAction ? 2500 : 1500;
+        const maxLateMs = isAction ? 3200 : 2400;
         this.fetchVoiceBuffer(role, key)
           .then(buf => {
             // 超时避免“迟到报牌”：资源已静默写入 bufferCache 供下次秒响，不再补播过时语音
@@ -5333,7 +5355,7 @@
                 this.playHtmlAudio(url, stopSeq);
               }
             } else if (!this.voice404.has(url)) {
-              // fetch 失败或 decodeAudioData 异常时自动降级 HTMLAudioElement
+              // 重试后仍无法通过 Web Audio 解码时自动降级 HTMLAudioElement
               this.playHtmlAudio(url, stopSeq);
             }
           })
@@ -6663,12 +6685,14 @@
     async applyGuestEvent(ev) {
       if (!ev) return;
       if (ev.kind === 'close_lobby') {
+        State.resultReady = false;
         stopFanEffects();
         stopJinnangEffect();
         UI.clearDiscardReminder();
         UI.closeModal('onlineModal');
         UI.closeModal('resultModal');
       } else if (ev.kind === 'dice') {
+        State.resultReady = false;
         stopFanEffects();
         stopJinnangEffect();
         UI.clearDiscardReminder();
@@ -6688,8 +6712,8 @@
         if (ev.sfx === 'win') { AudioSys.sfxWin(); ParticleFX.burst(90); }
         else AudioSys.sfxAction();
         UI.showStamp(ev.text);
-        if (ev.pid !== undefined && ev.voiceLine) {
-          UI.showWave(ev.pid, ev.voiceLine);
+        if (ev.pid !== undefined) {
+          if (ev.voiceLine) UI.showWave(ev.pid, ev.voiceLine);
           if (ev.mp3Key) AudioSys.playVoice(ev.pid, ev.mp3Key);
         }
       } else if (ev.kind === 'bubble') {
@@ -6920,6 +6944,7 @@
       }
 
       State.phase = 'playing';
+      State.resultReady = false;
       State.inputLocked = true;
       State.activeJinnang = null;
       State.jinnangResolver = null;
@@ -7113,29 +7138,35 @@
       const p = State.players[pIdx];
       UI.setHint(`${Net.getSeatName(pIdx)}思考中...`);
       UI.renderAll();
+
+      // 提前决策并在 AI 思考停顿期间静默预热对应 1 个几 KB 的 MP3，消除冷请求超时导致的偶发无声
+      const willZimo = Rules.canWin(pIdx, null, { isZimo: true });
+      const anTile = willZimo ? null : this.findAnGangTiles(pIdx)[0];
+      const buTile = (willZimo || anTile) ? null : this.findBuGangTiles(pIdx)[0];
+      const discardTile = (willZimo || anTile || buTile) ? null : AI.chooseDiscard(pIdx);
+      const plannedVoiceKey = willZimo ? 'zimo' : ((anTile || buTile) ? 'gang' : discardTile);
+      if (plannedVoiceKey) AudioSys.prewarmVoice(pIdx, plannedVoiceKey);
+
       const r = State.settings.rhythm;
       await sleep(r === 'fast' ? 520 : (r === 'slow' ? 1300 : 850));
       if (token !== State.sessionToken || State.phase !== 'playing') return;
 
       // 1. AI 自摸
-      if (Rules.canWin(pIdx, null, { isZimo: true })) {
+      if (willZimo) {
         await this.executeWin([pIdx], null, { isZimo: true, winTile: p.lastDrawn });
         return;
       }
       // 2. AI 暗杠（排除百搭）
-      const anTile = this.findAnGangTiles(pIdx)[0];
       if (anTile) {
         await this.executeAnGang(pIdx, anTile, token);
         return;
       }
       // 3. AI 补杠
-      const buTile = this.findBuGangTiles(pIdx)[0];
       if (buTile) {
         await this.executeBuGang(pIdx, buTile, token);
         return;
       }
       // 4. AI 出牌
-      const discardTile = AI.chooseDiscard(pIdx);
       await this.executeDiscard(pIdx, discardTile, token);
     },
 
@@ -7634,7 +7665,13 @@
         isQianggang: !!ctx.isQianggang
       };
 
-      const resPayload = { stampWord, loserIdx, ctx, breakdowns, delta, heroFan, isMulti, fanFx };
+      const finalHands = active.map(i => ({
+        id: i,
+        name: Net.getSeatName(i),
+        melds: State.players[i].melds.map(m => ({ type: m.type, tile: m.tile })),
+        hand: [...State.players[i].hand]
+      }));
+      const resPayload = { stampWord, loserIdx, ctx, breakdowns, delta, heroFan, isMulti, fanFx, finalHands };
       UI.renderAll();
       if (Net.mode === 'host') {
         Net.broadcastEvent({ kind: 'stamp', text: stampWord, pid: mainWinner, voiceLine, mp3Key: winVoiceKey, sfx: 'win' });
@@ -7689,7 +7726,13 @@
         });
       }
 
-      const resPayload = { stampWord: '荒庄（下局滴零 ×2）', huangzhuang: true, delta: [0, 0, 0, 0], breakdowns: [], heroFan: '平胡' };
+      const finalHands = active.map(i => ({
+        id: i,
+        name: Net.getSeatName(i),
+        melds: State.players[i].melds.map(m => ({ type: m.type, tile: m.tile })),
+        hand: [...State.players[i].hand]
+      }));
+      const resPayload = { stampWord: '荒庄（下局滴零 ×2）', huangzhuang: true, delta: [0, 0, 0, 0], breakdowns: [], heroFan: '平胡', finalHands };
       UI.showStamp('荒庄');
       UI.renderAll();
       if (Net.mode === 'host') {
@@ -8625,6 +8668,15 @@
         if (State.matchMode !== 'online' && !Net.isOnline()) {
           btns.push(`<button class="btn" onclick="Game.showAdvisor()">💡 军师提示</button>`);
         }
+      } else if (State.phase === 'ended' && State.resultReady) {
+        let nextLabel = Net.mode === 'guest' ? '等待房主开启下一局' : '下一局';
+        if (Game.isSeriesFinished()) {
+          if (State.matchMode === 'tournament') nextLabel = '🏆 查看争霸赛总榜';
+          else if (State.matchMode === 'elimination') nextLabel = '🏆 查看淘汰赛总榜';
+          else if (State.matchMode === 'jinnang') nextLabel = '🏆 查看奇遇赛总榜';
+        }
+        btns.push(`<button class="btn btn-gold" style="padding:7px 22px;font-size:1.02em;" onclick="Game.nextRoundFromResult()">${nextLabel}</button>`);
+        btns.push(`<button class="btn" onclick="UI.openModal('resultModal')">查看结算</button>`);
       }
       bar.innerHTML = btns.join('');
       bar.classList.toggle('show', btns.length > 0);
@@ -8633,6 +8685,8 @@
     },
 
     showResultModal(info) {
+      State.resultReady = true;
+      this.renderActionBar(false);
       document.getElementById('resTitle').textContent = info.huangzhuang ? '本局荒庄' : `本局结算 · ${info.stampWord}`;
       const parts = [`规则：${{ classic:'经典', expanded:'拓番', baida:'百搭' }[State.settings.ruleMode]}模式`];
       if (State.activeJinnang) parts.unshift(`锦囊：${State.activeJinnang.icon}${State.activeJinnang.name}`);
@@ -8720,14 +8774,23 @@
           </tr>`;
         }).join('')}`;
 
-      document.getElementById('resHands').innerHTML = active.map(i => {
-        const p = State.players[i];
+      const handEntries = (Array.isArray(info.finalHands) && info.finalHands.length > 0)
+        ? info.finalHands
+        : active.map(i => ({
+            id: i,
+            name: Net.getSeatName(i),
+            melds: State.players[i].melds,
+            hand: State.players[i].hand
+          }));
+      document.getElementById('resHands').innerHTML = handEntries.map(entry => {
+        const melds = entry.melds || [];
+        const hand = (entry.hand || []).filter(t => t && t !== 'BACK');
         return `
         <div class="res-hand-row">
-          <span class="res-hand-name">${Net.getSeatName(i)}</span>
+          <span class="res-hand-name">${entry.name || Net.getSeatName(entry.id)}</span>
           <div class="res-hand-tiles">
-            ${p.melds.map(m => `<span class="meld-group">${Array(m.type === 'pong' ? 3 : 4).fill(`<div class="tile tile-river">${getTileSVG(m.tile, false)}</div>`).join('')}</span>`).join('')}
-            ${p.hand.map(t => `<div class="tile tile-river">${getTileSVG(t, false)}</div>`).join('')}
+            ${melds.map(m => `<span class="meld-group">${Array(m.type === 'pong' ? 3 : 4).fill(`<div class="tile tile-river">${getTileSVG(m.tile, false)}</div>`).join('')}</span>`).join('')}
+            ${hand.map(t => `<div class="tile tile-river">${getTileSVG(t, false)}</div>`).join('')}
           </div>
         </div>`;
       }).join('');
