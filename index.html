@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.7.1</title>
+  <title>苏州麻将 v2.8.2</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -485,14 +485,15 @@
     }
     .dealer-dot.show { display: inline-block; }
 
-    /* v2.5 玩家醒目分数胶囊 */
+    /* v2.5 玩家醒目分数胶囊（v2.8.2 放大加粗） */
     .score-pill {
       display: inline-flex; align-items: center; justify-content: center;
-      padding: 1px 8px; border-radius: 999px;
-      font-family: var(--font-chat); font-weight: 900; font-size: 0.96em; line-height: 1.35;
-      letter-spacing: 0.02em; border: 1px solid transparent;
+      padding: 3px 11px; min-width: 56px; border-radius: 999px;
+      font-family: var(--font-chat); font-weight: 900; font-size: 1.15em; line-height: 1.3;
+      letter-spacing: 0.02em; border: 1.5px solid transparent;
       transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
     }
+    .pcard.side .score-pill { padding: 2px 9px; font-size: 1.08em; min-width: 50px; }
     .score-pill.pos {
       color: #6ee7b7; background: rgba(16, 185, 129, 0.2); border-color: rgba(110, 231, 183, 0.5);
     }
@@ -1150,7 +1151,6 @@
     .modal-mask {
       position: fixed; inset: 0; z-index: 70; background: var(--modal-mask);
       display: none; align-items: center; justify-content: center; padding: 14px;
-      backdrop-filter: blur(3px);
     }
     .modal-mask.open { display: flex; }
     .modal-box {
@@ -1617,7 +1617,7 @@
       .avatar { width: 26px; height: 26px; }
       .pcard { padding: 3px 6px; gap: 5px; }
       .pcard.side { padding: 4px 3px; }
-      .score-pill { padding: 0px 5px; font-size: 0.9em; }
+      .score-pill { padding: 2px 8px; font-size: 1.08em; }
       .tile-back-h, .tile-back-v { display: none; }
       .arena { padding: 5px; gap: 4px; }
       .compass { min-width: 126px; padding: 5px 8px; gap: 3px; }
@@ -2693,7 +2693,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.7.1</span>
+      <span class="brand-tag">v2.8.2</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -2833,7 +2833,7 @@
           <div class="avatar" id="av0"></div>
           <div class="pinfo">
             <div class="pname"><span id="pname0">我</span> <span id="dl0" class="dealer-dot">庄</span></div>
-            <div class="pmeta"><span id="sc0" class="score-pill zero">0分</span> · <span id="fl0">0花</span> · <span id="sf0">软0</span></div>
+            <div class="pmeta"><span id="sc0" class="score-pill zero">0分</span> · <span id="fl0">0花（0硬 0软）</span></div>
           </div>
           <span id="passBadge0" class="badge-pass"></span>
           <span id="wv0" class="wave-badge"><span class="wave-bars"><i></i><i></i><i></i></span><em id="wvt0"></em></span>
@@ -2893,7 +2893,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.7.1</span>
+      <span class="brand-tag">v2.8.2</span>
     </div>
     <div class="modal-body">
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">一、选择规则模式</div>
@@ -3056,7 +3056,8 @@
 
 特殊规则
 1. 三摸四铳：
-- 有3张硬花时才可自摸胡，有4张硬花时才可点炮胡。
+- 有3张花时才可自摸胡，有4张花时才可点炮胡。
+  - 花数包括硬花和软花。
   - 以特殊番型胡牌不需要满足此规定。
 2. 滴零：
 - 骰子如果骰到两个点数相同，或对局荒庄，或对局一炮多响，下一局算分结算翻倍。
@@ -3076,7 +3077,7 @@
 1. 底花：胡牌即有5花。
 2. 硬花：按花牌数量计算。
 3. 软花：按正牌的杠牌和胡牌番型计算。（其中12-17为可选的拓展番型，18为百搭模式下的番型）
-- （1）杠牌：明杠1花，暗杠2花，风碰1花，风暗刻2花，明风杠3花，暗风杠4花。
+  - （1）杠牌：明杠1花，暗杠2花，风碰1花，风暗刻2花，明风杠3花，暗风杠4花。
   - （2）杠上开花：5花。
   - （3）海底捞月：5花。
   - （4）大吊车(全求人)：5花。
@@ -3391,6 +3392,14 @@
 
   function sortHand(arr) {
     arr.sort((a, b) => tileOrder(a) - tileOrder(b));
+  }
+
+  function sortHandKeepDrawn(arr) {
+    if (arr.length <= 1) return arr;
+    const drawn = arr.pop();
+    sortHand(arr);
+    arr.push(drawn);
+    return arr;
   }
 
   function tileToSpeech(tile) {
@@ -3884,7 +3893,7 @@
   const JINNANG_LIST = [
     {
       id: 'wulong', icon: '🐉', name: '阊门五龙', short: '五摸六铳',
-      desc: '本局「三摸四铳」改为「五摸六铳」：平胡自摸需 5 张硬花，点炮需 6 张硬花（特殊番型照常豁免）。'
+      desc: '本局「三摸四铳」改为「五摸六铳」：平胡自摸需 5 花，点炮需 6 花（含硬花与软花，特殊番型照常豁免）。'
     },
     {
       id: 'fanhua', icon: '🌺', name: '园林繁花', short: '硬花 ×3',
@@ -4378,7 +4387,7 @@
   const VOICE_TILE_KEYS = [...NORMAL_TYPES, '百搭'];
   const VOICE_ALL_KEYS = [...VOICE_ACTION_KEYS, ...VOICE_TILE_KEYS]; // 6 + 32 = 38 条/角色
   const VOICE_KEY_SET = new Set(VOICE_ALL_KEYS);
-  const VOICE_HIGH_PRIORITY = new Set(['hu', 'zimo', 'qianggang', 'gang', 'pong']);
+  const VOICE_ACTION_SET = new Set(VOICE_ACTION_KEYS);
 
   const AudioSys = {
     ctx: null,
@@ -4392,8 +4401,8 @@
     inflightCache: new Map(), // key: url -> Promise<AudioBuffer|null>
     voice404: new Set(),      // 已确认 404 的 url，避免重复请求
     voiceFailed: new Set(),   // Web Audio 解码/拉取失败的 url（允许走 HTMLAudio 降级）
-    activeVoice: null,        // { priority, startedAt, stop, setVolume }
-    voicePlaySeq: 0,
+    activeVoices: new Set(),  // 允许同时叠加播放的语音句柄集合 { stop, setVolume }
+    voiceStopSeq: 0,
     lastVoiceKey: '',
     lastVoiceAt: 0,
 
@@ -4511,7 +4520,7 @@
           });
         }
         if (typeof window !== 'undefined' && window.WeixinJSBridge) {
-          onWxReady();
+          setTimeout(onWxReady, 350);
         }
       } catch (e) {}
     },
@@ -4646,23 +4655,26 @@
     },
 
     stopVoice() {
-      this.voicePlaySeq++;
-      const cur = this.activeVoice;
-      this.activeVoice = null;
-      if (cur && typeof cur.stop === 'function') {
-        try { cur.stop(); } catch (e) {}
+      this.voiceStopSeq++;
+      for (const h of Array.from(this.activeVoices)) {
+        if (h && typeof h.stop === 'function') {
+          try { h.stop(); } catch (e) {}
+        }
       }
+      this.activeVoices.clear();
     },
 
     syncVoiceVolume() {
       const vol = Math.max(0, Math.min(1, Number(State.settings.voiceVol) || 0));
-      if (this.activeVoice && typeof this.activeVoice.setVolume === 'function') {
-        try { this.activeVoice.setVolume(vol); } catch (e) {}
+      for (const h of this.activeVoices) {
+        if (h && typeof h.setVolume === 'function') {
+          try { h.setVolume(vol); } catch (e) {}
+        }
       }
     },
 
-    playWebAudioBuffer(buf, priority, playId) {
-      if (playId !== this.voicePlaySeq) return false;
+    playWebAudioBuffer(buf, stopSeq) {
+      if (stopSeq !== this.voiceStopSeq) return false;
       const ctx = this.ensureCtx();
       if (!ctx || !buf) return false;
       const vol = Math.max(0, Math.min(1, Number(State.settings.voiceVol) || 0));
@@ -4675,19 +4687,18 @@
         src.connect(gain);
         gain.connect(ctx.destination);
         const handle = {
-          priority,
-          startedAt: Date.now(),
           stop: () => {
             try { src.onended = null; src.stop(0); } catch (e) {}
             try { src.disconnect(); gain.disconnect(); } catch (e) {}
+            this.activeVoices.delete(handle);
           },
           setVolume: v => {
             try { gain.gain.setValueAtTime(v, ctx.currentTime); } catch (e) {}
           }
         };
-        this.activeVoice = handle;
+        this.activeVoices.add(handle);
         src.onended = () => {
-          if (this.activeVoice === handle) this.activeVoice = null;
+          this.activeVoices.delete(handle);
           try { src.disconnect(); gain.disconnect(); } catch (e) {}
         };
         src.start(0);
@@ -4697,8 +4708,8 @@
       }
     },
 
-    playHtmlAudio(url, priority, playId) {
-      if (playId !== this.voicePlaySeq || !url || typeof Audio === 'undefined') return;
+    playHtmlAudio(url, stopSeq) {
+      if (stopSeq !== this.voiceStopSeq || !url || typeof Audio === 'undefined') return;
       const vol = Math.max(0, Math.min(1, Number(State.settings.voiceVol) || 0));
       if (vol <= 0) return;
       try {
@@ -4707,17 +4718,16 @@
         a.volume = vol;
         try { a.setAttribute('playsinline', ''); a.setAttribute('webkit-playsinline', ''); } catch (e) {}
         const handle = {
-          priority,
-          startedAt: Date.now(),
           stop: () => {
             try { a.onended = null; a.onerror = null; a.pause(); a.currentTime = 0; } catch (e) {}
+            this.activeVoices.delete(handle);
           },
           setVolume: v => {
             try { a.volume = v; } catch (e) {}
           }
         };
-        this.activeVoice = handle;
-        const clear = () => { if (this.activeVoice === handle) this.activeVoice = null; };
+        this.activeVoices.add(handle);
+        const clear = () => { this.activeVoices.delete(handle); };
         a.onended = clear;
         a.onerror = clear;
         const p = a.play();
@@ -4725,7 +4735,7 @@
       } catch (e) {}
     },
 
-    // Fire-and-forget 按需小 MP3 报牌入口（严禁在状态机中 await，严禁触发双重 TTS）
+    // Fire-and-forget 按需小 MP3 报牌入口（允许出牌与鸣牌语音自然叠加，严禁阻塞状态机）
     playVoice(pidOrPlayer, fileKey, opts = {}) {
       if (!fileKey) return;
       const key = String(fileKey);
@@ -4738,32 +4748,22 @@
       const customUrl = this.mp3Map[key.toLowerCase()] || this.mp3Map[`${role}/${key}`.toLowerCase()];
       if (!customUrl && !VOICE_KEY_SET.has(key)) return;
 
-      const isHigh = VOICE_HIGH_PRIORITY.has(key);
-      const priority = isHigh ? 2 : 1;
+      const isAction = VOICE_ACTION_SET.has(key);
       const throttleKey = `${role}/${key}`;
       const now = Date.now();
 
-      // 轻量节流：120ms 内同一角色同一语音去重（高优先级与手动试听不拦截）
-      if (!force && !isHigh && throttleKey === this.lastVoiceKey && (now - this.lastVoiceAt) < 120) {
+      // 轻量节流：120ms 内同一角色同一语音去重（动作音与手动试听不拦截）
+      if (!force && !isAction && throttleKey === this.lastVoiceKey && (now - this.lastVoiceAt) < 120) {
         return;
-      }
-
-      // 高优先级（胡/自摸/抢杠/杠/碰）立即打断正在播放的低优先级出牌语音；低优先级不打断刚触发的高优先级喊牌
-      if (isHigh) {
-        this.stopVoice();
-      } else if (this.activeVoice && this.activeVoice.priority >= 2 && (now - this.activeVoice.startedAt) < 1100) {
-        return;
-      } else if (this.activeVoice) {
-        this.stopVoice();
       }
 
       this.lastVoiceKey = throttleKey;
       this.lastVoiceAt = now;
-      const playId = ++this.voicePlaySeq;
+      const stopSeq = this.voiceStopSeq;
 
       // 用户手动导入的本地覆盖 MP3 走 HTMLAudio
       if (customUrl) {
-        this.playHtmlAudio(customUrl, priority, playId);
+        this.playHtmlAudio(customUrl, stopSeq);
         return;
       }
 
@@ -4774,30 +4774,30 @@
       if (this.isHttpProtocol() && this.ensureCtx()) {
         const cached = this.bufferCache.get(url);
         if (cached) {
-          if (!this.playWebAudioBuffer(cached, priority, playId)) {
-            this.playHtmlAudio(url, priority, playId);
+          if (!this.playWebAudioBuffer(cached, stopSeq)) {
+            this.playHtmlAudio(url, stopSeq);
           }
           return;
         }
         if (this.voiceFailed.has(url)) {
-          this.playHtmlAudio(url, priority, playId);
+          this.playHtmlAudio(url, stopSeq);
           return;
         }
         const reqStart = Date.now();
-        const maxLateMs = isHigh ? 2500 : 1500;
+        const maxLateMs = isAction ? 2500 : 1500;
         this.fetchVoiceBuffer(role, key)
           .then(buf => {
             // 超时避免“迟到报牌”：资源已静默写入 bufferCache 供下次秒响，不再补播过时语音
             if (!force && (Date.now() - reqStart) > maxLateMs) return;
-            if (playId !== this.voicePlaySeq) return;
+            if (stopSeq !== this.voiceStopSeq) return;
             if (!force && !State.settings.voice) return;
             if (buf) {
-              if (!this.playWebAudioBuffer(buf, priority, playId)) {
-                this.playHtmlAudio(url, priority, playId);
+              if (!this.playWebAudioBuffer(buf, stopSeq)) {
+                this.playHtmlAudio(url, stopSeq);
               }
             } else if (!this.voice404.has(url)) {
               // fetch 失败或 decodeAudioData 异常时自动降级 HTMLAudioElement
-              this.playHtmlAudio(url, priority, playId);
+              this.playHtmlAudio(url, stopSeq);
             }
           })
           .catch(() => {});
@@ -4805,7 +4805,7 @@
       }
 
       // file:// 本地打开或无 AudioContext 环境自动降级为 HTMLAudioElement
-      this.playHtmlAudio(url, priority, playId);
+      this.playHtmlAudio(url, stopSeq);
     },
 
     playTone(freq, dur, type = 'triangle', vol = 0.18) {
@@ -5173,7 +5173,8 @@
       if (ctx.isQianggang || fans.length > 0) return true;
       const isWulong = State.activeJinnang && State.activeJinnang.id === 'wulong';
       const needFlowers = ctx.isZimo ? (isWulong ? 5 : 3) : (isWulong ? 6 : 4);
-      return p.flowers.length >= needFlowers;
+      const totalFlowers = p.flowers.length + this.calcSoftFlowers(p, hand);
+      return totalFlowers >= needFlowers;
     },
 
     getVisibleCounts(viewerIdx) {
@@ -5369,7 +5370,7 @@
       voiceVol: 0.95,
       sfx: true,
       sfxVol: 0.65,
-      bgm: false,
+      bgm: true,
       bgmVol: 0.2
     },
     stats: { games: 0, wins: 0, maxScore: 0, unlockedFans: [] }
@@ -5379,13 +5380,16 @@
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       if (raw.settings) Object.assign(State.settings, raw.settings);
+      if (!raw.v28BgmMigrated) {
+        State.settings.bgm = true;
+      }
       if (raw.stats) Object.assign(State.stats, raw.stats);
     } catch (e) {}
   }
 
   function saveStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: State.settings, stats: State.stats }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: State.settings, stats: State.stats, v28BgmMigrated: true }));
     } catch (e) {}
   }
 
@@ -6315,7 +6319,8 @@
         State.jinnangResolver = null;
         prevResolve(null);
       }
-      if (State.phase === 'idle' || (!resetScores && State.phase === 'ended' && this.isSeriesFinished())) {
+      const wasEnded = (State.phase === 'ended');
+      if (State.phase === 'idle' || (!resetScores && wasEnded && this.isSeriesFinished())) {
         resetScores = true;
       }
 
@@ -6342,6 +6347,7 @@
         State.prevMultiHu = false;
         State.tournamentHistory = [];
       } else {
+        if (wasEnded) State.roundNum++;
         State.dealer = active.includes(State.nextDealer) ? State.nextDealer : 0;
       }
 
@@ -6381,8 +6387,10 @@
       for (const p of active) {
         this.replaceFlowers(p);
         sortHand(State.players[p].hand);
+        State.players[p].lastDrawn = null;
       }
 
+      UI.ensureDeferredInit();
       UI.syncModeHighlights();
       UI.renderAll();
 
@@ -6480,7 +6488,11 @@
         const flCnt = this.replaceFlowers(pIdx);
         // 仅当牌墙已完全摸空且无法完成补花时，才判定为补花荒庄
         const exhaustedOnFlower = (State.deck.length === 0 && p.hand.length % 3 !== 2);
-        sortHand(p.hand);
+        if (!exhaustedOnFlower && p.lastDrawn && p.hand.length >= 2) {
+          sortHandKeepDrawn(p.hand);
+        } else {
+          sortHand(p.hand);
+        }
         if (flCnt > 0) {
           UI.setHint(`${Net.getSeatShort(pIdx)} 摸到花牌，补花中...`);
         }
@@ -6510,8 +6522,8 @@
           const isWulong = State.activeJinnang && State.activeJinnang.id === 'wulong';
           UI.showRuleToast(
             isWulong
-              ? '【阊门五龙·五摸六铳】手牌已成胡型，但硬花不足 5 张且无特殊番型，暂无法自摸'
-              : '【三摸四铳】手牌已成胡型，但硬花不足 3 张且无特殊番型，暂无法自摸',
+              ? '【阊门五龙·五摸六铳】手牌已成胡型，但花数（硬花+软花）不足 5 花且无特殊番型，暂无法自摸'
+              : '【三摸四铳】手牌已成胡型，但花数（硬花+软花）不足 3 花且无特殊番型，暂无法自摸',
             'info', 3400
           );
         }
@@ -6670,8 +6682,8 @@
             const isWulong = State.activeJinnang && State.activeJinnang.id === 'wulong';
             UI.showRuleToast(
               isWulong
-                ? `【阊门五龙·五摸六铳】手牌可胡「${tile}」，但硬花不足 6 张且无特殊番型，暂无法点炮胡`
-                : `【三摸四铳】手牌可胡「${tile}」，但硬花不足 4 张且无特殊番型，暂无法点炮胡`,
+                ? `【阊门五龙·五摸六铳】手牌可胡「${tile}」，但花数（硬花+软花）不足 6 花且无特殊番型，暂无法点炮胡`
+                : `【三摸四铳】手牌可胡「${tile}」，但花数（硬花+软花）不足 4 花且无特殊番型，暂无法点炮胡`,
               'info', 3400
             );
           }
@@ -7125,7 +7137,6 @@
         UI.closeModal('resultModal');
         UI.showTournamentSummary();
       } else {
-        State.roundNum++;
         this.startNewRound(false);
       }
     },
@@ -7162,19 +7173,40 @@
       return (gameSeat - Net.mySeat + 4) % 4;
     },
 
-    init() {
+    _deferredInitDone: false,
+
+    initFast() {
+      const s = State.settings;
+      document.body.classList.remove('scale-large', 'scale-xlarge');
+      if (s.uiScale === 'large') document.body.classList.add('scale-large');
+      else if (s.uiScale === 'xlarge') document.body.classList.add('scale-xlarge');
+      const theme = GUSU_THEMES.some(t => t.id === s.theme) ? s.theme : 'classic';
+      s.theme = theme;
+      GUSU_THEMES.forEach(t => document.body.classList.remove('theme-' + t.id));
+      document.body.classList.add('theme-' + theme);
+      this.renderChallenges();
+      this.syncModeHighlights();
+    },
+
+    ensureDeferredInit() {
+      if (this._deferredInitDone) return;
+      this._deferredInitDone = true;
       for (let i = 0; i < 4; i++) {
-        document.getElementById('av' + i).innerHTML = getAvatarSVG(i);
+        const av = document.getElementById('av' + i);
+        if (av) av.innerHTML = getAvatarSVG(i);
       }
       this.renderThemeGrid();
       this.renderEmojiBar();
-      this.renderChallenges();
       this.syncSettingsUI();
-      this.syncModeHighlights();
       if (State.phase === 'idle' && State.players.length === 0) {
         makePlayers(false);
       }
       this.renderAll();
+    },
+
+    init() {
+      this.initFast();
+      this.ensureDeferredInit();
     },
     openCodex(tab = 'fan') {
       this.codexTab = tab || 'fan';
@@ -7420,6 +7452,7 @@
         </div>`;
     },
     openModal(id) {
+      this.ensureDeferredInit();
       const el = document.getElementById(id);
       if (el) el.classList.add('open');
     },
@@ -7856,8 +7889,13 @@
           if (isElimMode && sc < 20) scEl.classList.add('danger');
         }
 
-        document.getElementById('fl' + disp).textContent = `${p.flowers.length}花`;
-        if (disp === 0) document.getElementById('sf0').textContent = `软${Rules.calcSoftFlowers(p)}`;
+        const hardFl = p.flowers.length;
+        const softFl = Rules.calcSoftFlowers(p);
+        const totalFl = hardFl + softFl;
+        const flEl = document.getElementById('fl' + disp);
+        if (flEl) {
+          flEl.textContent = disp === 0 ? `${totalFl}花（${hardFl}硬 ${softFl}软）` : `${totalFl}花`;
+        }
 
         // 牌河（含选牌同牌高亮 + 长局 >18/>26 自动微缩防裁切）
         const rEl = document.getElementById('river' + disp);
@@ -7918,13 +7956,9 @@
         }
       }
 
-      let markedDrawn = false;
       const hand0El = document.getElementById('hand0');
       hand0El.innerHTML = pMe.hand.map((t, idx) => {
-        let isDrawn = false;
-        if (myTurn && pMe.lastDrawn === t && !markedDrawn && idx === pMe.hand.lastIndexOf(t)) {
-          isDrawn = true; markedDrawn = true;
-        }
+        const isDrawn = Boolean(myTurn && pMe.lastDrawn && idx === pMe.hand.length - 1 && t === pMe.lastDrawn);
         const isSel = State.selectedIdx === idx;
         const isAdv = State.advisorTile === t;
         const hasTing = tingMap.has(t);
@@ -8288,25 +8322,35 @@
     if (appBooted) return;
     appBooted = true;
     loadStorage();
-    ParticleFX.init();
     AudioSys.init();
-    UI.init();
+    UI.initFast();
+    const runDeferred = () => {
+      ParticleFX.init();
+      UI.ensureDeferredInit();
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => setTimeout(runDeferred, 0));
+    } else {
+      setTimeout(runDeferred, 0);
+    }
   }
 
-  // 脚本位于 <body> 末尾，DOM 已就绪，立即同步启动确保首屏秒开
+  // 脚本位于 <body> 末尾，DOM 已就绪，立即同步启动极简首屏
   bootApp();
 
-  // 静默注销客户端可能残留的旧版 Service Worker 与旧音频缓存
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(regs => {
-      regs.forEach(reg => reg.unregister().catch(() => {}));
-    }).catch(() => {});
-  }
-  if (window.caches && typeof caches.keys === 'function') {
-    caches.keys().then(keys => {
-      keys.filter(k => k.startsWith('suzhou-mj-')).forEach(k => caches.delete(k).catch(() => {}));
-    }).catch(() => {});
-  }
+  // 首屏渲染完成后再静默注销旧版 Service Worker 与旧音频缓存，避免微信首屏阻塞
+  setTimeout(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(reg => reg.unregister().catch(() => {}));
+      }).catch(() => {});
+    }
+    if (window.caches && typeof caches.keys === 'function') {
+      caches.keys().then(keys => {
+        keys.filter(k => k.startsWith('suzhou-mj-')).forEach(k => caches.delete(k).catch(() => {}));
+      }).catch(() => {});
+    }
+  }, 1500);
 })();
 </script>
 </body>
