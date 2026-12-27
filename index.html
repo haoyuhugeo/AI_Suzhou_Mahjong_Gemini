@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.8.6</title>
+  <title>苏州麻将 v3.0</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -740,7 +740,29 @@
     }
     .online-pill.show { display: inline-flex; align-items: center; gap: 4px; }
     .duel-hidden { display: none !important; }
+    .arena.mode-3p { grid-template-rows: minmax(0, 0.22fr) auto minmax(0, 1fr); }
     .ol-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .ol-count-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 8px 11px; border-radius: 10px; margin-bottom: 10px;
+      background: var(--surface-soft); border: 1px solid var(--border-subtle);
+    }
+    .ol-count-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ol-count-btn {
+      font-family: var(--font-table); font-size: 0.84em; font-weight: 800;
+      color: var(--text); background: var(--surface-1);
+      border: 1.5px solid var(--border-soft); border-radius: 999px;
+      padding: 4px 11px; cursor: pointer; transition: all 0.15s;
+    }
+    .ol-count-btn:hover { border-color: var(--gold-hi); background: var(--btn-hover); }
+    .ol-count-btn.active {
+      background: linear-gradient(180deg, #e7c067, #b38024); color: #2b1700;
+      border-color: #fff2c2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+    .ol-ai-sel {
+      font-size: 0.78em; padding: 3px 6px; border-radius: 7px;
+      max-width: 112px; flex-shrink: 0;
+    }
     .ol-input {
       flex: 1 1 150px; min-width: 0; font-family: var(--font-chat); font-size: 0.94em;
       color: var(--text-strong); background: var(--surface-1);
@@ -763,6 +785,18 @@
       font-family: var(--font-chat); font-size: 1.65em; font-weight: 900; letter-spacing: 0.16em;
       color: var(--accent-num); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
     }
+    .ol-share-box {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 7px 10px; border-radius: 10px; margin-bottom: 10px;
+      background: var(--surface-soft); border: 1px dashed var(--border-soft);
+    }
+    .ol-share-input {
+      flex: 1 1 180px; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78em; color: var(--text-strong); background: var(--surface-1);
+      border: 1px solid var(--border-subtle); border-radius: 7px; padding: 5px 8px;
+      outline: none; user-select: text; -webkit-user-select: text;
+    }
+    .ol-share-input:focus { border-color: var(--gold-hi); }
     .seat-slot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 12px; }
     .seat-slot {
       display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 11px;
@@ -1457,6 +1491,10 @@
     body.theme-zhuozheng .seat-slot.human { border-color: #059669; background: rgba(16, 185, 129, 0.12); }
     body.theme-zhuozheng .seat-tag { background: rgba(44, 73, 91, 0.12); color: #1f4458; }
     body.theme-zhuozheng .seat-slot.human .seat-tag { background: #059669; color: #ecfdf5; }
+    body.theme-zhuozheng .ol-count-btn { background: #ffffff; color: #1f2d36; border-color: #5a788a; }
+    body.theme-zhuozheng .ol-count-btn.active { background: #2c495b; color: #f8f5ee; border-color: #1f3644; }
+    body.theme-zhuozheng .ol-ai-sel { background: #ffffff; color: #1f2d36; border-color: #5a788a; }
+    body.theme-zhuozheng .ol-share-input { background: #ffffff; color: #1f2d36; border-color: #5a788a; }
     body.theme-zhuozheng .tourney-card.rank-1 {
       background: linear-gradient(160deg, #fef3c7, #fde68a); border-color: #b45309; box-shadow: 0 4px 16px rgba(180, 83, 9, 0.22);
     }
@@ -3037,7 +3075,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.8.6</span>
+      <span class="brand-tag">v3.0</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -3080,7 +3118,7 @@
     <div class="watermark">作者：haoyuhugeo &amp; Gemini 4 Neon</div>
 
     <!-- 北家：姑苏阿婆 (id=2) -->
-    <section class="north-zone">
+    <section id="seatNorth" class="north-zone">
       <div class="north-row">
         <div id="card2" class="pcard">
           <div class="avatar" id="av2"></div>
@@ -3118,7 +3156,7 @@
       </aside>
 
       <!-- 中央牌河与罗盘 -->
-      <div class="arena">
+      <div id="arenaBox" class="arena">
         <div id="river2" class="river river-n"></div>
         <div id="river3" class="river river-w"></div>
 
@@ -3238,7 +3276,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.8.6</span>
+      <span class="brand-tag">v3.0</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -3424,7 +3462,7 @@
 2. 硬花：按花牌数量计算。
 3. 软花：按正牌的杠牌和胡牌番型计算。（其中12-17为可选的拓展番型，18为百搭模式下的番型）
   - （1）杠牌：明杠1花，暗杠2花，风碰1花，风暗刻2花，明风杠3花，暗风杠4花。
-  - （2）杠上开花：5花。
+  - （2）杠上开花：5花（含杠后补牌及补花后摸牌自摸）。
   - （3）海底捞月：5花。
   - （4）大吊车(全求人)：5花。
   - （5）碰碰胡：5花。
@@ -3432,7 +3470,7 @@
   - （7）清一色：10花。
   - （8）地胡：28花。
   - （9）天胡：50花。
-  - （10）门清：小门清5花，大门清10花。
+  - （10）门清：小门清5花，大门清10花（大门清须无硬花且无风碰、风暗刻或杠牌软花）。
   - （11）七对：七小对10花，豪华七小对20花，超豪华七小对40花，超超豪华七小对80花。
   - （12）一条龙(清龙)：10花。
   - （13）小三风：6花。
@@ -3698,12 +3736,27 @@
             <div style="font-size:0.78em;color:var(--muted);">当前房间号（发给同桌好友）</div>
             <div id="olRoomCode" class="room-code-num">------</div>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-jade" onclick="Net.shareInviteLink()">🔗 分享邀请链接</button>
             <button class="btn btn-gold" onclick="Net.copyRoomCode()">复制房间号</button>
             <span id="olRoleTag" class="brand-tag">房主</span>
           </div>
         </div>
-        <div style="font-weight:900;color:var(--gold-hi);font-size:0.92em;">房间座位表（2~4 人均可直接开局，空位 AI 自动补齐）</div>
+        <div id="olShareLinkBox" class="ol-share-box">
+          <span style="font-size:0.78em;color:var(--gold-hi);font-weight:900;white-space:nowrap;">直达链接</span>
+          <input id="olShareLinkInput" class="ol-share-input" type="text" readonly onclick="this.select()" aria-label="联机房间邀请链接" />
+          <button class="btn" style="padding:4px 10px;font-size:0.8em;" onclick="Net.copyShareLink()">复制链接</button>
+        </div>
+        <div id="olCountRow" class="ol-count-row">
+          <span style="color:var(--gold-hi);font-weight:900;font-size:0.88em;">对局总人数</span>
+          <div id="olCountBtns" class="ol-count-group">
+            <button type="button" class="ol-count-btn" data-pcount="2" onclick="Net.setPlayerCount(2)">2人局（面对面）</button>
+            <button type="button" class="ol-count-btn" data-pcount="3" onclick="Net.setPlayerCount(3)">3人局（坐两侧）</button>
+            <button type="button" class="ol-count-btn active" data-pcount="4" onclick="Net.setPlayerCount(4)">4人局（四方）</button>
+          </div>
+          <span id="olCountLabel" style="display:none;font-size:0.86em;color:var(--text-strong);font-weight:800;"></span>
+        </div>
+        <div id="olSeatHeading" style="font-weight:900;color:var(--gold-hi);font-size:0.92em;">房间座位表（空位由 AI 自动补齐，房主可选 AI 角色）</div>
         <div id="olSeatGrid" class="seat-slot-grid"></div>
         <div id="olRoomTip" class="ol-status-txt" style="margin-bottom:10px;"></div>
         <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
@@ -4962,12 +5015,24 @@
         if (pidOrPlayer.includes('金鸡湖雀圣') || pidOrPlayer.includes('雀圣')) return 'p3';
         if (pidOrPlayer.includes('我') || pidOrPlayer.includes('南位')) return 'p0';
         const num = parseInt(pidOrPlayer, 10);
-        if (!Number.isNaN(num)) return VOICE_ROLES[((num % 4) + 4) % 4] || 'p0';
-        return 'p0';
+        if (!Number.isNaN(num)) {
+          pidOrPlayer = num;
+        } else {
+          return 'p0';
+        }
       }
       const idx = Number(pidOrPlayer);
       if (Number.isFinite(idx)) {
         const norm = ((Math.trunc(idx) % 4) + 4) % 4;
+        // 联机模式下：所有人类玩家均使用 p0 语音包；AI 座位使用房主所选 AI 角色对应语音包（p1/p2/p3）
+        if (typeof Net !== 'undefined' && Net.isOnline()) {
+          const seat = Net.seats[norm];
+          if (seat) {
+            if (seat.isHuman) return 'p0';
+            const aiProf = Number(seat.aiProfile);
+            if (aiProf >= 1 && aiProf <= 3) return VOICE_ROLES[aiProf] || 'p0';
+          }
+        }
         return VOICE_ROLES[norm] || 'p0';
       }
       return 'p0';
@@ -5384,7 +5449,8 @@
     },
 
     sfxDiscard(pid) {
-      const base = (PROFILES[pid] && PROFILES[pid].woodFreq) || 1500;
+      const prof = (typeof Net !== 'undefined' && Net.getSeatProfile) ? Net.getSeatProfile(pid) : PROFILES[pid];
+      const base = (prof && prof.woodFreq) || 1500;
       this.playTone(base, 0.055, 'triangle', 0.22);
       setTimeout(() => this.playTone(base * 0.52, 0.045, 'sine', 0.16), 22);
     },
@@ -5433,7 +5499,7 @@
       ];
       for (const [pid, fileKey, word] of samples) {
         UI.showWave(pid, word);
-        this.playVoice(pid, fileKey, { force: true });
+        this.playVoice('p' + pid, fileKey, { force: true });
         await sleep(1100);
       }
       this.updateDiag();
@@ -6029,7 +6095,8 @@
     },
 
     tryKnowledgeBubble(pIdx, baseProb = 0.24) {
-      const pool = KNOWLEDGE_BUBBLES[pIdx];
+      const profId = Net.getSeatProfileId(pIdx);
+      const pool = KNOWLEDGE_BUBBLES[profId];
       if (!pool || !pool.length) return false;
       if (Net.mode === 'guest' || Net.isHumanSeat(pIdx) || !Game.activeSeats().includes(pIdx) || State.phase === 'ended') return false;
       const now = Date.now();
@@ -6039,8 +6106,8 @@
       const prob = Math.min(0.85, Math.max(0.06, baseProb * this.getFairnessFactor(pIdx)));
       if (Math.random() > prob) return false;
 
-      const idx = this.knowIdx[pIdx] % pool.length;
-      this.knowIdx[pIdx] = idx + 1;
+      const idx = (this.knowIdx[profId] || 0) % pool.length;
+      this.knowIdx[profId] = idx + 1;
       this.emitBubble(pIdx, pool[idx], 4800);
       return true;
     },
@@ -6107,6 +6174,7 @@
     mode: 'offline', // 'offline' | 'host' | 'guest'
     roomCode: '',
     mySeat: 0,
+    playerCount: 4, // 联机对局总人数：2（面对面）| 3（坐两侧）| 4（标准四方）
     peer: null,
     hostConn: null,
     conns: {}, // host: { [seatIdx]: DataConnection }
@@ -6115,13 +6183,37 @@
     _emojiCoolTimer: 0,
     DEFAULT_HOST_NICK: '吴中渔夫',
     DEFAULT_GUEST_NICKS: ['相城老农', '平江茶客', '金阊商贾'],
+    DEFAULT_SHARE_URL: 'https://haoyuhugeo.github.io/AI_Suzhou_Mahjong_Gemini/',
     _autoAssignedNick: '',
     seats: [
-      { isHuman: true, name: '我', connected: true },
-      { isHuman: false, name: '虎丘书生', connected: false },
-      { isHuman: false, name: '姑苏阿婆', connected: false },
-      { isHuman: false, name: '金鸡湖雀圣', connected: false }
+      { isHuman: true, name: '我', connected: true, aiProfile: 0 },
+      { isHuman: false, name: '虎丘书生', connected: false, aiProfile: 1 },
+      { isHuman: false, name: '姑苏阿婆', connected: false, aiProfile: 2 },
+      { isHuman: false, name: '金鸡湖雀圣', connected: false, aiProfile: 3 }
     ],
+
+    getActiveSeatIndices(count = this.playerCount) {
+      if (count === 2) return [0, 2];
+      if (count === 3) return [0, 1, 3];
+      return [0, 1, 2, 3];
+    },
+
+    getSeatProfileId(idx) {
+      if (this.mode === 'offline') return idx;
+      const s = this.seats[idx];
+      if (!s) return idx;
+      if (s.isHuman) return 0;
+      const ap = Number(s.aiProfile);
+      return (ap >= 1 && ap <= 3) ? ap : (idx >= 1 && idx <= 3 ? idx : 1);
+    },
+
+    getSeatProfile(idx) {
+      return PROFILES[this.getSeatProfileId(idx)] || PROFILES[0];
+    },
+
+    getSeatAvatarId(idx) {
+      return this.getSeatProfileId(idx);
+    },
 
     pickDefaultGuestName(takenNames) {
       const used = takenNames || new Set(this.seats.filter(s => s && s.isHuman).map(s => s.name));
@@ -6150,13 +6242,98 @@
       if (this.mode === 'offline') return idx === 0;
       return !!(this.seats[idx] && this.seats[idx].isHuman && this.seats[idx].connected);
     },
+    getSeatRealName(idx) {
+      if (this.mode === 'offline') return PROFILES[idx].name;
+      const s = this.seats[idx];
+      if (!s) return PROFILES[idx].name;
+      if (s.name) return s.name;
+      const pid = this.getSeatProfileId(idx);
+      return (PROFILES[pid] && PROFILES[pid].name) || PROFILES[idx].name;
+    },
     getSeatName(idx) {
       if (this.mode === 'offline') return PROFILES[idx].name;
-      return (this.seats[idx] && this.seats[idx].name) || PROFILES[idx].name;
+      if (idx === this.mySeat) return '我';
+      return this.getSeatRealName(idx);
     },
     getSeatShort(idx) {
       if (this.mode === 'offline') return PROFILES[idx].short;
-      return this.getSeatName(idx).slice(0, 4);
+      if (idx === this.mySeat) return '我';
+      const s = this.seats[idx];
+      if (s && !s.isHuman) {
+        const prof = this.getSeatProfile(idx);
+        if (prof) return prof.short;
+      }
+      return this.getSeatRealName(idx).slice(0, 4);
+    },
+
+    setPlayerCount(count) {
+      if (this.mode !== 'host') return;
+      const n = Number(count);
+      if (n !== 2 && n !== 3 && n !== 4) return;
+      if (n === this.playerCount) return;
+      if (State.phase === 'playing') {
+        UI.showRuleToast('当前牌局进行中，请在本局结束后调整对局人数', 'warn', 2800);
+        return;
+      }
+      const connectedGuests = Object.keys(this.conns)
+        .map(k => Number(k))
+        .filter(i => i > 0 && this.conns[i] && this.seats[i] && this.seats[i].isHuman && this.seats[i].connected);
+      const totalHumans = 1 + connectedGuests.length;
+      if (n < totalHumans) {
+        UI.showRuleToast(`当前已有 ${totalHumans} 位真人在线，无法切换为 ${n} 人局`, 'warn', 3000);
+        return;
+      }
+      const newActive = this.getActiveSeatIndices(n);
+      // 自动将位于非活跃座位的在线好友迁移至新布局的可用空位
+      for (const oldIdx of connectedGuests) {
+        if (newActive.includes(oldIdx)) continue;
+        const dstIdx = newActive.find(i => i > 0 && (!this.seats[i].isHuman || !this.seats[i].connected));
+        if (dstIdx === undefined) continue;
+        const conn = this.conns[oldIdx];
+        const dstAiProfile = this.seats[dstIdx].aiProfile || dstIdx;
+        const oldAiProfile = this.seats[oldIdx].aiProfile || oldIdx;
+        this.seats[dstIdx] = { ...this.seats[oldIdx], aiProfile: dstAiProfile };
+        this.seats[oldIdx] = { isHuman: false, name: PROFILES[oldAiProfile].name, connected: false, aiProfile: oldAiProfile };
+        delete this.conns[oldIdx];
+        this.conns[dstIdx] = conn;
+        conn._seatIdx = dstIdx;
+      }
+      // 清理非活跃座位上残留的已断线真人占位
+      for (let i = 1; i < 4; i++) {
+        if (!newActive.includes(i) && this.seats[i] && this.seats[i].isHuman && !this.seats[i].connected) {
+          const ap = this.seats[i].aiProfile || i;
+          this.seats[i] = { isHuman: false, name: PROFILES[ap].name, connected: false, aiProfile: ap };
+        }
+      }
+      this.playerCount = n;
+      const modeDesc = n === 2 ? '2人局（面对面）' : (n === 3 ? '3人局（坐两侧）' : '4人局（标准四方）');
+      this.setStatus(`已切换为 ${modeDesc}，可为 AI 空位选择对手后点击「开始联机对局」。`);
+      this.broadcastLobby();
+      if (State.phase !== 'idle') UI.renderAll();
+    },
+
+    setSeatAI(seatIdx, profileId) {
+      if (this.mode !== 'host') return;
+      const idx = Number(seatIdx);
+      const pid = Number(profileId);
+      if (!(idx >= 1 && idx <= 3) || !(pid >= 1 && pid <= 3)) return;
+      const s = this.seats[idx];
+      if (!s || s.isHuman) return;
+      const prevPid = Number(s.aiProfile) || idx;
+      if (prevPid === pid) return;
+      // 若另一活跃 AI 座位已选此角色，则自动互换，保持同桌 AI 角色不重复
+      const active = this.getActiveSeatIndices(this.playerCount);
+      const conflictIdx = active.find(i => i !== idx && i > 0 && this.seats[i] && !this.seats[i].isHuman && (Number(this.seats[i].aiProfile) || i) === pid);
+      if (conflictIdx !== undefined) {
+        this.seats[conflictIdx].aiProfile = prevPid;
+        this.seats[conflictIdx].name = PROFILES[prevPid].name;
+        if (State.players[conflictIdx]) State.players[conflictIdx].name = PROFILES[prevPid].name;
+      }
+      s.aiProfile = pid;
+      s.name = PROFILES[pid].name;
+      if (State.players[idx]) State.players[idx].name = PROFILES[pid].name;
+      this.broadcastLobby();
+      if (State.phase !== 'idle') UI.renderAll();
     },
 
     setStatus(msg) {
@@ -6184,26 +6361,72 @@
       setup.style.display = 'none';
       room.style.display = '';
       document.getElementById('olRoomCode').textContent = this.roomCode;
+      const shareInput = document.getElementById('olShareLinkInput');
+      if (shareInput) shareInput.value = this.getShareUrl();
       const rmLabel = { classic: '经典', expanded: '拓番', baida: '百搭' }[State.settings.ruleMode] || '拓番';
-      document.getElementById('olRoleTag').textContent = (this.mode === 'host' ? '房主 (南位)' : `好友 (${['南','东','北','西'][this.mySeat]}位)`) + ` · ${rmLabel}模式`;
+      const active = this.getActiveSeatIndices(this.playerCount);
+      const countDesc = this.playerCount === 2 ? '2人局（面对面）' : (this.playerCount === 3 ? '3人局（坐两侧）' : '4人局（四方）');
+      document.getElementById('olRoleTag').textContent = (this.mode === 'host' ? '房主 (南位)' : `好友 (${['南','东','北','西'][this.mySeat]}位)`) + ` · ${this.playerCount}人${rmLabel}`;
       const startBtn = document.getElementById('olStartBtn');
       if (startBtn) startBtn.style.display = this.mode === 'host' ? '' : 'none';
 
-      const dirs = ['南位 (房主)', '东位', '北位', '西位'];
-      document.getElementById('olSeatGrid').innerHTML = this.seats.map((s, i) => `
+      const cntBtnsWrap = document.getElementById('olCountBtns');
+      const cntLbl = document.getElementById('olCountLabel');
+      if (cntBtnsWrap && cntLbl) {
+        if (this.mode === 'host') {
+          cntBtnsWrap.style.display = 'flex';
+          cntLbl.style.display = 'none';
+          cntBtnsWrap.querySelectorAll('.ol-count-btn').forEach(btn => {
+            btn.classList.toggle('active', Number(btn.getAttribute('data-pcount')) === this.playerCount);
+          });
+        } else {
+          cntBtnsWrap.style.display = 'none';
+          cntLbl.style.display = '';
+          cntLbl.textContent = `房主已设为：${countDesc}`;
+        }
+      }
+
+      const headingEl = document.getElementById('olSeatHeading');
+      if (headingEl) {
+        headingEl.textContent = this.mode === 'host'
+          ? `房间座位表（当前 ${countDesc}，空位可自选 AI 角色）`
+          : `房间座位表（当前 ${countDesc}，空位由 AI 补齐）`;
+      }
+
+      const dirs = this.playerCount === 2
+        ? { 0: '南位 (房主)', 2: '北位 (对面)' }
+        : (this.playerCount === 3
+          ? { 0: '南位 (房主)', 1: '东位 (右侧)', 3: '西位 (左侧)' }
+          : { 0: '南位 (房主)', 1: '东位 (右侧)', 2: '北位 (对面)', 3: '西位 (左侧)' });
+
+      const aiOpts = [1, 2, 3];
+      document.getElementById('olSeatGrid').innerHTML = active.map(i => {
+        const s = this.seats[i] || { isHuman: false, name: PROFILES[i].name, connected: false, aiProfile: i };
+        const avId = this.getSeatAvatarId(i);
+        const canPickAI = this.mode === 'host' && !s.isHuman;
+        const rightCtrl = canPickAI
+          ? `<select class="sel ol-ai-sel" title="选择该座位 AI 角色" onchange="Net.setSeatAI(${i}, Number(this.value))">
+              ${aiOpts.map(pid => `<option value="${pid}" ${this.getSeatProfileId(i) === pid ? 'selected' : ''}>AI · ${PROFILES[pid].name}</option>`).join('')}
+            </select>`
+          : `<span class="seat-tag">${s.isHuman ? (s.connected ? '真人在线' : 'AI托管') : 'AI补位'}</span>`;
+        const realNick = this.getSeatRealName(i);
+        const slotTitle = i === this.mySeat
+          ? `我<span style="font-weight:600;font-size:0.8em;color:var(--muted);margin-left:4px;">(${realNick})</span>`
+          : realNick;
+        return `
         <div class="seat-slot ${s.isHuman && s.connected ? 'human' : ''}">
-          <div class="avatar" style="width:34px;height:34px;">${getAvatarSVG(i)}</div>
+          <div class="avatar" style="width:34px;height:34px;">${getAvatarSVG(avId)}</div>
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:900;color:var(--text-strong);font-size:0.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.name}${i === this.mySeat ? ' (你)' : ''}</div>
-            <div style="font-size:0.76em;color:var(--muted);">${dirs[i]}</div>
+            <div style="font-weight:900;color:var(--text-strong);font-size:0.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${slotTitle}</div>
+            <div style="font-size:0.76em;color:var(--muted);">${dirs[i] || ''}</div>
           </div>
-          <span class="seat-tag">${s.isHuman ? (s.connected ? '真人在线' : 'AI托管') : 'AI补位'}</span>
-        </div>
-      `).join('');
+          ${rightCtrl}
+        </div>`;
+      }).join('');
 
       if (badge) {
-        const humanCnt = this.seats.filter(s => s.isHuman && s.connected).length;
-        badge.textContent = `🌐 房 ${this.roomCode} (${humanCnt}人)`;
+        const humanCnt = active.filter(i => this.seats[i] && this.seats[i].isHuman && this.seats[i].connected).length;
+        badge.textContent = `🌐 房 ${this.roomCode} (${humanCnt}/${this.playerCount}人)`;
         badge.classList.add('show');
       }
     },
@@ -6228,21 +6451,144 @@
       }
     },
 
-    copyRoomCode() {
-      if (!this.roomCode) return;
+    getShareUrl(code = this.roomCode) {
+      const cleanCode = String(code || '').replace(/\D/g, '').slice(0, 6);
+      let base = this.DEFAULT_SHARE_URL;
+      try {
+        if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')) {
+          const host = (location.hostname || '').toLowerCase();
+          const isLocal = !host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+          if (!isLocal) {
+            const cleanPath = (location.pathname || '/').replace(/\/index\.html$/i, '/');
+            base = `${location.origin}${cleanPath}`;
+          }
+        }
+      } catch (e) {}
+      if (!cleanCode) return base;
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}room=${cleanCode}`;
+    },
+
+    async copyText(text) {
+      const str = String(text || '');
+      if (!str) return false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(str);
+          return true;
+        }
+      } catch (e) {}
       try {
         const ta = document.createElement('textarea');
-        ta.value = this.roomCode;
+        ta.value = str;
+        ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
+        ta.style.left = '-9999px';
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand('copy');
+        ta.setSelectionRange(0, str.length);
+        const ok = document.execCommand('copy');
         document.body.removeChild(ta);
-        UI.showRuleToast(`房间号 ${this.roomCode} 已复制，发给好友即可加入！`, 'info', 2800);
+        return !!ok;
       } catch (e) {
+        return false;
+      }
+    },
+
+    async copyRoomCode() {
+      if (!this.roomCode) return;
+      const ok = await this.copyText(this.roomCode);
+      if (ok) {
+        UI.showRuleToast(`房间号 ${this.roomCode} 已复制，发给好友即可加入！`, 'info', 2800);
+      } else {
         UI.showRuleToast(`房间号：${this.roomCode}`, 'info', 3000);
       }
+    },
+
+    async copyShareLink() {
+      if (!this.roomCode) return;
+      const url = this.getShareUrl(this.roomCode);
+      const ok = await this.copyText(url);
+      if (ok) {
+        UI.showRuleToast('🔗 房间直达链接已复制，发给好友点击即可直接进房！', 'info', 3200);
+      } else {
+        const inp = document.getElementById('olShareLinkInput');
+        if (inp) { inp.focus(); inp.select(); }
+        UI.showRuleToast('请长按或复制上方房间直达链接发给好友', 'info', 3200);
+      }
+    },
+
+    async shareInviteLink() {
+      if (!this.roomCode) return;
+      const url = this.getShareUrl(this.roomCode);
+      const shareText = `来打苏州麻将！房间号 ${this.roomCode}，点链接直接进房：`;
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({
+            title: '苏州麻将 · 联机好友房',
+            text: shareText,
+            url
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const ok = await this.copyText(`${shareText}${url}`);
+      if (ok) {
+        UI.showRuleToast('🔗 邀请文案与直达链接已复制，发给好友点击即可直接进房！', 'info', 3400);
+      } else {
+        await this.copyShareLink();
+      }
+    },
+
+    parseInviteRoomCode() {
+      try {
+        if (typeof location === 'undefined') return '';
+        let raw = '';
+        if (location.search && typeof URLSearchParams !== 'undefined') {
+          raw = new URLSearchParams(location.search).get('room') || '';
+        }
+        if (!raw && location.hash) {
+          const m = location.hash.match(/(?:^|[#&?])room=(\d{6})/);
+          if (m) raw = m[1];
+        }
+        const code = String(raw || '').replace(/\D/g, '').slice(0, 6);
+        return code.length === 6 ? code : '';
+      } catch (e) {
+        return '';
+      }
+    },
+
+    clearInviteParamFromUrl() {
+      try {
+        if (typeof location === 'undefined' || typeof history === 'undefined' || typeof history.replaceState !== 'function') return;
+        if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+        if (!location.search || !/[?&]room=/.test(location.search)) return;
+        const params = new URLSearchParams(location.search);
+        params.delete('room');
+        const qs = params.toString();
+        const nextUrl = `${location.pathname}${qs ? '?' + qs : ''}${location.hash || ''}`;
+        history.replaceState(null, '', nextUrl);
+      } catch (e) {}
+    },
+
+    checkInviteLinkOnBoot() {
+      if (this.mode !== 'offline') return false;
+      const code = this.parseInviteRoomCode();
+      if (!code) return false;
+      State.matchMode = 'online';
+      UI.closeModal('welcomeModal');
+      UI.closeModal('modeModal');
+      UI.syncModeHighlights();
+      UI.openModal('onlineModal');
+      this.updateLobbyUI();
+      const inputEl = document.getElementById('olCodeInput');
+      if (inputEl) inputEl.value = code;
+      this.setStatus(`检测到房间邀请链接（房间号 ${code}），正在自动加入房间...`);
+      this.joinRoom(code, true);
+      return true;
     },
 
     _peerLoadPromise: null,
@@ -6307,16 +6653,17 @@
           this.mode = 'host';
           this.roomCode = code;
           this.mySeat = 0;
+          this.playerCount = 4;
           State.matchMode = 'online';
           this.seats = [
-            { isHuman: true, name: nick, connected: true },
-            { isHuman: false, name: PROFILES[1].name, connected: false },
-            { isHuman: false, name: PROFILES[2].name, connected: false },
-            { isHuman: false, name: PROFILES[3].name, connected: false }
+            { isHuman: true, name: nick, connected: true, aiProfile: 0 },
+            { isHuman: false, name: PROFILES[1].name, connected: false, aiProfile: 1 },
+            { isHuman: false, name: PROFILES[2].name, connected: false, aiProfile: 2 },
+            { isHuman: false, name: PROFILES[3].name, connected: false, aiProfile: 3 }
           ];
           this.conns = {};
           UI.syncModeHighlights();
-          this.setStatus(`房间创建成功（房主：${nick}）！等待好友输入房间号加入，也可随时直接开局（空位AI补齐）。`);
+          this.setStatus(`房间创建成功（房主：${nick}）！可选择 2/3/4 人局及 AI 对手，等待好友加入或直接开局。`);
           this.updateLobbyUI();
         });
         peer.on('connection', conn => this.handleIncomingConn(conn));
@@ -6334,19 +6681,24 @@
         if (msg.type === 'join') {
           const rawName = String(msg.name || '').trim().slice(0, 10);
           const isGenericDefault = !rawName || rawName === '姑苏牌友' || rawName === '姑苏好友' || rawName === '好友';
+          const activeGuestSeats = this.getActiveSeatIndices(this.playerCount).filter(i => i > 0);
           // 优先恢复同昵称已断线（AI托管）的原座位，保留原有手牌与积分
           let reconnected = false;
           let freeIdx = -1;
           if (!isGenericDefault) {
-            freeIdx = this.seats.findIndex((s, i) => i > 0 && s.isHuman && !s.connected && s.name === rawName);
-            if (freeIdx >= 0) reconnected = true;
+            const rec = activeGuestSeats.find(i => this.seats[i] && this.seats[i].isHuman && !this.seats[i].connected && this.seats[i].name === rawName);
+            if (rec !== undefined) { freeIdx = rec; reconnected = true; }
           }
           if (freeIdx < 0) {
-            freeIdx = this.seats.findIndex((s, i) => i > 0 && !s.isHuman);
-            if (freeIdx < 0) freeIdx = this.seats.findIndex((s, i) => i > 0 && !s.connected);
+            const aiSeat = activeGuestSeats.find(i => this.seats[i] && !this.seats[i].isHuman);
+            if (aiSeat !== undefined) freeIdx = aiSeat;
+            else {
+              const discSeat = activeGuestSeats.find(i => this.seats[i] && !this.seats[i].connected);
+              if (discSeat !== undefined) freeIdx = discSeat;
+            }
           }
           if (freeIdx < 0) {
-            conn.send({ type: 'error', msg: '房间已满（4/4）' });
+            conn.send({ type: 'error', msg: `房间已满（${this.playerCount}/${this.playerCount}）` });
             setTimeout(() => conn.close(), 300);
             return;
           }
@@ -6361,7 +6713,8 @@
             } else if (takenNames.has(guestName)) {
               guestName = this.ensureUniqueNick(guestName, takenNames);
             }
-            this.seats[freeIdx] = { isHuman: true, name: guestName, connected: true };
+            const keepAiProf = (this.seats[freeIdx] && this.seats[freeIdx].aiProfile) || freeIdx;
+            this.seats[freeIdx] = { isHuman: true, name: guestName, connected: true, aiProfile: keepAiProf };
           }
           this.conns[freeIdx] = conn;
           conn._seatIdx = freeIdx;
@@ -6372,6 +6725,7 @@
             seat: freeIdx,
             assignedName: guestName,
             roomCode: this.roomCode,
+            playerCount: this.playerCount,
             seats: this.seats,
             ruleMode: State.settings.ruleMode,
             reconnected,
@@ -6419,13 +6773,16 @@
       conn.on('error', onDrop);
     },
 
-    async joinRoom() {
-      const code = (document.getElementById('olCodeInput').value || '').replace(/\D/g, '');
+    async joinRoom(overrideCode, isAutoJoin = false) {
+      const codeEl = document.getElementById('olCodeInput');
+      const rawCode = overrideCode !== undefined ? String(overrideCode) : ((codeEl && codeEl.value) || '');
+      const code = rawCode.replace(/\D/g, '').slice(0, 6);
+      if (codeEl && overrideCode !== undefined) codeEl.value = code;
       if (code.length !== 6) {
         this.setStatus('请输入完整的 6 位数字房间号');
         return;
       }
-      AudioSys.unlock(false);
+      if (!isAutoJoin) AudioSys.unlock(false);
       if (typeof window.Peer === 'undefined') {
         this.setStatus('正在加载联机组件...');
         const ok = await this.ensurePeerJS();
@@ -6469,9 +6826,18 @@
     broadcastLobby() {
       if (this.mode !== 'host') return;
       this.updateLobbyUI();
-      const payload = { type: 'lobby', seats: this.seats, ruleMode: State.settings.ruleMode };
-      for (const c of Object.values(this.conns)) {
-        try { if (c && c.open) c.send(payload); } catch (e) {}
+      for (const [seatKey, c] of Object.entries(this.conns)) {
+        try {
+          if (c && c.open) {
+            c.send({
+              type: 'lobby',
+              seat: Number(seatKey),
+              seats: this.seats,
+              playerCount: this.playerCount,
+              ruleMode: State.settings.ruleMode
+            });
+          }
+        } catch (e) {}
       }
     },
 
@@ -6503,6 +6869,7 @@
           type: 'state',
           phase: State.phase,
           ruleMode: State.settings.ruleMode,
+          playerCount: this.playerCount,
           roundNum: State.roundNum,
           dealer: State.dealer,
           turn: State.turn,
@@ -6519,7 +6886,7 @@
           seats: this.seats,
           players: State.players.map((p, i) => ({
             id: p.id,
-            name: this.getSeatName(i),
+            name: this.getSeatRealName(i),
             score: p.score,
             // 防透视：客机只能看到自己的真实手牌（终局结算时才明牌）
             hand: (i === gSeat || State.phase === 'ended') ? [...p.hand] : Array(p.hand.length).fill('BACK'),
@@ -6579,6 +6946,10 @@
         this.mode = 'guest';
         this.mySeat = msg.seat;
         this.roomCode = msg.roomCode;
+        this.clearInviteParamFromUrl();
+        if (msg.playerCount === 2 || msg.playerCount === 3 || msg.playerCount === 4) {
+          this.playerCount = msg.playerCount;
+        }
         this.seats = msg.seats;
         const assignedName = msg.assignedName || (msg.seats && msg.seats[msg.seat] && msg.seats[msg.seat].name) || '';
         const nickEl = document.getElementById('olNick');
@@ -6606,18 +6977,18 @@
         if (msg.inProgress) {
           UI.closeModal('onlineModal');
           UI.closeModal('resultModal');
-          this.setStatus(msg.reconnected ? `已重连恢复原座位（${seatDir}位 · ${hostRuleLabel}），同步牌局中...` : `已加入进行中的牌局（${seatDir}位 · ${hostRuleLabel}）`);
+          this.setStatus(msg.reconnected ? `已重连恢复原座位（${seatDir}位 · ${this.playerCount}人${hostRuleLabel}），同步牌局中...` : `已加入进行中的牌局（${seatDir}位 · ${this.playerCount}人${hostRuleLabel}）`);
           UI.showRuleToast(
             msg.reconnected
               ? `🔄 已断线重连，恢复原座位（${seatDir}位 · ${hostRuleLabel}）！`
-              : `🌐 已加入牌局并同步房主规则（${hostRuleLabel}）！`,
+              : `🌐 已加入 ${this.playerCount} 人联机局并同步房主规则（${hostRuleLabel}）！`,
             'info', 3200
           );
         } else if (msg.reconnected) {
-          this.setStatus(`已恢复原座位（${seatDir}位 · ${hostRuleLabel}），等待房主点击「开始联机对局」...`);
+          this.setStatus(`已恢复原座位（${seatDir}位 · ${this.playerCount}人${hostRuleLabel}），等待房主点击「开始联机对局」...`);
           UI.showRuleToast(`🔄 已恢复原座位（${seatDir}位 · ${hostRuleLabel}）！`, 'info', 2800);
         } else {
-          this.setStatus(`已成功加入房间（房主规则：${hostRuleLabel}）！等待房主点击「开始联机对局」...`);
+          this.setStatus(`已成功加入 ${this.playerCount} 人房间（房主规则：${hostRuleLabel}）！等待房主点击「开始联机对局」...`);
           if (ruleChanged) {
             UI.showRuleToast(`🌐 已自动切换为房主规则：${hostRuleLabel}`, 'info', 3000);
           }
@@ -6627,7 +6998,12 @@
       }
       if (msg.type === 'lobby') {
         const prevRuleMode = State.settings.ruleMode;
+        const prevCount = this.playerCount;
         const ruleNameMap = { classic: '经典模式', expanded: '拓番模式', baida: '百搭模式' };
+        if (typeof msg.seat === 'number') this.mySeat = msg.seat;
+        if (msg.playerCount === 2 || msg.playerCount === 3 || msg.playerCount === 4) {
+          this.playerCount = msg.playerCount;
+        }
         this.seats = msg.seats;
         if (msg.ruleMode && msg.ruleMode !== prevRuleMode) {
           State.settings.ruleMode = msg.ruleMode;
@@ -6637,9 +7013,15 @@
         } else if (msg.ruleMode) {
           State.settings.ruleMode = msg.ruleMode;
         }
+        if (this.playerCount !== prevCount) {
+          const desc = this.playerCount === 2 ? '2人局（面对面）' : (this.playerCount === 3 ? '3人局（坐两侧）' : '4人局（四方）');
+          this.setStatus(`房主已调整为 ${desc}，等待开始对局...`);
+          UI.showRuleToast(`🌐 房主已切换为 ${desc}`, 'info', 2600);
+        }
         UI.syncModeHighlights();
         UI.syncSettingsUI();
         this.updateLobbyUI();
+        if (State.phase !== 'idle') UI.renderAll();
         return;
       }
       if (msg.type === 'state') {
@@ -6652,6 +7034,9 @@
     },
 
     applyGuestSnapshot(snap) {
+      if (snap.playerCount === 2 || snap.playerCount === 3 || snap.playerCount === 4) {
+        this.playerCount = snap.playerCount;
+      }
       this.seats = snap.seats || this.seats;
       State.phase = snap.phase;
       if (snap.ruleMode && snap.ruleMode !== State.settings.ruleMode) {
@@ -6710,7 +7095,7 @@
         UI.playDiceAnimation(ev.dice, ev.dealer, ev.diling, ev.dilingMult, ev.dilingReason, State.sessionToken);
       } else if (ev.kind === 'discard') {
         AudioSys.sfxDiscard(ev.pid);
-        AudioSys.playVoice(ev.pid, ev.tile);
+        AudioSys.playVoice(ev.voiceRole || ev.pid, ev.tile);
         UI.showSpotlight(ev.pid, ev.tile, ev.spoken);
         UI.showWave(ev.pid, ev.spoken);
         await Game.paceBeat(State.sessionToken, 'discard');
@@ -6721,7 +7106,7 @@
         UI.showStamp(ev.text);
         if (ev.pid !== undefined) {
           if (ev.voiceLine) UI.showWave(ev.pid, ev.voiceLine);
-          if (ev.mp3Key) AudioSys.playVoice(ev.pid, ev.mp3Key);
+          if (ev.mp3Key) AudioSys.playVoice(ev.voiceRole || ev.pid, ev.mp3Key);
         }
       } else if (ev.kind === 'bubble') {
         UI.showBubble(ev.pid, ev.msg, 3800);
@@ -6738,8 +7123,11 @@
         UI.clearDiscardReminder();
         if (ev.info && !ev.info.huangzhuang && ev.info.fanFx) {
           const fx = ev.info.fanFx;
+          const localWinnerName = Array.isArray(fx.winnerSeats) && fx.winnerSeats.length
+            ? fx.winnerSeats.map(w => Net.getSeatName(w)).join(' · ')
+            : (fx.winnerName || '');
           playFanEffects(fx.fans, {
-            winnerName: fx.winnerName || '',
+            winnerName: localWinnerName,
             isZimo: !!fx.isZimo,
             isQianggang: !!fx.isQianggang,
             onDone: () => UI.showResultModal(ev.info)
@@ -6769,12 +7157,13 @@
       this.mode = 'offline';
       this.roomCode = '';
       this.mySeat = 0;
+      this.playerCount = 4;
       if (startFree && this._autoAssignedNick) {
         const nickEl = document.getElementById('olNick');
         if (nickEl && nickEl.value.trim() === this._autoAssignedNick) nickEl.value = '';
         this._autoAssignedNick = '';
       }
-      this.seats = PROFILES.map((p, i) => ({ isHuman: i === 0, name: p.name, connected: i === 0 }));
+      this.seats = PROFILES.map((p, i) => ({ isHuman: i === 0, name: p.name, connected: i === 0, aiProfile: i }));
       this.setStatus('');
       this.updateLobbyUI();
       if (State.matchMode === 'online') State.matchMode = 'classic';
@@ -6804,12 +7193,16 @@
     },
 
     activeSeats() {
-      return State.matchMode === 'duel' ? [0, 2] : [0, 1, 2, 3];
+      if (State.matchMode === 'duel') return [0, 2];
+      if (State.matchMode === 'online') return Net.getActiveSeatIndices(Net.playerCount);
+      return [0, 1, 2, 3];
     },
 
     nextIdx(i) {
-      if (State.matchMode === 'duel') return i === 0 ? 2 : 0;
-      return (i + 1) % 4;
+      const active = this.activeSeats();
+      const idx = active.indexOf(i);
+      if (idx < 0) return active[0];
+      return active[(idx + 1) % active.length];
     },
 
     otherSeats(fromIdx) {
@@ -7104,11 +7497,12 @@
         UI.renderAll();
 
         if (flCnt > 0) {
+          const flLine = Net.getSeatProfile(pIdx).lines.flower;
           AudioSys.playVoice(pIdx, 'buhua');
           UI.showStamp('补花');
-          UI.showWave(pIdx, PROFILES[pIdx].lines.flower);
+          UI.showWave(pIdx, flLine);
           if (Net.mode === 'host') {
-            Net.broadcastEvent({ kind: 'stamp', text: '补花', pid: pIdx, voiceLine: PROFILES[pIdx].lines.flower, mp3Key: 'buhua', sfx: 'act' });
+            Net.broadcastEvent({ kind: 'stamp', text: '补花', pid: pIdx, voiceLine: flLine, mp3Key: 'buhua', voiceRole: AudioSys.resolveRole(pIdx), sfx: 'act' });
           }
           await this.paceBeat(token, 'flower');
           if (token !== State.sessionToken) return;
@@ -7265,12 +7659,12 @@
       AudioSys.sfxDiscard(pIdx);
       AudioSys.playVoice(pIdx, tile);
       const spoken = tileToSpeech(tile);
-      const charSpoken = PROFILES[pIdx].speakTile(spoken);
+      const charSpoken = Net.getSeatProfile(pIdx).speakTile(spoken);
       UI.showSpotlight(pIdx, tile, spoken);
       UI.showWave(pIdx, spoken);
       UI.renderAll();
       if (Net.mode === 'host') {
-        Net.broadcastEvent({ kind: 'discard', pid: pIdx, tile, spoken, charSpoken });
+        Net.broadcastEvent({ kind: 'discard', pid: pIdx, tile, spoken, charSpoken, voiceRole: AudioSys.resolveRole(pIdx) });
       }
       await this.paceBeat(token, 'discard');
       if (token !== State.sessionToken) return;
@@ -7494,13 +7888,14 @@
       State.lastActionWasGang = false;
       State.lastActionWasFlower = false;
 
+      const pongLine = Net.getSeatProfile(pIdx).lines.pong;
       AudioSys.sfxAction();
       AudioSys.playVoice(pIdx, 'pong');
       UI.showStamp('碰');
-      UI.showWave(pIdx, PROFILES[pIdx].lines.pong);
+      UI.showWave(pIdx, pongLine);
       UI.renderAll();
       if (Net.mode === 'host') {
-        Net.broadcastEvent({ kind: 'stamp', text: '碰', pid: pIdx, voiceLine: PROFILES[pIdx].lines.pong, mp3Key: 'pong', sfx: 'act' });
+        Net.broadcastEvent({ kind: 'stamp', text: '碰', pid: pIdx, voiceLine: pongLine, mp3Key: 'pong', voiceRole: AudioSys.resolveRole(pIdx), sfx: 'act' });
       }
       await this.paceBeat(token, 'action');
       if (token !== State.sessionToken) return;
@@ -7516,13 +7911,14 @@
       State.lastDiscard = null;
       State.lastActionWasGang = true;
 
+      const gangLine = Net.getSeatProfile(pIdx).lines.gang;
       AudioSys.sfxAction();
       AudioSys.playVoice(pIdx, 'gang');
       UI.showStamp('杠');
-      UI.showWave(pIdx, PROFILES[pIdx].lines.gang);
+      UI.showWave(pIdx, gangLine);
       UI.renderAll();
       if (Net.mode === 'host') {
-        Net.broadcastEvent({ kind: 'stamp', text: '杠', pid: pIdx, voiceLine: PROFILES[pIdx].lines.gang, mp3Key: 'gang', sfx: 'act' });
+        Net.broadcastEvent({ kind: 'stamp', text: '杠', pid: pIdx, voiceLine: gangLine, mp3Key: 'gang', voiceRole: AudioSys.resolveRole(pIdx), sfx: 'act' });
       }
       await this.paceBeat(token, 'action');
       if (token !== State.sessionToken) return;
@@ -7535,13 +7931,14 @@
       p.melds.push({ type: 'angang', tile });
       State.lastActionWasGang = true;
 
+      const gangLine = Net.getSeatProfile(pIdx).lines.gang;
       AudioSys.sfxAction();
       AudioSys.playVoice(pIdx, 'gang');
       UI.showStamp('暗杠');
-      UI.showWave(pIdx, PROFILES[pIdx].lines.gang);
+      UI.showWave(pIdx, gangLine);
       UI.renderAll();
       if (Net.mode === 'host') {
-        Net.broadcastEvent({ kind: 'stamp', text: '暗杠', pid: pIdx, voiceLine: PROFILES[pIdx].lines.gang, mp3Key: 'gang', sfx: 'act' });
+        Net.broadcastEvent({ kind: 'stamp', text: '暗杠', pid: pIdx, voiceLine: gangLine, mp3Key: 'gang', voiceRole: AudioSys.resolveRole(pIdx), sfx: 'act' });
       }
       await this.paceBeat(token, 'action');
       if (token !== State.sessionToken) return;
@@ -7559,13 +7956,14 @@
       if (m) m.type = 'bugang';
       State.lastActionWasGang = true;
 
+      const gangLine = Net.getSeatProfile(pIdx).lines.gang;
       AudioSys.sfxAction();
       AudioSys.playVoice(pIdx, 'gang');
       UI.showStamp('补杠');
-      UI.showWave(pIdx, PROFILES[pIdx].lines.gang);
+      UI.showWave(pIdx, gangLine);
       UI.renderAll();
       if (Net.mode === 'host') {
-        Net.broadcastEvent({ kind: 'stamp', text: '补杠', pid: pIdx, voiceLine: PROFILES[pIdx].lines.gang, mp3Key: 'gang', sfx: 'act' });
+        Net.broadcastEvent({ kind: 'stamp', text: '补杠', pid: pIdx, voiceLine: gangLine, mp3Key: 'gang', voiceRole: AudioSys.resolveRole(pIdx), sfx: 'act' });
       }
       await this.paceBeat(token, 'action');
       if (token !== State.sessionToken) return;
@@ -7617,6 +8015,11 @@
       if (!ctx.isZimo && !ctx.isQianggang && loserIdx !== null) {
         State.players[loserIdx].discards.pop();
       }
+      // 抢杠严谨性：被抢杠成功时，原补杠者该组副露须由 4 张补杠回退为 3 张碰（被抢的 1 张归入胡牌者手牌），确保终局牌面与结算正确
+      if (ctx.isQianggang && loserIdx !== null && ctx.winTile) {
+        const robbedMeld = State.players[loserIdx].melds.find(m => m.type === 'bugang' && m.tile === ctx.winTile);
+        if (robbedMeld) robbedMeld.type = 'pong';
+      }
       for (const w of winners) {
         if (!ctx.isZimo && ctx.winTile) State.players[w].hand.push(ctx.winTile);
         sortHand(State.players[w].hand);
@@ -7627,7 +8030,8 @@
       AudioSys.playVoice(mainWinner, winVoiceKey);
       ParticleFX.burst(90);
       UI.showStamp(stampWord);
-      const voiceLine = ctx.isZimo ? PROFILES[mainWinner].lines.zimo : PROFILES[mainWinner].lines.hu;
+      const winProf = Net.getSeatProfile(mainWinner);
+      const voiceLine = ctx.isZimo ? winProf.lines.zimo : winProf.lines.hu;
       UI.showWave(mainWinner, voiceLine);
 
       // 同步计算番型与分数（含园林繁花硬花×3、风起太湖软花×5、刺激滴零×2/×4；双人模式仅活跃玩家间结算）
@@ -7705,6 +8109,7 @@
         : Net.getSeatName(mainWinner);
       const fanFx = {
         fans: winningFans,
+        winnerSeats: [...winners],
         winnerName: fxWinnerName,
         isZimo: !!ctx.isZimo,
         isQianggang: !!ctx.isQianggang
@@ -7712,14 +8117,14 @@
 
       const finalHands = active.map(i => ({
         id: i,
-        name: Net.getSeatName(i),
+        name: Net.getSeatRealName(i),
         melds: State.players[i].melds.map(m => ({ type: m.type, tile: m.tile })),
         hand: [...State.players[i].hand]
       }));
       const resPayload = { stampWord, loserIdx, ctx, breakdowns, delta, heroFan, isMulti, fanFx, finalHands };
       UI.renderAll();
       if (Net.mode === 'host') {
-        Net.broadcastEvent({ kind: 'stamp', text: stampWord, pid: mainWinner, voiceLine, mp3Key: winVoiceKey, sfx: 'win' });
+        Net.broadcastEvent({ kind: 'stamp', text: stampWord, pid: mainWinner, voiceLine, mp3Key: winVoiceKey, voiceRole: AudioSys.resolveRole(mainWinner), sfx: 'win' });
       }
 
       // 先完整展示胡牌印章（980ms），再播放番型专属动效，避免动效遮罩压盖印章
@@ -7773,7 +8178,7 @@
 
       const finalHands = active.map(i => ({
         id: i,
-        name: Net.getSeatName(i),
+        name: Net.getSeatRealName(i),
         melds: State.players[i].melds.map(m => ({ type: m.type, tile: m.tile })),
         hand: [...State.players[i].hand]
       }));
@@ -7829,7 +8234,31 @@
     figureFilter: '代表人物',
 
     toDisplaySeat(gameSeat) {
-      return (gameSeat - Net.mySeat + 4) % 4;
+      const active = Game.activeSeats();
+      const myPos = active.indexOf(Net.mySeat);
+      const gPos = active.indexOf(gameSeat);
+      if (myPos < 0 || gPos < 0) return -1;
+      const rel = (gPos - myPos + active.length) % active.length;
+      if (active.length === 2) return rel === 0 ? 0 : 2; // 2人局：另一玩家始终在对面（北位）
+      if (active.length === 3) return [0, 1, 3][rel];     // 3人局：另两位玩家始终在两侧（右、左）
+      return rel;
+    },
+
+    fromDisplaySeat(disp) {
+      const active = Game.activeSeats();
+      const myPos = active.indexOf(Net.mySeat);
+      if (myPos < 0) return -1;
+      if (active.length === 2) {
+        if (disp === 0) return active[myPos];
+        if (disp === 2) return active[(myPos + 1) % 2];
+        return -1;
+      }
+      if (active.length === 3) {
+        const rel = disp === 0 ? 0 : (disp === 1 ? 1 : (disp === 3 ? 2 : -1));
+        if (rel < 0) return -1;
+        return active[(myPos + rel) % 3];
+      }
+      return active[(myPos + disp) % 4];
     },
 
     _deferredInitDone: false,
@@ -8184,6 +8613,7 @@
 
     showBubble(pid, msg, ms = 3600) {
       const disp = this.toDisplaySeat(pid);
+      if (disp < 0) return;
       const el = document.getElementById('bub' + disp);
       if (!el) return;
       el.textContent = msg;
@@ -8194,6 +8624,7 @@
 
     showWave(pid, word) {
       const disp = this.toDisplaySeat(pid);
+      if (disp < 0) return;
       const w = document.getElementById('wv' + disp);
       const t = document.getElementById('wvt' + disp);
       if (!w || !t) return;
@@ -8205,6 +8636,7 @@
 
     showEmoji(pid, emoji) {
       const disp = this.toDisplaySeat(pid);
+      if (disp < 0) return;
       const el = document.getElementById('emo' + disp);
       if (!el) return;
       el.classList.remove('show');
@@ -8478,12 +8910,20 @@
 
     renderAll() {
       this.syncDiscardReminder();
-      // 双人休闲局自动隐藏东、西两家座位与牌河
-      const isDuel = State.matchMode === 'duel';
+      const activeSeats = Game.activeSeats();
+      // 2人局隐藏东、西两侧（对手在对面）；3人局隐藏北家（另两位对手在两侧）
+      const hideSides = activeSeats.length === 2;
+      const hideNorth = activeSeats.length === 3;
       ['seatWest', 'seatEast', 'river3', 'river1', 'wd3', 'wd1'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.classList.toggle('duel-hidden', isDuel);
+        if (el) el.classList.toggle('duel-hidden', hideSides);
       });
+      ['seatNorth', 'river2', 'wd2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('duel-hidden', hideNorth);
+      });
+      const arenaEl = document.getElementById('arenaBox');
+      if (arenaEl) arenaEl.classList.toggle('mode-3p', hideNorth);
 
       // 罗盘与公共区
       document.getElementById('remDeck').textContent = State.deck.length;
@@ -8512,7 +8952,7 @@
             : (State.matchMode === 'duel'
               ? `双人休闲局 · 第 ${State.roundNum} 局`
               : (State.matchMode === 'online'
-                ? `联机对战局 · 第 ${State.roundNum} 局`
+                ? `联机对战局（${activeSeats.length}人） · 第 ${State.roundNum} 局`
                 : `第 ${State.roundNum} 局`))));
 
       const mySeat = Net.mySeat;
@@ -8524,11 +8964,12 @@
         : null;
 
       for (let disp = 0; disp < 4; disp++) {
-        const gIdx = (disp + mySeat) % 4;
+        const gIdx = this.fromDisplaySeat(disp);
+        if (gIdx < 0) continue;
         const p = State.players[gIdx];
         if (!p) continue;
 
-        document.getElementById('av' + disp).innerHTML = getAvatarSVG(gIdx);
+        document.getElementById('av' + disp).innerHTML = getAvatarSVG(Net.getSeatAvatarId(gIdx));
         const pnEl = document.getElementById('pname' + disp);
         if (pnEl) pnEl.textContent = Net.getSeatName(gIdx);
         document.getElementById('wd' + disp).textContent = windChars[gIdx];
@@ -8755,7 +9196,9 @@
       } else {
         const b0 = info.breakdowns[0];
         const multiDilingTip = info.isMulti ? `<div style="color:var(--accent-warn);font-weight:900;margin-top:4px;">🎲 发生一炮多响，下一局将自动触发「滴零 ×2」！</div>` : '';
-        const zimoDesc = active.length === 2 ? `自摸，由 ${Net.getSeatName(active.find(x => x !== b0.wIdx))} 支付` : '自摸通吃三家';
+        const zimoDesc = active.length === 2
+          ? `自摸，由 ${Net.getSeatName(active.find(x => x !== b0.wIdx))} 支付`
+          : (active.length === 3 ? '自摸通吃两家' : '自摸通吃三家');
         const myDelta = info.delta[mySeat] || 0;
         const winDelta = info.delta[b0.wIdx] || 0;
         const isMeWinner = info.breakdowns.some(b => b.wIdx === mySeat);
@@ -8809,10 +9252,11 @@
         ${active.map(i => {
           const p = State.players[i];
           const isMe = i === mySeat;
-          const meTag = (isMe && Net.isOnline()) ? '<span class="res-me-tag">我</span>' : '';
+          const dispName = Net.getSeatName(i);
+          const meTag = (isMe && Net.isOnline() && dispName !== '我') ? '<span class="res-me-tag">我</span>' : '';
           return `
           <tr class="${isMe ? 'res-row-me' : ''}">
-            <td>${Net.getSeatName(i)}${meTag}${State.dealer === i ? ' (庄)' : ''}${State.matchMode === 'elimination' && p.score < 0 ? '<span class="elim-tag">出局</span>' : ''}</td>
+            <td>${dispName}${meTag}${State.dealer === i ? ' (庄)' : ''}${State.matchMode === 'elimination' && p.score < 0 ? '<span class="elim-tag">出局</span>' : ''}</td>
             <td class="res-delta-cell ${info.delta[i] > 0 ? 'score-pos' : (info.delta[i] < 0 ? 'score-neg' : '')}">${info.delta[i] > 0 ? '+' + info.delta[i] : info.delta[i]}</td>
             <td><b>${p.score}</b></td>
             <td>${p.flowers.length}</td>
@@ -8823,16 +9267,17 @@
         ? info.finalHands
         : active.map(i => ({
             id: i,
-            name: Net.getSeatName(i),
+            name: Net.getSeatRealName(i),
             melds: State.players[i].melds,
             hand: State.players[i].hand
           }));
       document.getElementById('resHands').innerHTML = handEntries.map(entry => {
         const melds = entry.melds || [];
         const hand = (entry.hand || []).filter(t => t && t !== 'BACK');
+        const dispHandName = (entry.id !== undefined && entry.id !== null) ? Net.getSeatName(entry.id) : (entry.name || '');
         return `
         <div class="res-hand-row">
-          <span class="res-hand-name">${entry.name || Net.getSeatName(entry.id)}</span>
+          <span class="res-hand-name">${dispHandName}</span>
           <div class="res-hand-tiles">
             ${melds.map(m => `<span class="meld-group">${Array(m.type === 'pong' ? 3 : 4).fill(`<div class="tile tile-river">${getTileSVG(m.tile, false)}</div>`).join('')}</span>`).join('')}
             ${hand.map(t => `<div class="tile tile-river">${getTileSVG(t, false)}</div>`).join('')}
@@ -9008,6 +9453,7 @@
     const runDeferred = () => {
       ParticleFX.init();
       UI.ensureDeferredInit();
+      Net.checkInviteLinkOnBoot();
     };
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => setTimeout(runDeferred, 0));
