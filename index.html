@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v2.6</title>
-  <!-- 优先调用本机「方正金陵」，非阻塞异步补充霞鹜文楷雕版风字体；纯离线或慢网时首屏秒开回退系统宋/楷体 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" media="print" onload="this.media='all'" />
-  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" /></noscript>
-  <!-- 联机对战局专用轻量 P2P 库（async 异步加载，绝不阻塞首屏渲染与离线单机游玩） -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async></script>
+  <title>苏州麻将 v2.5</title>
+  <!-- 优先调用本机「方正金陵」，在线时自动补充霞鹜文楷雕版风字体；纯离线时平滑回退系统宋/楷体 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" />
+  <!-- 联机对战局专用轻量 P2P 库（不影响纯离线单机游玩） -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <style>
     :root {
       --bg-center: #1b5c4d;
@@ -1681,7 +1680,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v2.6</span>
+      <span class="brand-tag">v2.5</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -1881,7 +1880,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v2.6</span>
+      <span class="brand-tag">v2.5</span>
     </div>
     <div class="modal-body">
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">一、选择规则模式</div>
@@ -2174,7 +2173,7 @@
           <span>导入原版 R 工程本地 MP3 语音包（可选）</span>
           <label class="btn" style="cursor:pointer;">选择 MP3 文件<input type="file" multiple accept="audio/*" style="display:none;" onchange="AudioSys.importLocalMP3(this.files)" /></label>
         </div>
-        <div id="mp3Status" style="font-size:0.78em;color:var(--muted);">已内置四角色雪碧音语音包（./audio/sprites.json + p0~p3.mp3），也可手动导入本地文件覆盖</div>
+        <div id="mp3Status" style="font-size:0.78em;color:var(--muted);">已内置四角色预置 MP3 语音包（./audio/p0~p3/），也可手动导入本地文件覆盖</div>
       </div>
       <div class="set-row" style="justify-content:space-between;flex-wrap:wrap;">
         <span>战绩：对局 <b id="stGames">0</b> · 胡牌 <b id="stWins">0</b> · 最高单局 <b id="stMax">0</b> 分</span>
@@ -3056,9 +3055,8 @@
   };
 
   /* =========================================================================
-   * 五、音频与四角色雪碧音（Audio Sprite）报牌语音引擎（零首屏阻塞）
+   * 五、音频与预置四角色 MP3 报牌语音引擎（Web Audio API + HTMLAudio 降级）
    * ========================================================================= */
-  const SPRITE_VERSION = 'sprite1';
   const VOICE_ROLES = ['p0', 'p1', 'p2', 'p3'];
   const VOICE_ACTION_KEYS = ['pong', 'gang', 'hu', 'zimo', 'buhua', 'qianggang'];
   const VOICE_TILE_KEYS = [...NORMAL_TYPES, '百搭'];
@@ -3073,13 +3071,12 @@
     unlocked: false,
     iosSilentUnlocked: false,
     gestureBound: false,
-    spriteLoadStarted: false,
-    spriteManifestFailed: false,
-    spriteManifest: null,           // { p0: { "1筒": [startSec, durSec], ... }, ... }
-    spriteBufferMap: new Map(),     // Map<role, AudioBuffer>
-    spriteInflightRoles: new Set(), // 正在下载/解码中的角色
-    spriteFailedRoles: new Set(),   // 拉取或解码失败的角色（静默跳过）
-    activeVoice: null,              // { priority, startedAt, stop, setVolume }
+    preloadStarted: false,
+    voiceBufferCache: new Map(), // key: `${role}/${fileKey}` -> AudioBuffer
+    voiceInflight: new Map(),    // key: `${role}/${fileKey}` -> Promise<AudioBuffer|null>
+    voice404: new Set(),         // 已确认 404 的资源，避免重复请求
+    voiceFailed: new Set(),      // Web Audio 解码/拉取失败的资源（允许走 HTMLAudio 降级）
+    activeVoice: null,           // { priority, startedAt, stop, setVolume }
     voicePlaySeq: 0,
     lastVoiceKey: '',
     lastVoiceAt: 0,
@@ -3114,16 +3111,11 @@
       return 'p0';
     },
 
-    getManifestUrl() {
-      return `./audio/sprites.json?v=${SPRITE_VERSION}`;
-    },
-
-    getSpriteUrl(role) {
-      return `./audio/${role}.mp3?v=${SPRITE_VERSION}`;
+    getVoiceUrl(role, fileKey) {
+      return `./audio/${role}/${encodeURIComponent(fileKey)}.mp3`;
     },
 
     init() {
-      // 严禁在首屏初始化时发起任何音频或 sprites.json 网络请求
       this.bindUnlockListeners();
       this.updateDiag();
     },
@@ -3133,7 +3125,7 @@
       this.gestureBound = true;
       const evts = ['pointerdown', 'touchstart', 'click', 'keydown'];
       const onFirstGesture = () => {
-        this.unlock();
+        this.unlock(false);
         if (this.iosSilentUnlocked && this.ctx && this.ctx.state === 'running') {
           evts.forEach(ev => {
             try { window.removeEventListener(ev, onFirstGesture, true); } catch (e) {}
@@ -3146,12 +3138,12 @@
       const onWxReady = () => {
         try {
           if (window.WeixinJSBridge && typeof window.WeixinJSBridge.invoke === 'function') {
-            window.WeixinJSBridge.invoke('getNetworkType', {}, () => this.unlock(false, { skipLoad: !this.unlocked }));
+            window.WeixinJSBridge.invoke('getNetworkType', {}, () => this.unlock(false));
           } else {
-            this.unlock(false, { skipLoad: !this.unlocked });
+            this.unlock(false);
           }
         } catch (e) {
-          this.unlock(false, { skipLoad: !this.unlocked });
+          this.unlock(false);
         }
       };
       try {
@@ -3177,8 +3169,9 @@
       return this.ctx;
     },
 
-    unlock(_legacyFlag, opts = {}) {
+    unlock() {
       const ctx = this.ensureCtx();
+      this.unlocked = true;
       // 播放 1 帧静音采样，确保 iOS Safari 与微信内置浏览器解锁 Web Audio 输出
       if (ctx && !this.iosSilentUnlocked) {
         try {
@@ -3191,10 +3184,7 @@
           this.iosSilentUnlocked = true;
         } catch (e) {}
       }
-      if (!(opts && opts.skipLoad)) {
-        this.unlocked = true;
-        this.startSpriteLoad();
-      }
+      this.startPreload();
       this.syncBGM();
     },
 
@@ -3202,15 +3192,12 @@
       const el = document.getElementById('voiceDiag');
       if (!el) return;
       if (custom) { el.textContent = custom; return; }
-      if (!this.isHttpProtocol() || !(window.AudioContext || window.webkitAudioContext)) {
-        el.textContent = '本地 file:// 或精简环境：保留牌桌轻音效（部署至 http/https 后自动启用 4 角色雪碧音）';
-        return;
-      }
-      const ready = this.spriteBufferMap.size;
-      const statusTxt = !this.spriteLoadStarted
-        ? '待首次点击后后台加载'
-        : (this.spriteManifestFailed ? '雪碧音清单未就绪（保留轻音效）' : `已解码 ${ready} / ${VOICE_ROLES.length} 角色`);
-      el.textContent = `四角色雪碧音引擎（p0~p3.mp3 × 38 条）：${statusTxt}`;
+      const modeTxt = (this.isHttpProtocol() && (window.AudioContext || window.webkitAudioContext))
+        ? 'Web Audio API（支持自动降级）'
+        : 'HTMLAudio 兼容模式';
+      const cached = this.voiceBufferCache.size;
+      const total = VOICE_ROLES.length * VOICE_ALL_KEYS.length;
+      el.textContent = `预置四角色 MP3 语音包（p0~p3 × 38 条）：${modeTxt} · 已缓存 ${cached} / ${total}`;
     },
 
     importLocalMP3(files) {
@@ -3222,7 +3209,7 @@
         cnt++;
       }
       const el = document.getElementById('mp3Status');
-      if (el) el.textContent = `已挂载 ${cnt} 个本地音频文件（将优先覆盖雪碧音）`;
+      if (el) el.textContent = `已挂载 ${cnt} 个本地音频文件（将优先覆盖预置语音）`;
     },
 
     decodeAudioBuffer(ctx, arrayBuf) {
@@ -3237,71 +3224,86 @@
       });
     },
 
-    loadRoleSprite(role) {
-      if (!VOICE_ROLES.includes(role)) return;
-      if (this.spriteBufferMap.has(role) || this.spriteFailedRoles.has(role) || this.spriteInflightRoles.has(role)) return;
-      if (!this.isHttpProtocol() || typeof fetch !== 'function') return;
+    fetchVoiceBuffer(role, fileKey) {
+      const cacheKey = `${role}/${fileKey}`;
+      if (this.voiceBufferCache.has(cacheKey)) {
+        return Promise.resolve(this.voiceBufferCache.get(cacheKey));
+      }
+      if (this.voice404.has(cacheKey) || this.voiceFailed.has(cacheKey)) {
+        return Promise.resolve(null);
+      }
+      if (this.voiceInflight.has(cacheKey)) {
+        return this.voiceInflight.get(cacheKey);
+      }
+      if (!this.isHttpProtocol() || typeof fetch !== 'function') {
+        return Promise.resolve(null);
+      }
       const ctx = this.ensureCtx();
-      if (!ctx) return;
+      if (!ctx) return Promise.resolve(null);
 
-      this.spriteInflightRoles.add(role);
-      const url = this.getSpriteUrl(role);
-      fetch(url)
-        .then(res => (res && res.ok ? res.arrayBuffer() : null))
+      const url = this.getVoiceUrl(role, fileKey);
+      const task = fetch(url)
+        .then(res => {
+          if (!res.ok) {
+            if (res.status === 404) this.voice404.add(cacheKey);
+            else this.voiceFailed.add(cacheKey);
+            return null;
+          }
+          return res.arrayBuffer();
+        })
         .then(ab => {
           if (!ab) return null;
-          return this.decodeAudioBuffer(ctx, ab).catch(() => null);
+          return this.decodeAudioBuffer(ctx, ab).catch(() => {
+            this.voiceFailed.add(cacheKey);
+            return null;
+          });
         })
         .then(buf => {
           if (buf) {
-            this.spriteBufferMap.set(role, buf);
-          } else {
-            this.spriteFailedRoles.add(role);
+            this.voiceBufferCache.set(cacheKey, buf);
+            if (this.voiceBufferCache.size % 12 === 0 || this.voiceBufferCache.size === VOICE_ROLES.length * VOICE_ALL_KEYS.length) {
+              this.updateDiag();
+            }
           }
-          this.updateDiag();
+          return buf || null;
         })
         .catch(() => {
-          this.spriteFailedRoles.add(role);
-          this.updateDiag();
+          this.voiceFailed.add(cacheKey);
+          return null;
         })
         .finally(() => {
-          this.spriteInflightRoles.delete(role);
+          this.voiceInflight.delete(cacheKey);
         });
+
+      this.voiceInflight.set(cacheKey, task);
+      return task;
     },
 
-    // 单次后台并行拉取：先拉 sprites.json，再优先启动 p0.mp3 并与 p1~p3.mp3 并行解码缓存
-    startSpriteLoad() {
-      if (this.spriteLoadStarted) return;
+    startPreload() {
+      if (this.preloadStarted) return;
       if (!this.isHttpProtocol() || typeof fetch !== 'function') return;
       if (!this.ensureCtx()) return;
-      this.spriteLoadStarted = true;
-      this.updateDiag();
+      this.preloadStarted = true;
 
-      fetch(this.getManifestUrl())
-        .then(res => (res && res.ok ? res.json() : null))
-        .then(manifest => {
-          if (!manifest || typeof manifest !== 'object') {
-            this.spriteManifestFailed = true;
-            this.updateDiag();
-            return;
-          }
-          this.spriteManifest = manifest;
-          this.updateDiag();
-          // 优先拉取 p0.mp3（本家），p1~p3.mp3 紧跟并行下载并解码
-          this.loadRoleSprite('p0');
-          this.loadRoleSprite('p1');
-          this.loadRoleSprite('p2');
-          this.loadRoleSprite('p3');
-        })
-        .catch(() => {
-          this.spriteManifestFailed = true;
-          this.updateDiag();
-        });
-    },
+      // 高频动作优先 -> 百搭与风牌 -> 序数牌（低并发 5 路后台预加载，绝不阻塞首屏与出牌）
+      const queue = [];
+      const highKeys = [...VOICE_ACTION_KEYS];
+      const midKeys = ['百搭', '东', '南', '西', '北'];
+      const numKeys = NORMAL_TYPES.slice(0, 27);
+      for (const k of highKeys) for (const r of VOICE_ROLES) queue.push([r, k]);
+      for (const k of midKeys) for (const r of VOICE_ROLES) queue.push([r, k]);
+      for (const k of numKeys) for (const r of VOICE_ROLES) queue.push([r, k]);
 
-    // 保持对现有调用点兼容的别名
-    startPreload() {
-      this.startSpriteLoad();
+      let cursor = 0;
+      const CONCURRENCY = 5;
+      const runWorker = () => {
+        if (cursor >= queue.length) return;
+        const [role, key] = queue[cursor++];
+        this.fetchVoiceBuffer(role, key)
+          .catch(() => null)
+          .then(runWorker);
+      };
+      for (let i = 0; i < CONCURRENCY; i++) runWorker();
     },
 
     stopVoice() {
@@ -3320,18 +3322,12 @@
       }
     },
 
-    playSpriteSlice(buf, startSec, durSec, priority, playId) {
+    playWebAudioBuffer(buf, priority, playId) {
       if (playId !== this.voicePlaySeq) return false;
       const ctx = this.ensureCtx();
       if (!ctx || !buf) return false;
       const vol = Math.max(0, Math.min(1, Number(State.settings.voiceVol) || 0));
       if (vol <= 0) return false;
-      const start = Math.max(0, Number(startSec) || 0);
-      const dur = Number(durSec) || 0;
-      if (dur <= 0 || (typeof buf.duration === 'number' && start >= buf.duration)) return false;
-      const playDur = (typeof buf.duration === 'number' && buf.duration > 0)
-        ? Math.min(dur + 0.04, Math.max(0.01, buf.duration - start))
-        : (dur + 0.04);
       try {
         const src = ctx.createBufferSource();
         const gain = ctx.createGain();
@@ -3355,7 +3351,7 @@
           if (this.activeVoice === handle) this.activeVoice = null;
           try { src.disconnect(); gain.disconnect(); } catch (e) {}
         };
-        src.start(0, start, playDur);
+        src.start(0);
         return true;
       } catch (e) {
         return false;
@@ -3390,7 +3386,7 @@
       } catch (e) {}
     },
 
-    // Fire-and-forget 雪碧音报牌入口：已解码即秒响，未解码静默跳过（杜绝迟到报牌与回合阻塞）
+    // Fire-and-forget 预置 MP3 报牌入口（严禁在状态机中 await）
     playVoice(pidOrPlayer, fileKey, opts = {}) {
       if (!fileKey) return;
       const key = String(fileKey);
@@ -3413,21 +3409,7 @@
         return;
       }
 
-      // 若不是用户手动导入的覆盖音频，先确认雪碧音已解码就绪；未就绪则静默跳过（不打断当前语音、不写节流戳、不补播过时语音）
-      let spriteBuf = null;
-      let spriteSlice = null;
-      if (!customUrl) {
-        if (!this.isHttpProtocol() || !this.ensureCtx()) return;
-        if (!this.spriteLoadStarted) this.startSpriteLoad();
-        spriteBuf = this.spriteBufferMap.get(role);
-        const roleManifest = this.spriteManifest && this.spriteManifest[role];
-        spriteSlice = roleManifest && roleManifest[key];
-        if (!spriteBuf || !Array.isArray(spriteSlice) || spriteSlice.length < 2) {
-          return;
-        }
-      }
-
-      // 高优先级（胡/自摸/抢杠/杠/碰）立即打断低优先级出牌语音；低优先级不打断刚触发的高优先级喊牌
+      // 高优先级（胡/自摸/抢杠/杠/碰）立即打断正在播放的低优先级出牌语音；低优先级不打断刚触发的高优先级喊牌
       if (isHigh) {
         this.stopVoice();
       } else if (this.activeVoice && this.activeVoice.priority >= 2 && (now - this.activeVoice.startedAt) < 1100) {
@@ -3440,14 +3422,47 @@
       this.lastVoiceAt = now;
       const playId = ++this.voicePlaySeq;
 
-      // 用户手动导入的本地覆盖 MP3
+      // 用户手动导入的本地覆盖 MP3 走 HTMLAudio
       if (customUrl) {
         this.playHtmlAudio(customUrl, priority, playId);
         return;
       }
 
-      const [start, dur] = spriteSlice;
-      this.playSpriteSlice(spriteBuf, start, dur, priority, playId);
+      if (this.voice404.has(cacheKey)) return;
+      const url = this.getVoiceUrl(role, key);
+
+      // http/https 优先使用 Web Audio API + Map 缓存
+      if (this.isHttpProtocol() && this.ensureCtx()) {
+        const cached = this.voiceBufferCache.get(cacheKey);
+        if (cached) {
+          if (!this.playWebAudioBuffer(cached, priority, playId)) {
+            this.playHtmlAudio(url, priority, playId);
+          }
+          return;
+        }
+        if (this.voiceFailed.has(cacheKey)) {
+          this.playHtmlAudio(url, priority, playId);
+          return;
+        }
+        this.fetchVoiceBuffer(role, key)
+          .then(buf => {
+            if (playId !== this.voicePlaySeq) return;
+            if (!force && !State.settings.voice) return;
+            if (buf) {
+              if (!this.playWebAudioBuffer(buf, priority, playId)) {
+                this.playHtmlAudio(url, priority, playId);
+              }
+            } else if (!this.voice404.has(cacheKey)) {
+              // fetch 失败或 decodeAudioData 异常时自动降级 HTMLAudioElement
+              this.playHtmlAudio(url, priority, playId);
+            }
+          })
+          .catch(() => {});
+        return;
+      }
+
+      // file:// 本地打开或无 AudioContext 环境自动降级为 HTMLAudioElement
+      this.playHtmlAudio(url, priority, playId);
     },
 
     playTone(freq, dur, type = 'triangle', vol = 0.18) {
@@ -3507,7 +3522,7 @@
 
     async testFourVoices() {
       this.unlock();
-      this.updateDiag('正在依次试听四位角色雪碧音...');
+      this.updateDiag('正在依次试听四位角色预置 MP3 语音...');
       const samples = [
         [0, '1万', PROFILES[0].speakTile('一万')],
         [1, '东', PROFILES[1].speakTile('东风')],
@@ -6773,17 +6788,6 @@
   window.AudioSys = AudioSys;
   window.Net = Net;
 
-  function registerServiceWorker() {
-    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-    if (typeof location === 'undefined') return;
-    const isHttps = location.protocol === 'https:';
-    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    if (!isHttps && !isLocal) return;
-    try {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    } catch (e) {}
-  }
-
   let appBooted = false;
   function bootApp() {
     if (appBooted) return;
@@ -6792,7 +6796,6 @@
     ParticleFX.init();
     AudioSys.init();
     UI.init();
-    setTimeout(registerServiceWorker, 0);
   }
 
   if (document.readyState === 'loading') {
