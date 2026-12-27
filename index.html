@@ -599,6 +599,7 @@
 
     /* 中央牌河与罗盘区 */
     .arena {
+      position: relative;
       flex: 1 1 auto; min-width: 0; height: 100%; max-width: 1120px; max-height: 100%;
       margin: 0 auto; padding: 8px 12px; border-radius: 18px;
       background: var(--arena-bg); border: 1.5px solid var(--border-soft);
@@ -608,6 +609,21 @@
       grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
       gap: 6px; align-items: center; justify-items: center; overflow: hidden;
     }
+    .arena-watermark-chars {
+      position: absolute; inset: 0; pointer-events: none; user-select: none; z-index: 1;
+      overflow: hidden;
+    }
+    .arena-wm-char {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      font-family: "Songti SC", "STSong", "KaiTi", "STKaiti", "Noto Serif SC", "Source Han Serif SC", serif;
+      font-weight: 900; font-size: clamp(54px, 11vh, 116px); line-height: 1;
+      color: rgba(247, 222, 151, 0.12);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+      letter-spacing: 0.04em;
+    }
+    .arena-wm-char.wm-top { top: clamp(6px, 4.5%, 26px); }
+    .arena-wm-char.wm-bottom { bottom: clamp(6px, 4.5%, 26px); }
+    .arena > .river, .arena > .compass { position: relative; z-index: 2; }
     .river {
       display: flex; flex-wrap: wrap; gap: 2.5px; align-content: flex-start;
       max-width: 100%; max-height: 100%; overflow: hidden;
@@ -1460,6 +1476,10 @@
       box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.28), 0 4px 16px rgba(180, 83, 9, 0.24);
     }
     body.theme-zhuozheng .arena { box-shadow: inset 0 0 24px rgba(44, 73, 91, 0.14); }
+    body.theme-zhuozheng .arena-wm-char {
+      color: rgba(31, 45, 54, 0.09);
+      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.55);
+    }
     body.theme-zhuozheng .compass { box-shadow: 0 6px 18px rgba(31, 45, 54, 0.16); }
     body.theme-zhuozheng .wind-pill { background: rgba(44, 73, 91, 0.08); color: #476273; border-color: rgba(44, 73, 91, 0.24); }
     body.theme-zhuozheng .wind-pill.on { background: var(--red-seal); color: #fff7dd; border-color: #d97706; box-shadow: 0 0 8px rgba(184, 34, 34, 0.42); }
@@ -1671,6 +1691,7 @@
       .score-pill { padding: 2px 8px; font-size: 1.08em; }
       .tile-back-h, .tile-back-v { display: none; }
       .arena { padding: 5px; gap: 4px; }
+      .arena-wm-char { font-size: clamp(42px, 8.8vh, 76px); }
       .compass { min-width: 126px; padding: 5px 8px; gap: 3px; }
       .wind-pill { width: 18px; height: 18px; font-size: 10px; }
       .die { width: 22px; height: 22px; }
@@ -3157,6 +3178,10 @@
 
       <!-- 中央牌河与罗盘 -->
       <div id="arenaBox" class="arena">
+        <div class="arena-watermark-chars" aria-hidden="true">
+          <span class="arena-wm-char wm-top">蘇</span>
+          <span class="arena-wm-char wm-bottom">州</span>
+        </div>
         <div id="river2" class="river river-n"></div>
         <div id="river3" class="river river-w"></div>
 
@@ -3462,7 +3487,7 @@
 2. 硬花：按花牌数量计算。
 3. 软花：按正牌的杠牌和胡牌番型计算。（其中12-17为可选的拓展番型，18为百搭模式下的番型）
   - （1）杠牌：明杠1花，暗杠2花，风碰1花，风暗刻2花，明风杠3花，暗风杠4花。
-  - （2）杠上开花：5花（含杠后补牌及补花后摸牌自摸）。
+  - （2）杠上开花：5花。
   - （3）海底捞月：5花。
   - （4）大吊车(全求人)：5花。
   - （5）碰碰胡：5花。
@@ -3470,7 +3495,7 @@
   - （7）清一色：10花。
   - （8）地胡：28花。
   - （9）天胡：50花。
-  - （10）门清：小门清5花，大门清10花（大门清须无硬花且无风碰、风暗刻或杠牌软花）。
+  - （10）门清：小门清5花，大门清10花。
   - （11）七对：七小对10花，豪华七小对20花，超豪华七小对40花，超超豪华七小对80花。
   - （12）一条龙(清龙)：10花。
   - （13）小三风：6花。
@@ -5741,11 +5766,27 @@
       else if (sevenLv === 2) add('超豪华七小对', 40);
       else if (sevenLv === 3) add('超超豪华七小对', 80);
 
-      const totalPlayed = State.players.reduce((s, pl) => s + pl.discards.length, 0);
-      if (ctx.isZimo && totalPlayed === 0 && pIdx === State.dealer && p.melds.length === 0) {
+      const activeCount = (typeof Game !== 'undefined' && Game.activeSeats) ? Game.activeSeats().length : 4;
+      const totalDiscards = typeof State.totalDiscardCount === 'number'
+        ? State.totalDiscardCount
+        : State.players.reduce((s, pl) => s + pl.discards.length, 0);
+      const noMeld = !State.anyMeldOccurred && State.players.every(pl => pl.melds.length === 0);
+      const selfNeverDiscarded = !p.hasDiscarded && p.discards.length === 0;
+      const discardFrom = ctx.fromIdx !== undefined
+        ? ctx.fromIdx
+        : (State.lastDiscard ? State.lastDiscard.from : null);
+
+      if (ctx.isZimo && totalDiscards === 0 && pIdx === State.dealer && noMeld && selfNeverDiscarded) {
         add('天胡', 50);
-      } else if (totalPlayed > 0 && totalPlayed < 4 && pIdx !== State.dealer && p.melds.length === 0) {
-        add('地胡', 28);
+      } else if (pIdx !== State.dealer && noMeld && selfNeverDiscarded) {
+        // 地胡严谨核验（开局首巡全桌无任何碰/杠，且该闲家本人尚未打过牌）：
+        // 1) 闲家首巡首次摸牌自摸（1 <= 全桌累计出牌 < 本局活跃人数）
+        // 2) 庄家打出开局第一张牌直接点炮（全桌累计出牌 === 1 且出牌者为庄家）
+        const isDihuZimo = !!ctx.isZimo && totalDiscards >= 1 && totalDiscards < activeCount;
+        const isDihuFirstDiscard = !ctx.isZimo && !ctx.isQianggang && totalDiscards === 1 && discardFrom === State.dealer;
+        if (isDihuZimo || isDihuFirstDiscard) {
+          add('地胡', 28);
+        }
       }
 
       const isGangWin = ctx.isGangWin !== undefined
@@ -5982,6 +6023,8 @@
     inputLocked: false,
     lastActionWasGang: false,
     lastActionWasFlower: false,
+    totalDiscardCount: 0,
+    anyMeldOccurred: false,
     slowTimer: null,
     chatCooldown: 0,
     chatCounts: { slow: 0, otherGood: 0, otherBad: 0, selfGood: 0, selfBad: 0, selfTing: 0 },
@@ -6035,6 +6078,7 @@
       passedHu: new Set(),
       passedPong: new Set(),
       justPonged: false,
+      hasDiscarded: false,
       lastDrawn: null
     }));
   }
@@ -6881,6 +6925,8 @@
           lastDiscard: State.lastDiscard,
           lastActionWasGang: !!State.lastActionWasGang,
           lastActionWasFlower: !!State.lastActionWasFlower,
+          totalDiscardCount: State.totalDiscardCount || 0,
+          anyMeldOccurred: !!State.anyMeldOccurred,
           inputLocked: State.inputLocked,
           pendingClaim: (State.pendingClaim && State.pendingClaim.targetSeat === gSeat) ? State.pendingClaim : null,
           seats: this.seats,
@@ -6896,6 +6942,7 @@
             passedHu: i === gSeat ? [...p.passedHu] : [],
             passedPong: i === gSeat ? [...p.passedPong] : [],
             justPonged: p.justPonged,
+            hasDiscarded: !!p.hasDiscarded,
             lastDrawn: i === gSeat ? p.lastDrawn : null
           }))
         };
@@ -7057,11 +7104,14 @@
       State.lastDiscard = snap.lastDiscard;
       State.lastActionWasGang = !!snap.lastActionWasGang;
       State.lastActionWasFlower = !!snap.lastActionWasFlower;
+      State.totalDiscardCount = typeof snap.totalDiscardCount === 'number' ? snap.totalDiscardCount : 0;
+      State.anyMeldOccurred = !!snap.anyMeldOccurred;
       State.pendingClaim = snap.pendingClaim;
       State.inputLocked = (snap.turn !== this.mySeat && !snap.pendingClaim);
       if (snap.turn !== this.mySeat) State.selectedIdx = -1;
       State.players = snap.players.map(p => ({
         ...p,
+        hasDiscarded: !!p.hasDiscarded,
         passedHu: new Set(p.passedHu || []),
         passedPong: new Set(p.passedPong || [])
       }));
@@ -7360,6 +7410,8 @@
       State.lastDiscard = null;
       State.lastActionWasGang = false;
       State.lastActionWasFlower = false;
+      State.totalDiscardCount = 0;
+      State.anyMeldOccurred = false;
 
       // 洗牌发牌（双人休闲局仅给南、北两位活跃玩家发牌与补花）
       const deck = buildDeck(State.settings.ruleMode);
@@ -7647,7 +7699,9 @@
       p.hand.splice(idx, 1);
       p.lastDrawn = null;
       p.justPonged = false;
+      p.hasDiscarded = true;
       p.discards.push(tile);
+      State.totalDiscardCount++;
       State.lastDiscard = { from: pIdx, tile };
       State.lastActionWasGang = false;
       State.lastActionWasFlower = false;
@@ -7676,7 +7730,7 @@
       const others = this.otherSeats(pIdx);
       const huClaimants = [];
       for (const cur of others) {
-        if (Rules.canWin(cur, tile, { isZimo: false })) huClaimants.push(cur);
+        if (Rules.canWin(cur, tile, { isZimo: false, fromIdx: pIdx })) huClaimants.push(cur);
       }
 
       // 若玩家0手牌能胡此牌却被「过胡过圈」或「三摸四铳/五摸六铳」挡住，给出清晰提醒
@@ -7884,6 +7938,7 @@
       for (let k = 0; k < 2; k++) p.hand.splice(p.hand.indexOf(tile), 1);
       p.melds.push({ type: 'pong', tile });
       p.justPonged = true;
+      State.anyMeldOccurred = true;
       State.lastDiscard = null;
       State.lastActionWasGang = false;
       State.lastActionWasFlower = false;
@@ -7908,6 +7963,7 @@
       State.players[fromIdx].discards.pop();
       for (let k = 0; k < 3; k++) p.hand.splice(p.hand.indexOf(tile), 1);
       p.melds.push({ type: 'minggang', tile });
+      State.anyMeldOccurred = true;
       State.lastDiscard = null;
       State.lastActionWasGang = true;
 
@@ -7929,6 +7985,7 @@
       const p = State.players[pIdx];
       for (let k = 0; k < 4; k++) p.hand.splice(p.hand.indexOf(tile), 1);
       p.melds.push({ type: 'angang', tile });
+      State.anyMeldOccurred = true;
       State.lastActionWasGang = true;
 
       const gangLine = Net.getSeatProfile(pIdx).lines.gang;
@@ -7954,6 +8011,7 @@
       p.hand.splice(p.hand.indexOf(tile), 1);
       const m = p.melds.find(x => x.type === 'pong' && x.tile === tile);
       if (m) m.type = 'bugang';
+      State.anyMeldOccurred = true;
       State.lastActionWasGang = true;
 
       const gangLine = Net.getSeatProfile(pIdx).lines.gang;
@@ -8044,7 +8102,7 @@
 
       for (const w of winners) {
         const p = State.players[w];
-        const fans = Rules.evaluateFans(w, null, ctx);
+        const fans = Rules.evaluateFans(w, null, { ...ctx, fromIdx: loserIdx });
         const hard = p.flowers.length;
         const hardScore = hard * hardMult;
         const soft = Rules.calcSoftFlowers(p);
