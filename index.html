@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v3.7</title>
+  <title>苏州麻将 v3.8</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -911,7 +911,7 @@
     /* 过胡过圈 / 过碰过圈 / 三摸四铳 悬浮规则提示条 */
     .rule-toast {
       position: fixed; top: 58px; left: 50%; transform: translateX(-50%) translateY(-10px);
-      z-index: 66; pointer-events: none; opacity: 0;
+      z-index: 120; pointer-events: none; opacity: 0;
       max-width: 92vw; padding: 8px 18px; border-radius: 12px; text-align: center;
       font-family: var(--font-chat); font-size: 13.5px; font-weight: 700; line-height: 1.4;
       background: rgba(126, 22, 22, 0.95); color: #fff7df;
@@ -1868,11 +1868,33 @@
     body.wx-force-landscape .score-pill { padding: 1px 7px; font-size: 1.02em; min-width: 44px; }
     body.wx-force-landscape .tile-back-h, body.wx-force-landscape .tile-back-v { display: none; }
     body.wx-force-landscape .arena { padding: 4px 6px; gap: 3px; }
-    body.wx-force-landscape .arena-wm-char { font-size: clamp(2.8em, calc(var(--wx-stage-h, 375px) * 0.13), 4.6em); }
+    /* v3.8 微信横屏：繁体「蘇」「州」底纹置于罗盘左右两侧，左右牌河贴近东西座位并预留文字缓冲带，避免压盖 */
+    body.wx-force-landscape .arena-wm-char {
+      top: 50%; bottom: auto; transform: translateY(-50%);
+      font-size: clamp(2.2em, calc(var(--wx-stage-h, 375px) * 0.11), 3.6em);
+    }
+    body.wx-force-landscape .arena-wm-char.wm-top {
+      left: auto; right: calc(50% + 82px);
+    }
+    body.wx-force-landscape .arena-wm-char.wm-bottom {
+      right: auto; left: calc(50% + 82px);
+    }
     body.wx-force-landscape .river { gap: 1.5px; }
-    body.wx-force-landscape .river.dense .tile-river { width: calc(var(--rw) * 0.88); height: calc(var(--rh) * 0.88); }
-    body.wx-force-landscape .river.ultra .tile-river { width: calc(var(--rw) * 0.78); height: calc(var(--rh) * 0.78); }
-    body.wx-force-landscape .compass { min-width: 146px; padding: 3px 8px; gap: 2px; border-radius: 12px; }
+    body.wx-force-landscape .river-w {
+      justify-content: flex-start;
+      align-content: center;
+      padding-right: clamp(44px, calc(var(--wx-stage-w, 720px) * 0.068), 58px);
+      width: 100%;
+    }
+    body.wx-force-landscape .river-e {
+      justify-content: flex-end;
+      align-content: center;
+      padding-left: clamp(44px, calc(var(--wx-stage-w, 720px) * 0.068), 58px);
+      width: 100%;
+    }
+    body.wx-force-landscape .river.river-dense .tile-river { width: calc(var(--rw) * 0.88); height: calc(var(--rh) * 0.88); }
+    body.wx-force-landscape .river.river-ultra .tile-river { width: calc(var(--rw) * 0.78); height: calc(var(--rh) * 0.78); }
+    body.wx-force-landscape .compass { min-width: 144px; max-width: 156px; padding: 3px 8px; gap: 2px; border-radius: 12px; }
     body.wx-force-landscape .wind-pill { width: 17px; height: 17px; font-size: 0.8em; }
     body.wx-force-landscape .die { width: 19px; height: 19px; }
     body.wx-force-landscape .south-zone { gap: 2px; }
@@ -1894,12 +1916,17 @@
     body.wx-force-landscape .act-btn.act-hu { height: 40px; min-width: 72px; padding: 0 16px; font-size: 1.2em; }
     body.wx-force-landscape .act-btn-pass { margin-left: 18px; height: 30px; min-width: 48px; padding: 0 11px; font-size: 0.92em; }
     body.wx-force-landscape .discard-remind-toast { bottom: calc(100% + 26px); font-size: 0.85em; padding: 4px 12px; }
-    body.wx-force-landscape .watermark { top: 34px; right: 10px; bottom: auto; font-size: 0.8em; padding: 1px 6px; }
     body.wx-force-landscape .speech-bubble { font-size: 0.96em; max-width: 210px; padding: 4px 8px; }
+    body.wx-force-landscape .rule-toast { top: 42px; max-width: min(520px, 86%); font-size: 1.02em; padding: 6px 14px; }
+    body.wx-force-landscape .drawer {
+      height: 100% !important;
+      width: min(300px, 46%) !important;
+      max-width: 65% !important;
+    }
     body.wx-force-landscape .modal-mask { padding: 8px 14px; }
     body.wx-force-landscape .modal-box {
-      max-height: calc(var(--wx-stage-h, 100vw) - 16px);
-      max-width: min(740px, calc(var(--wx-stage-w, 100vh) - 28px));
+      max-height: calc(var(--wx-stage-h, 100vw) - 16px) !important;
+      max-width: min(740px, calc(var(--wx-stage-w, 100vh) - 28px)) !important;
     }
     body.wx-force-landscape .modal-hdr { padding: 7px 14px; }
     body.wx-force-landscape .modal-body { padding: 10px 14px; -webkit-overflow-scrolling: touch; }
@@ -1923,6 +1950,92 @@
     body.wx-force-landscape .fan-fx-overlay .fx-subtitle { font-size: 1.0em; }
     body.wx-force-landscape .fan-fx-overlay .fx-meta { font-size: 0.95em; }
     body.wx-force-landscape .fan-fx-overlay .fx-skip-hint { font-size: 0.95em; }
+
+    /* 微信端原生横屏时，同样将繁体「蘇」「州」底纹置于罗盘左右且避开左右牌河 */
+    @media (orientation: landscape) {
+      body.wx-env:not(.wx-force-landscape) .arena-wm-char {
+        top: 50%; bottom: auto; transform: translateY(-50%);
+        font-size: clamp(2.4em, 11vh, 4.4em);
+      }
+      body.wx-env:not(.wx-force-landscape) .arena-wm-char.wm-top {
+        left: auto; right: calc(50% + 92px);
+      }
+      body.wx-env:not(.wx-force-landscape) .arena-wm-char.wm-bottom {
+        right: auto; left: calc(50% + 92px);
+      }
+      body.wx-env:not(.wx-force-landscape) .river-w {
+        justify-content: flex-start;
+        align-content: center;
+        padding-right: clamp(46px, 8%, 68px);
+        width: 100%;
+      }
+      body.wx-env:not(.wx-force-landscape) .river-e {
+        justify-content: flex-end;
+        align-content: center;
+        padding-left: clamp(46px, 8%, 68px);
+        width: 100%;
+      }
+      body.wx-env:not(.wx-force-landscape) .compass {
+        max-width: 176px;
+      }
+    }
+
+    /* v3.8 微信强制横屏内嵌横屏下拉菜单（替代系统竖屏原生 <select> 弹窗） */
+    .wx-select-overlay {
+      position: fixed; inset: 0; z-index: 160; display: none;
+      background: rgba(0, 0, 0, 0.34);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wx-select-overlay.open { display: block; }
+    .wx-select-panel {
+      position: absolute;
+      min-width: 146px; max-width: min(260px, 46%);
+      max-height: min(250px, 78%);
+      display: flex; flex-direction: column;
+      border-radius: 12px;
+      background: var(--modal-bg);
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+      overflow: hidden;
+    }
+    .wx-select-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-1);
+    }
+    .wx-select-title {
+      font-weight: 900; font-size: 0.92em; color: var(--gold-hi);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .wx-select-close {
+      appearance: none; border: none; background: transparent; color: var(--muted);
+      font-size: 1em; line-height: 1; padding: 2px 5px; cursor: pointer;
+    }
+    .wx-select-list {
+      flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 5px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .wx-select-opt {
+      appearance: none; width: 100%; text-align: left;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border-radius: 8px;
+      background: var(--surface-soft); border: 1px solid transparent;
+      color: var(--text-strong); font-family: var(--font-table); font-size: 0.95em; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .wx-select-opt.active {
+      background: var(--surface-sel); border-color: var(--gold-hi); color: var(--gold-hi); font-weight: 900;
+    }
+    .wx-select-opt:active { transform: scale(0.98); }
+    .wx-select-check { font-size: 0.95em; color: var(--gold-hi); }
+
+    /* 作者底栏（仅用于开始界面、设置、图鉴底部） */
+    .author-footer {
+      text-align: center; font-size: 0.8em; color: var(--muted);
+      border-top: 1px solid var(--border-subtle); padding-top: 8px; margin-top: 10px;
+      letter-spacing: 0.04em;
+    }
 
     /* ===== v2.7 超过 5 秒未出牌半透明提示（置于军师提示与悬浮操作栏正上方，绝不叠压与遮盖手牌） ===== */
     .discard-remind-toast {
@@ -3278,7 +3391,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v3.7</span>
+      <span class="brand-tag">v3.8</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -3320,7 +3433,6 @@
 
   <!-- 牌桌区域 -->
   <main class="table-wrap">
-    <div class="watermark">作者：haoyuhugeo &amp; Gemini 4 Neon</div>
 
     <!-- 北家：姑苏阿婆 (id=2) -->
     <section id="seatNorth" class="north-zone">
@@ -3488,11 +3600,11 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <div class="seal-su">苏</div>
         <div>
-          <div class="modal-title" style="font-size:1.35em;">苏州麻将 · 姑苏雅韵版</div>
+          <div class="modal-title" style="font-size:1.35em;">苏州麻将</div>
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v3.7</span>
+      <span class="brand-tag">v3.8</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -3714,6 +3826,7 @@
     </div>
     <div class="modal-body" id="codexBody">
       <div id="codexGrid" class="codex-grid"></div>
+      <div class="author-footer">作者：haoyuhugeo &amp; Gemini 4 Neon</div>
     </div>
   </div>
 </div>
@@ -3814,6 +3927,7 @@
           <button class="btn" onclick="UI.clearStats()">清空战绩</button>
         </div>
       </div>
+      <div class="author-footer">作者：haoyuhugeo &amp; Gemini 4 Neon</div>
     </div>
   </div>
 </div>
@@ -3996,6 +4110,16 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+<!-- v3.8 微信强制横屏自定义横屏下拉弹层（替代系统竖屏原生 <select>） -->
+<div id="wxSelectOverlay" class="wx-select-overlay" onclick="if(event.target===this)WxLandscape.closeSelectPopup()">
+  <div id="wxSelectPanel" class="wx-select-panel" role="listbox" aria-label="下拉选项">
+    <div class="wx-select-hdr">
+      <span id="wxSelectTitle" class="wx-select-title">请选择</span>
+      <button type="button" class="wx-select-close" aria-label="关闭" onclick="WxLandscape.closeSelectPopup()">✕</button>
+    </div>
+    <div id="wxSelectList" class="wx-select-list"></div>
   </div>
 </div>
 </div><!-- /#wxLandscapeStage -->
@@ -7626,6 +7750,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     roomCode: '',
     mySeat: 0,
     playerCount: 4, // 联机对局总人数：2（面对面）| 3（坐两侧）| 4（标准四方）
+    matchStarted: false, // 仅当房主点击开始联机对局后置为 true，避免被离线单机局 State.phase 干扰
     peer: null,
     hostConn: null,
     conns: {}, // host: { [seatIdx]: DataConnection }
@@ -7739,8 +7864,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const n = Number(count);
       if (n !== 2 && n !== 3 && n !== 4) return;
       if (n === this.playerCount) return;
-      if (State.phase === 'playing') {
-        UI.showRuleToast('当前牌局进行中，请在本局结束后调整对局人数', 'warn', 2800);
+      if (this.matchStarted && State.phase === 'playing') {
+        this.setStatus('当前联机牌局进行中，请在本局结束后调整对局人数');
+        UI.showRuleToast('当前联机牌局进行中，请在本局结束后调整对局人数', 'warn', 2800);
         return;
       }
       const connectedGuests = Object.keys(this.conns)
@@ -8057,7 +8183,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     buildHostGameSnapshot() {
-      if (State.phase === 'idle' || !Array.isArray(State.players) || State.players.length !== 4) return null;
+      if (!this.matchStarted || State.phase === 'idle' || !Array.isArray(State.players) || State.players.length !== 4) return null;
       return {
         phase: State.phase,
         roundNum: State.roundNum,
@@ -8104,7 +8230,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             playerCount: this.playerCount,
             ruleMode: State.settings.ruleMode,
             seats: this.seats.map(s => ({ ...s })),
-            phase: State.phase,
+            matchStarted: !!this.matchStarted,
+            phase: this.matchStarted ? State.phase : 'idle',
             gameState: this.buildHostGameSnapshot(),
             savedAt: Date.now()
           };
@@ -8427,7 +8554,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     _finalizeResumedHost() {
       this.clearInviteParamFromUrl();
-      if (State.phase === 'playing' && Array.isArray(State.players) && State.players.length === 4) {
+      if (this.matchStarted && State.phase === 'playing' && Array.isArray(State.players) && State.players.length === 4) {
         UI.closeModal('onlineModal');
         UI.closeModal('resultModal');
         UI.renderAll();
@@ -8459,7 +8586,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           }
         }
       } else {
-        this.setStatus(`🔄 已恢复房主身份（房间 ${this.roomCode}）！好友可继续通过原链接加入或自动重连。`);
+        this.setStatus(`🔄 已恢复房主身份（房间 ${this.roomCode}）！可自由调整人数或 AI，好友可继续通过原链接加入或自动重连。`);
         UI.showRuleToast(`🔄 已回到您的房间（房间号 ${this.roomCode}）！`, 'info', 3000);
       }
     },
@@ -8495,13 +8622,21 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const nickEl = document.getElementById('olNick');
       if (nickEl) nickEl.value = hostNick;
 
-      if (saved.gameState && saved.gameState.phase === 'playing' && Array.isArray(saved.gameState.players) && saved.gameState.players.length === 4) {
+      const hasOnlineGame = Boolean(
+        (saved.matchStarted !== false) &&
+        saved.gameState &&
+        saved.gameState.phase === 'playing' &&
+        Array.isArray(saved.gameState.players) &&
+        saved.gameState.players.length === 4
+      );
+      this.matchStarted = hasOnlineGame;
+      State.sessionToken++;
+      ChatSys.clearSlowTimer();
+      UI.clearDiscardReminder();
+      stopFanEffects();
+      stopJinnangEffect();
+      if (hasOnlineGame) {
         const gs = saved.gameState;
-        State.sessionToken++;
-        ChatSys.clearSlowTimer();
-        UI.clearDiscardReminder();
-        stopFanEffects();
-        stopJinnangEffect();
         State.phase = 'playing';
         State.roundNum = gs.roundNum || 1;
         State.dealer = typeof gs.dealer === 'number' ? gs.dealer : 0;
@@ -8537,6 +8672,12 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           hasDiscarded: !!p.hasDiscarded,
           lastDrawn: p.lastDrawn || null
         }));
+      } else {
+        State.phase = 'idle';
+        State.pendingClaim = null;
+        State.selectedIdx = -1;
+        State.advisorTile = null;
+        State.inputLocked = false;
       }
 
       UI.closeModal('welcomeModal');
@@ -8568,7 +8709,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       this._hostRecovering = false;
       this._guestReconnecting = false;
       this._guestRejected = false;
+      this.matchStarted = false;
       this.cleanupPeer();
+      // 创建新房间前终止任何正在进行的单机/旧对局，确保大厅可正常切换 2/3/4 人数
+      State.sessionToken++;
+      ChatSys.clearSlowTimer();
+      UI.clearDiscardReminder();
+      stopFanEffects();
+      stopJinnangEffect();
+      State.phase = 'idle';
+      State.pendingClaim = null;
+      State.selectedIdx = -1;
+      State.advisorTile = null;
+      State.inputLocked = false;
 
       const nickEl = document.getElementById('olNick');
       const rawNick = ((nickEl && nickEl.value) || '').trim().slice(0, 10);
@@ -8592,7 +8745,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             this.roomCode = code;
             this.mySeat = 0;
             this.playerCount = 4;
+            this.matchStarted = false;
             State.matchMode = 'online';
+            State.phase = 'idle';
             this.seats = [
               { isHuman: true, name: nick, connected: true, aiProfile: 0 },
               { isHuman: false, name: PROFILES[1].name, connected: false, aiProfile: 1 },
@@ -8679,7 +8834,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           }
           this.conns[freeIdx] = conn;
           conn._seatIdx = freeIdx;
-          const inProgress = State.phase === 'playing';
+          const inProgress = Boolean(this.matchStarted && State.phase === 'playing');
           const seatDir = ['南', '东', '北', '西'][freeIdx];
           conn.send({
             type: 'welcome',
@@ -8947,12 +9102,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     hostStartMatch() {
       if (this.mode !== 'host') return;
+      this.matchStarted = true;
       State.matchMode = 'online';
       UI.closeModal('welcomeModal');
       UI.closeModal('modeModal');
       UI.closeModal('onlineModal');
       this.broadcastEvent({ kind: 'close_lobby' });
       Game.startNewRound(true);
+      this.saveHostSession(true);
     },
 
     broadcastEvent(ev, excludeSeat = -1) {
@@ -9278,6 +9435,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       this._hostRecovering = false;
       this._guestReconnecting = false;
       this._guestRejected = false;
+      this.matchStarted = false;
       stopFanEffects();
       stopJinnangEffect();
       UI.clearDiscardReminder();
@@ -9435,6 +9593,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         Net.updateLobbyUI();
         return;
       }
+      if (Net.mode === 'host') Net.matchStarted = true;
       if (State.jinnangResolver) {
         const prevResolve = State.jinnangResolver;
         State.jinnangResolver = null;
@@ -11720,11 +11879,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   window.AudioSys = AudioSys;
   window.Net = Net;
 
-  // v3.6 微信移动端强制横屏 + 屏幕尺寸字体锁死控制器（无视手机/微信字体大小设置，统一按屏幕尺寸确定字体）
+  // v3.8 微信移动端强制横屏 + 屏幕尺寸字体锁死 + 导航栏/表单横屏下拉控制器
   const WxLandscape = {
     bound: false,
     fontLocked: false,
     probeEl: null,
+    activeSelect: null,
+    _lastSelectOpenAt: 0,
+    _selectBound: false,
     isTargetEnv() {
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
       const isWx = /MicroMessenger/i.test(ua);
@@ -11772,12 +11934,134 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       } catch (e) {}
       return 1;
     },
+    closeSelectPopup() {
+      this.activeSelect = null;
+      const ov = typeof document !== 'undefined' ? document.getElementById('wxSelectOverlay') : null;
+      if (ov) ov.classList.remove('open');
+    },
+    openSelectPopup(sel) {
+      if (!sel || typeof document === 'undefined') return;
+      const ov = document.getElementById('wxSelectOverlay');
+      const panel = document.getElementById('wxSelectPanel');
+      const titleEl = document.getElementById('wxSelectTitle');
+      const listEl = document.getElementById('wxSelectList');
+      if (!ov || !panel || !listEl) return;
+
+      this.activeSelect = sel;
+      if (titleEl) {
+        titleEl.textContent = sel.getAttribute('title') || sel.getAttribute('aria-label') || '请选择';
+      }
+      const opts = Array.from(sel.options || []);
+      listEl.innerHTML = '';
+      opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = opt.value === sel.value;
+        btn.className = 'wx-select-opt' + (isActive ? ' active' : '');
+        btn.disabled = !!opt.disabled;
+        const txtSpan = document.createElement('span');
+        txtSpan.textContent = opt.textContent || opt.label || opt.value;
+        btn.appendChild(txtSpan);
+        if (isActive) {
+          const chk = document.createElement('span');
+          chk.className = 'wx-select-check';
+          chk.textContent = '✓';
+          btn.appendChild(chk);
+        }
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const prevVal = sel.value;
+          sel.value = opt.value;
+          this.closeSelectPopup();
+          if (sel.value !== prevVal || true) {
+            try {
+              if (typeof Event === 'function') {
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+              } else if (typeof sel.onchange === 'function') {
+                sel.onchange({ target: sel });
+              }
+            } catch (e) {
+              if (typeof sel.onchange === 'function') sel.onchange({ target: sel });
+            }
+          }
+        });
+        listEl.appendChild(btn);
+      });
+
+      ov.classList.add('open');
+
+      // 将原生 <select> 在竖屏视口中的位置反投影至横屏舞台坐标，贴合原按钮弹出
+      const vv = window.visualViewport;
+      const scrW = (vv && vv.width) || window.innerWidth || 375;
+      const scrH = (vv && vv.height) || window.innerHeight || 667;
+      const rawR = sel.getBoundingClientRect();
+      const stageW = scrH;
+      const stageH = scrW;
+      const r = {
+        left: rawR.top,
+        right: rawR.bottom,
+        top: scrW - rawR.right,
+        bottom: scrW - rawR.left,
+        width: rawR.height,
+        height: rawR.width
+      };
+      const pw = Math.max(panel.offsetWidth || 168, Math.min(220, r.width + 24));
+      const ph = panel.offsetHeight || Math.min(240, opts.length * 36 + 38);
+      let left = r.left;
+      if (left + pw > stageW - 8) left = stageW - pw - 8;
+      left = Math.max(8, left);
+      let top = r.bottom + 5;
+      if (top + ph > stageH - 8) {
+        top = Math.max(8, r.top - ph - 5);
+      }
+      panel.style.left = Math.round(left) + 'px';
+      panel.style.top = Math.round(top) + 'px';
+    },
+    bindLandscapeSelects() {
+      if (this._selectBound || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+      this._selectBound = true;
+      const findSelect = (target) => {
+        if (!target) return null;
+        if (target.tagName === 'SELECT') return target;
+        if (typeof target.closest === 'function') return target.closest('select');
+        return null;
+      };
+      const intercept = (e, minGap) => {
+        if (!document.body || !document.body.classList.contains('wx-force-landscape')) return;
+        const sel = findSelect(e.target);
+        if (!sel || sel.disabled) return;
+        e.preventDefault();
+        e.stopPropagation();
+        try { sel.blur(); } catch (_) {}
+        const now = Date.now();
+        if (now - this._lastSelectOpenAt > minGap) {
+          this._lastSelectOpenAt = now;
+          this.openSelectPopup(sel);
+        }
+      };
+      document.addEventListener('touchstart', (e) => intercept(e, 280), { capture: true, passive: false });
+      document.addEventListener('mousedown', (e) => intercept(e, 280), true);
+      document.addEventListener('click', (e) => intercept(e, 360), true);
+      document.addEventListener('focusin', (e) => {
+        if (!document.body || !document.body.classList.contains('wx-force-landscape')) return;
+        const sel = findSelect(e.target);
+        if (sel) { try { sel.blur(); } catch (_) {} }
+      }, true);
+    },
     sync() {
       if (typeof document === 'undefined' || !document.body) return;
       const inWx = this.isTargetEnv();
       const vv = window.visualViewport;
-      const w = Math.round((vv && vv.width) || window.innerWidth || 0);
-      const h = Math.round((vv && vv.height) || window.innerHeight || 0);
+      const winW = Math.round(window.innerWidth || 0);
+      const winH = Math.round(window.innerHeight || 0);
+      let w = Math.round((vv && vv.width) || winW);
+      let h = Math.round((vv && vv.height) || winH);
+      // 软键盘弹出导致 visualViewport.height 缩短时，避免误判退出微信强制横屏
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if ((activeTag === 'INPUT' || activeTag === 'TEXTAREA') && winH > winW && h < winH * 0.78) {
+        w = winW;
+        h = winH;
+      }
       const minSide = Math.min(w, h);
       const isMobileSize = minSide > 0 && minSide <= 600;
       const shouldForce = inWx && isMobileSize && h > w;
@@ -11811,11 +12095,13 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           rootStyle.removeProperty('--base-fs');
         }
       }
+      if (!shouldForce) this.closeSelectPopup();
       if (ParticleFX && typeof ParticleFX.resize === 'function') ParticleFX.resize();
       if (UI && typeof UI.hideAvatarBio === 'function') UI.hideAvatarBio();
     },
     init() {
       if (this.isTargetEnv()) this.lockWeChatFont();
+      this.bindLandscapeSelects();
       this.sync();
       if (this.bound) return;
       this.bound = true;
