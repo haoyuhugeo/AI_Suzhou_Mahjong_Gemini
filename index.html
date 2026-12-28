@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v3.3</title>
+  <title>苏州麻将 v3.4</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -3152,7 +3152,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v3.3</span>
+      <span class="brand-tag">v3.4</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -3366,7 +3366,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v3.3</span>
+      <span class="brand-tag">v3.4</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -3859,6 +3859,359 @@
     </div>
   </div>
 </div>
+
+<script>
+/* 姑苏风光 · 大九连环（码头调）｜Web Audio 独立模块 v3.1（音量平衡）
+ * 仅根据用户提供的简谱转录，截止【满江红】之前。小字装饰符号不清楚处不另补音。
+ * 二胡：太湖暮色；竹笛 A：江南曲笛；洞箫 A：紫竹气息。
+ * 无外部依赖、音频文件或网络请求。首次播放在 Worker 内合成 PCM。
+ * API: GusuFengguang.createPlayer(audioContext, options)
+ * options: bpm(60), tonicMidi(62), volume(.35), loop(true),
+ *          mix({erhu:1.50,dizi:.60,xiao:.23,muyu:.34,bianzhong:.16}), onProgress(message).
+ * await player.prepare(); await player.play(); player.stop(); player.setVolume(v);
+ * player.setDuck(factor); player.dispose(); player.playing; player.duration.
+ */
+(function(root){
+'use strict';
+function makeCore(){
+const SR=32000,TAU=Math.PI*2;
+const PRESETS={
+ xiaoA:{name:'洞箫 · 紫竹气息',type:'xiao',breath:33,bright:44,vib:17,orn:65,wet:28,rt:2.6},
+ xiaoB:{name:'洞箫 · 低沉空灵',type:'xiao',breath:48,bright:25,vib:12,orn:45,wet:44,rt:3.4},
+ diziA:{name:'竹笛 · 江南曲笛',type:'dizi',breath:17,bright:58,vib:23,orn:88,wet:26,rt:2.2},
+ diziB:{name:'竹笛 · 清亮笛膜',type:'dizi',breath:12,bright:83,vib:18,orn:75,wet:19,rt:1.8},
+ zhengA:{name:'古筝 · 园林回响',type:'zheng',breath:22,bright:62,vib:14,orn:65,wet:48,rt:3.3},
+ zhengB:{name:'古筝 · 空庭余韵',type:'zheng',breath:15,bright:48,vib:19,orn:90,wet:62,rt:4.4}
+};
+function rand(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*2-1}}
+function band(freq,q){let w=TAU*freq/SR,al=Math.sin(w)/(2*q),a0=1+al,a1=-2*Math.cos(w)/a0,a2=(1-al)/a0,b=al/a0,x1=0,x2=0,y1=0,y2=0;return x=>{let y=b*(x-x2)-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;return y}}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+function addWind(out,offset,m,d,p,num,R){
+ const xiao=p.type==='xiao', f=440*2**((m-69)/12), pressure=p.breath/100, tone=p.bright/100, ornament=p.orn/100;
+ const attack=(xiao?.095:.035)*(1+.25*R()),rel=xiao?.18:.10, len=Math.ceil((d+rel)*SR), vib=p.vib, vRate=(xiao?4.6:5.25)+R()*.22;
+ const amps=xiao?[1,.26,.19,.055,.033,.018,.009,.006]:[1,.38,.51,.14,.36,.09,.23,.064,.14,.04,.09,.035,.052];
+ const N=amps.length, bp1=band(xiao?950:2100,xiao?.85:1.15),bp2=band(xiao?2150:3900,1.25),bpres=band(f*1.05,4), det=(R()*4),vphase=R()*Math.PI;
+ const useGrace=!xiao && (num%4===1||num%5===3);const scoop=(xiao?(-35+R()*9):(useGrace?-190:-22))*ornament;
+ let ph=0,slow=0,rough=0;
+ for(let j=0;j<len&&offset+j<out.length;j++){
+  let t=j/SR,pos=t/Math.max(.01,d),noise=R();
+  slow+=.0009*(noise-slow);rough+=.045*(noise-rough);
+  let env=smooth(t/attack)*(t<d?1:1-smooth((t-d)/rel));
+  let vb=smooth((t-.16)/.30)*vib*Math.sin(TAU*vRate*t+vphase)+3*slow*12;
+  let bend=scoop*Math.exp(-t/(xiao?.075:.043));
+  if(!xiao&&num%5===2&&d>.55) bend+=45*ornament*Math.exp(-(((t-d*.56)/.055)**2));
+  if(xiao&&num%4===2) bend-=14*ornament*smooth((t-d*.75)/(.25*d));
+  ph+=TAU*f*2**((det+vb+bend+2*Math.sin(TAU*1.9*t+vphase))/1200)/SR;
+  const bloom=(.79+.18*Math.sin(Math.PI*clamp(pos,0,1))+.035*Math.sin(TAU*2.1*t+vphase)+.035*slow*12);
+  let s=0,norm=0;
+  for(let k=1;k<=N;k++){
+   if(f*k>SR*.46)break;
+   let a=amps[k-1]*(k===1?1:(.52+tone*.95)**Math.min(k-1,3));
+   if(k>1)a*=.65+.35*smooth(t/(attack*1.6));
+   if(!xiao&&k>=3){a*=1+.13*Math.sin(TAU*17.3*t+k)+.16*rough*5; a*=1+.20*Math.exp(-(((f*k-3700)/1600)**2));}
+   s+=a*Math.sin(k*ph+(k===2?.55:k*.23)+(!xiao&&k>=3?.04*k*Math.sin(TAU*23*t):0));norm+=Math.abs(a);
+  }
+  // filtered turbulent jet: independent breath onset, then resonant air mixed with tonal pressure.
+  const air=(bp1(noise)*.72+bp2(noise)*.28)*pressure*(xiao?.95:.48) + bpres(noise)*pressure*.13;
+  const puff=(xiao?.11:.055)*Math.exp(-t/(xiao?.078:.029))*smooth(t/.007)*bp1(noise);
+  let q=env*bloom*(s/Math.max(1,norm)*.78+air)+puff;
+  if(!xiao&&useGrace)q*=1-.12*ornament*Math.exp(-(((t-.065)/.018)**2));
+  out[offset+j]+=q*.54;
+ }
+}
+function room(mono,wet,rt){
+ const L=new Float32Array(mono.length),R=new Float32Array(mono.length);
+ const delays=[[.0297,.0371,.0411,.0437,.0533,.0677],[.0311,.0397,.0443,.0487,.0583,.0719]];
+ for(let ch=0;ch<2;ch++){const dest=ch?R:L,ds=delays[ch].map(t=>{let n=Math.round(t*SR);return {a:new Float32Array(n),i:0,lp:0,fb:10**(-3*t/rt)}});const all=[.0049,.0113].map((t,i)=>({a:new Float32Array(Math.round((t+ch*.0009)*SR)),i:0}));for(let j=0;j<mono.length;j++){
+  let x=mono[j],s=0;
+  for(const z of ds){let y=z.a[z.i];z.lp=.74*y+.26*z.lp;z.a[z.i]=x+z.lp*z.fb;z.i=(z.i+1)%z.a.length;s+=y/6;}
+  for(const z of all){let y=z.a[z.i],v=-.56*s+y;z.a[z.i]=s+.56*v;z.i=(z.i+1)%z.a.length;s=v;}
+  let early=0;for(const [tm,g] of [[.016+ch*.008,.22],[.046-ch*.007,.15],[.079+ch*.011,.095]]){let k=j-Math.round(tm*SR);if(k>=0)early+=mono[k]*g;}
+  dest[j]=x*(1-wet*.42)+(s*.36+early)*wet;
+ }}
+ let peak=0,sq=0,n=0;for(let i=0;i<L.length;i++){peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]));sq+=L[i]*L[i]+R[i]*R[i];n+=2}
+ let gain=Math.min(.82/Math.max(peak,.001),.095/Math.max(Math.sqrt(sq/n),.001));for(let i=0;i<L.length;i++){L[i]*=gain;R[i]*=gain;}
+ return {L,R,sr:SR};
+}
+const presets={
+ silk:{name:'江南丝竹',desc:'细腻柔润，稍带鼻音，连弓与轻柔揉弦。推荐先听这个。',body:78,bright:42,pressure:47,position:13,noise:17,rate:6.05,width:48,delay:180,slide:76,attack:68,wet:27,rt:2.25},
+ warm:{name:'姑苏吟唱',desc:'偏暖的琴筒共鸣，起音舒缓，长音更富歌唱性。',body:85,bright:30,pressure:44,position:16,noise:12,rate:5.65,width:64,delay:220,slide:98,attack:105,wet:38,rt:2.9},
+ clear:{name:'曲巷细语',desc:'清亮靠近的弓弦质感，短音灵动，较少混响。',body:70,bright:62,pressure:51,position:10,noise:19,rate:6.35,width:42,delay:135,slide:62,attack:46,wet:18,rt:1.65},
+ deep:{name:'太湖暮色',desc:'更低的亮度、较明显吟揉与滑音，长尾空间。',body:92,bright:24,pressure:42,position:19,noise:15,rate:5.45,width:75,delay:240,slide:120,attack:100,wet:46,rt:3.45}
+};
+
+function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1}}
+function bp(freq,q){const w=TAU*freq/SR,a=Math.sin(w)/(2*q),b=a/(1+a),aa=-2*Math.cos(w)/(1+a),ab=(1-a)/(1+a);let x1=0,x2=0,y1=0,y2=0;return x=>{const y=b*(x-x2)-aa*y1-ab*y2;x2=x1;x1=x;y2=y1;y1=y;return y}}
+function bell(f,c,bw){return Math.exp(-.5*((f-c)/bw)**2)}
+// Approximation of coupled membrane/cavity radiation: split low mode plus higher broad resonances.
+function bodyResponse(f,p){const s=p.body/100;return .43 + s*(1.35*bell(f,490,91)+1.55*bell(f,610,105)+1.20*bell(f,1300,210)+.9*bell(f,2700,430))+.15*bell(f,4100,750)}
+function dryRender(p,seq){
+ const R=rng(712037),lap=.16,dur=seq.reduce((x,n)=>x+n[1],lap)+.35+p.rt*1.12;
+ const out=new Float32Array(Math.ceil(dur*SR)),N=48,gains=new Float64Array(N),target=new Float64Array(N),step=new Float64Array(N),phaseOff=Array.from({length:N},(_,i)=>(i+1)*.08+R()*.11);
+ const breath1=bp(1050,1.1),breath2=bp(2650,1.4),breath3=bp(5300,1.6);
+ let t0=lap,phase=0,previous=null,slow=0,fast=0,mean=0,midPhase=0,ratePhase=0;
+ for(let idx=0;idx<seq.length;idx++){
+  const [m,d,bow]=seq[idx],next=seq[idx+1],legato=next&&next[0]!==null&&!next[2],start=Math.round(t0*SR),count=Math.round(d*SR);
+  if(m===null){previous=null;t0+=d;continue}
+  const from=previous===null?m:previous,interval=(from-m)*100,open=m===62||m===69,rate=p.rate+R()*.21,width=p.width*(open?.13:1)*(.84+.2*(R()+1)),force=p.pressure/100,position=p.position/100;
+  const at=bow||previous===null?p.attack/1000:.017,rel=legato?.016:.085,glide=clamp(p.slide/1000*(Math.abs(interval)>190?1.1:.72),.005,.175),orn=(idx%5===2||idx%7===4)&&!open&&Math.abs(interval)<600;
+  const shift=orn?-38:0,bowChange=bow&&previous!==null,vel=.84+.12*R(),baseF=440*2**((m-69)/12);
+  for(let j=0;j<count&&start+j<out.length;j++){
+   const t=j/SR, pos=t/d, n=R();
+   slow+=.00075*(n-slow);fast+=.042*(n-fast);
+   // Portamento on slurs. After re-bow, use a very shallow separate finger onset.
+   let bend=(previous!==null?interval*(bow?.17:1):0)*Math.exp(-t/(glide*.48+.002));
+   if(orn) bend+=shift*Math.exp(-t/(glide*.75+.01));
+   if(idx%6===4&&!open&&d>.4)bend-=13*smooth((pos-.78)/.22);
+   ratePhase+=TAU*(rate+.11*Math.sin(TAU*.85*(t0+t))+.45*slow)/SR;
+   let onset=smooth((t-p.delay/1000)/.24),vEnvelope=onset*(.84+.16*Math.sin(Math.PI*clamp(pos,0,1)));
+   // rolling + pressure vibrato, asymmetric around nominal pitch
+   let vib=width*.5*vEnvelope*(.86*Math.sin(ratePhase)+.14*Math.sin(2*ratePhase+.8));
+   let f=baseF*2**((bend+vib+3*Math.sin(TAU*1.6*(t0+t))+slow*19)/1200);
+   phase=(phase+TAU*f/SR)%TAU;
+   const envelope=(bow||previous===null?(.025+.975*smooth(t/at)):(.9+.1*smooth(t/at)))*(legato?1:1-smooth((t-(d-rel))/rel));
+   const swell=(.83+.16*Math.sin(Math.PI*clamp(pos,0,1))+.025*Math.sin(TAU*2.1*(t0+t))+.015*slow*15);
+   // 64-sample control updates: coupled resonances, finite slip time and bow position
+   if(j%64===0){
+    const br=p.bright/100, cutoff=2000+br*4100+force*1300, beta=position*(1+.08*Math.sin(TAU*1.3*t)), slope=1.04+(1-br)*.50;
+    for(let k=1;k<=N;k++){
+     let hk=k*f,slip=Math.exp(-((hk/cutoff)**1.32));
+     let notch=Math.abs(Math.sin(Math.PI*k*beta))/(Math.PI*k*beta);
+     let h=hk<SR*.45?Math.pow(k,-slope)*slip*bodyResponse(hk,p)*(.68+.32*notch)*(1+force*.16*Math.min(k-1,4)):0;
+     if(k>1)h*=.63+.37*smooth(t/(at*1.6+.015));
+     target[k-1]=h;step[k-1]=(h-gains[k-1])/64;
+    }
+   }
+   let tone=0;
+   for(let k=1;k<=N;k++){gains[k-1]+=step[k-1];if(gains[k-1]>1e-5)tone+=gains[k-1]*Math.sin(k*phase+phaseOff[k-1]);}
+   // Bow friction, mostly resonant mid and upper band; extra scratch at bow reversal.
+   const hiss=(breath1(n)*.45+breath2(n)*.42+breath3(n)*.13)*(p.noise/100);
+   const scrape=bow?Math.exp(-t/(at*.55+.012))*(.10+force*.13):.012;
+   let signal=vel*swell*envelope*(tone*.48+hiss*(.38+scrape*2)*(1+.21*Math.sin(phase))+fast*.015)+scrape*breath2(n)*smooth(t/.004)*(1-smooth(t/(at+.1)));
+   // Soft saturation approximates finite bow force; DC removal.
+   signal=Math.tanh(signal*(1+.28*force));mean+=.00085*(signal-mean);out[start+j]+=signal-mean;
+  }
+  previous=m;t0+=d;
+ }
+ return out;
+}
+function reverb(mono,p){
+ const wet=p.wet/100,rt=p.rt,L=new Float32Array(mono.length),R=new Float32Array(mono.length);
+ const ds=[[.0297,.0371,.0411,.0437,.0533,.0677],[.0311,.0397,.0443,.0487,.0583,.0719]];
+ for(let ch=0;ch<2;ch++){let dest=ch?R:L,combs=ds[ch].map(t=>({a:new Float32Array(Math.round(t*SR)),i:0,lp:0,fb:10**(-3*t/rt)})),ap=[.0049,.0113].map(t=>({a:new Float32Array(Math.round((t+ch*.0009)*SR)),i:0}));
+  for(let j=0;j<mono.length;j++){let x=mono[j],s=0;for(let z of combs){let y=z.a[z.i];z.lp=.70*y+.30*z.lp;z.a[z.i]=x+z.lp*z.fb;z.i=(z.i+1)%z.a.length;s+=y/6}
+   for(let z of ap){let y=z.a[z.i],v=-.56*s+y;z.a[z.i]=s+.56*v;z.i=(z.i+1)%z.a.length;s=v}
+   let e=0;for(let [tm,g] of [[.016+ch*.008,.24],[.045-ch*.007,.13],[.078+ch*.009,.08]]){let k=j-Math.round(tm*SR);if(k>=0)e+=mono[k]*g}
+   dest[j]=x*(1-wet*.34)+(s*.44+e)*wet;
+  }
+ }
+ let peak=0,sq=0,used=0;for(let i=0;i<L.length;i++){let a=L[i],b=R[i];peak=Math.max(peak,Math.abs(a),Math.abs(b));if(Math.abs(a)+Math.abs(b)>.012){sq+=a*a+b*b;used+=2}}
+ let gain=Math.min(.78/Math.max(peak,.001),.13/Math.max(Math.sqrt(sq/Math.max(1,used)),.001));
+ for(let i=0;i<L.length;i++){let end=smooth((L.length-i)/Math.round(SR*.12));L[i]*=gain*end;R[i]*=gain*end}
+ return {L,R,sr:SR};
+}
+
+// 数字简谱：+ 代表高八度，每项 / 后是以四分音符为一拍的时值。
+// 每小节 2 拍；分组与换弓位置用于连奏。下列仅录入上传图片上可辨认的主体音符。
+const bars=[
+ // 引子
+ '1+/.375 2+/.125 3+/.25 5+/.25 | 2+/.25 1+/.25 6/.25 1+/.25',
+ '5/.75 1+/.25 | 3/.25 5/.25 6/.25 1+/.25',
+ '5/2',
+ // 码头调
+ '6/.75 5/.25 | 3/.375 5/.125 2/.25 3/.25',
+ '5/1.5 6/.5',
+ '1+/.75 6/.25 | 5+/.25 3+/.25 2+/.25 3+/.25',
+ '1+/2',
+ '3+/.25 6/.25 1+/.25 2+/.25 | 3+/.25 2+/.125 3+/.125 5+/.25 3+/.25',
+ '2+/.5 3+/.25 2+/.25 | 1+/.25 6/.25 5/.5',
+ '6/.25 1+/.5 6/.25 | 6/.25 5/.25 5/.25 3/.25',
+ '5/2',
+ '5/.25 3/.25 5/.25 6/.25 | 1+/1',
+ '5+/.25 3+/.25 3+/.25 2+/.25 | 1+/1',
+ '3+/.25 2+/.25 2+/.25 1+/.25 | 3/.25 5/.25 6/.25 1+/.25',
+ '5/1 | 5/.5 5/.25 3/.25',
+ '5+/.25 3+/.25 3+/.25 2+/.25 | 1+/.5 2+/.25 1+/.25',
+ '6/.5 1+/.5 | 5/.5 6/.25 5/.25',
+ '3/.75 2/.25 | 1/1',
+ // 中间过门
+ '7/.75 6/.25 | 5/.25 3/.25 5/.25 6/.25',
+ '1+/.25 7/.25 6/.25 1+/.25 | 2+/.25 5+/.25 3+/.25 5+/.25',
+ '1+/2',
+ // 哎呀……两处好风光
+ '3/.375 5/.125 3/.25 5/.25 | 6/.25 5/.25 1+/.25 6/.25',
+ '5/1 | 5/.5 5/.25 3/.25',
+ '3+/.5 3+/.25 2+/.25 | 1+/.5 2+/.25 1+/.25',
+ '6/.5 1+/.5 | 5/.5 6/.25 5/.25',
+ '3/.75 2/.25 | 1/1',
+ // 最后过门：到这里结束，不进入“正月”
+ '7/.75 6/.25 | 5/.25 3/.25 5/.25 6/.25',
+ '1+/.5 6/.25 1+/.25 | 2+/.25 5+/.25 3+/.25 5+/.25',
+ '1+/2'
+];
+const scale=[0,0,2,4,5,7,9,11];
+function score(tonic=62,bpm=60){
+ const beat=60/bpm,out=[];let t=0;
+ bars.forEach((bar,bi)=>{
+  let sum=0;
+  bar.split('|').forEach(group=>group.trim().split(/\s+/).forEach((token,gi)=>{
+   const [pitch,val]=token.split('/'),b=Number(val),m=tonic+scale[Number(pitch[0])]+(pitch.includes('+')?12:0);
+   out.push({m,d:b*beat,t,bar:bi+1,bow:gi===0,beats:b});
+   t+=b*beat;sum+=b;
+  }));
+  if(Math.abs(sum-2)>1e-6)throw Error('小节时值错误 '+(bi+1));
+ });
+ return {notes:out,duration:t};
+}
+// 全部唱句统一由二胡演奏；括号内的引子和两处过门统一由竹笛演奏。
+function leadForBar(bar){
+ return bar<=3 || (bar>=19&&bar<=21) || (bar>=27&&bar<=29) ? 'dizi':'erhu';
+}
+// 木鱼：中空木体的短促非整数比共振，配合很短的敲击噪声。
+function woodStrike(out,when,v,R){
+ const offset=Math.round(when*SR),freq=720*(1+.035*R()),length=Math.round(.21*SR);
+ const modes=[1,1.57,2.29,3.41],amp=[.48,.30,.18,.075],decay=[.052,.034,.022,.012];
+ const click=band(2700,1.2);
+ for(let j=0;j<length&&offset+j<out.length;j++){
+  const t=j/SR;let y=0;
+  for(let k=0;k<modes.length;k++)y+=amp[k]*Math.sin(TAU*freq*modes[k]*t)*Math.exp(-t/decay[k]);
+  y+=.19*click(R())*Math.exp(-t/.007);
+  out[offset+j]+=v*.49*y*smooth(t/.0018);
+ }
+}
+// 编钟：有音高的青铜钟体、多种独立振型与长衰减，轻敲而非重锣。
+function bronzeStrike(out,when,m,v,R){
+ const offset=Math.round(when*SR),f=440*2**((m-69)/12),length=Math.round(3.45*SR);
+ const modes=[1,1.004,2,2.48,3.03,4.16,5.38,6.7],amp=[.44,.18,.16,.18,.095,.055,.035,.025],decay=[1.2,.92,.53,.40,.29,.18,.12,.075];
+ const phase=modes.map(()=>R()*.2),click=band(2900,1.6);
+ for(let j=0;j<length&&offset+j<out.length;j++){
+  const t=j/SR;let y=0;
+  for(let k=0;k<modes.length;k++)y+=amp[k]*Math.sin(TAU*f*modes[k]*t+phase[k])*Math.exp(-t/decay[k]);
+  y+=.08*click(R())*Math.exp(-t/.014);
+  out[offset+j]+=v*.48*y*smooth(t/.004)*(1-smooth((t-3.1)/.35));
+ }
+}
+// 轻微立体声厅堂反射；不对稀疏打击乐单独峰值归一化，以免过响。
+function percussionRoom(mono,wide){
+ const L=new Float32Array(mono.length),R=new Float32Array(mono.length);
+ for(let ch=0;ch<2;ch++){
+  const out=ch?R:L,delays=(wide?[.039,.073,.121,.183]:[.021,.047,.083]).map((t,i)=>[Math.round((t+ch*.008)*SR),(.18/(i+1))]);
+  for(let j=0;j<mono.length;j++){
+   let v=mono[j]*.91;
+   for(const [d,g] of delays)if(j>=d)v+=mono[j-d]*g;
+   if(j>=Math.round(.31*SR)&&wide)v+=out[j-Math.round(.31*SR)]*.12;
+   out[j]=v;
+  }
+ }
+ return {L,R};
+}
+function renderArrangement(opts={},progress=()=>{}){
+ const bpm=clamp(Number(opts.bpm)||60,45,120),tonic=clamp(Math.round(Number(opts.tonicMidi)||62),62,65);
+ const {notes,duration}=score(tonic,bpm),beat=60/bpm,tail=3.8,length=Math.ceil((duration+tail+.16)*SR);
+ const balance={erhu:1.50,dizi:.60,xiao:.23,muyu:.34,bianzhong:.16,...opts.mix};
+ progress('合成太湖暮色二胡 · 全部唱句');
+ const seq=notes.map(n=>[leadForBar(n.bar)==='erhu'?n.m:null,n.d,n.bow?1:0]);
+ const e=reverb(dryRender(presets.deep,seq),presets.deep);
+ progress('合成 A 版江南曲笛 · 引子及过门');
+ const d=new Float32Array(length),rd=rand(13921);
+ notes.forEach((n,i)=>{
+  if(leadForBar(n.bar)!=='dizi')return;
+  const at=.16+n.t+.019;
+  const nlen=n.d*(n.beats>=1?.94:.90);
+  addWind(d,Math.round(at*SR),n.m,nlen,PRESETS.diziA,i,rd);
+ });
+ const dz=room(d,PRESETS.diziA.wet/100,PRESETS.diziA.rt);
+ progress('合成 A 版洞箫 · 过门尾音');
+ const x=new Float32Array(length),rx=rand(42117);
+ notes.forEach((n,i)=>{
+  // 洞箫只在器乐段末尾托腔，唱段保持二胡独奏的统一音色。
+  if(![3,21,29].includes(n.bar)||n.beats<1)return;
+  const m=n.m>=tonic+12?n.m-12:n.m;
+  addWind(x,Math.round((.16+n.t+.10)*SR),m,n.d*.80,PRESETS.xiaoA,i,rx);
+ });
+ const xx=room(x,PRESETS.xiaoA.wet/100,PRESETS.xiaoA.rt);
+ progress('合成木鱼与编钟 · 板眼节奏');
+ const wood=new Float32Array(length),bronze=new Float32Array(length),rw=rand(8217),rb=rand(9182);
+ const bellBars=new Set([1,19,27]);
+ for(let bar=1;bar<=bars.length;bar++){
+  const t=.16+(bar-1)*2*beat;
+  // 木鱼：统一每小节第一拍轻敲一下，大段结尾留白。
+  if(![3,18,21,26,29].includes(bar)){
+   woodStrike(wood,t+.012,.70*(1+.05*rw()),rw);
+  }
+  // 编钟：三个器乐段各响一次，统一主音低钟。
+  if(bellBars.has(bar))bronzeStrike(bronze,t+.035,tonic-12,.64,rb);
+ }
+ const w=percussionRoom(wood,false),z=percussionRoom(bronze,true);
+ progress('混合五件乐器');
+ const L=new Float32Array(length),R=new Float32Array(length);
+ let max=0;
+ for(let j=0;j<length;j++){
+  const a=(e.L[j]||0)*balance.erhu,b=(e.R[j]||0)*balance.erhu,
+  c=dz.L[j]*balance.dizi,d0=dz.R[j]*balance.dizi,
+  u=xx.L[j]*balance.xiao,v=xx.R[j]*balance.xiao,
+  wl=w.L[j]*balance.muyu,wr=w.R[j]*balance.muyu,
+  zl=z.L[j]*balance.bianzhong,zr=z.R[j]*balance.bianzhong;
+  const end=smooth((length-j)/(SR*.20));
+  L[j]=(a*.98+c*.72+u*.89+wl*.86+zl*.94)*end;
+  R[j]=(b*.79+d0*.98+v*.89+wr*.94+zr*.83)*end;
+  max=Math.max(max,Math.abs(L[j]),Math.abs(R[j]));
+ }
+ const gain=Math.min(1,.83/Math.max(.001,max));for(let j=0;j<length;j++){L[j]*=gain;R[j]*=gain}
+ return {L,R,sr:SR,musicDuration:duration,barCount:bars.length};
+}
+return {renderArrangement,score,bars,leadForBar,presets:{erhu:presets.deep,dizi:PRESETS.diziA,xiao:PRESETS.xiaoA}};
+}
+const core=makeCore();
+function createPlayer(ctx,opts={}){
+ if(!ctx||typeof ctx.createBuffer!=='function')throw TypeError('请传入现有 AudioContext');
+ let buffer=null,source=null,task=null,disposed=false,wantPlay=false,request=0,worker=null,rejectRender=null,volume=Math.max(0,Math.min(1,opts.volume??.35)),duck=1;
+ const master=ctx.createGain();master.gain.value=volume;master.connect(opts.destination||ctx.destination);
+ const onProgress=msg=>{try{opts.onProgress?.(msg)}catch(_){}};
+ function renderAsync(){
+  const args={bpm:opts.bpm,tonicMidi:opts.tonicMidi,mix:opts.mix};
+  return new Promise((resolve,reject)=>{
+   rejectRender=reject;
+   const cleanup=()=>{if(worker){worker.terminate();worker=null}rejectRender=null};
+   const fallback=()=>{cleanup();rejectRender=reject;setTimeout(()=>{if(disposed){reject(Error('已释放'));return}try{resolve(core.renderArrangement(args,onProgress))}catch(e){reject(e)}finally{rejectRender=null}},0)};
+   if(typeof Worker==='undefined'||typeof Blob==='undefined'){fallback();return}
+   try{
+    const js='const core=('+makeCore.toString()+')();self.onmessage=e=>{try{const a=core.renderArrangement(e.data,m=>self.postMessage({progress:m}));self.postMessage({result:a},[a.L.buffer,a.R.buffer])}catch(e){self.postMessage({error:String(e)})}}';
+    const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+    worker.onmessage=e=>{if(e.data.progress){onProgress(e.data.progress);return}cleanup();e.data.error?reject(Error(e.data.error)):resolve(e.data.result)};
+    worker.onerror=()=>fallback();worker.postMessage(args);
+   }catch(e){fallback()}
+  });
+ }
+ async function prepare(){
+  if(disposed)throw Error('已释放');
+  if(buffer)return buffer;
+  if(!task)task=renderAsync().then(a=>{
+   if(disposed)throw Error('已释放');
+   buffer=ctx.createBuffer(2,a.L.length,a.sr);
+   buffer.getChannelData(0).set(a.L);buffer.getChannelData(1).set(a.R);
+   onProgress('已就绪');return buffer;
+  }).catch(e=>{task=null;throw e});
+  return task;
+ }
+ async function play(){
+  if(disposed)throw Error('已释放');
+  if(source)return;
+  wantPlay=true;const token=++request;
+  await ctx.resume();const b=await prepare();
+  if(disposed||!wantPlay||token!==request||source)return;
+  const s=ctx.createBufferSource();s.buffer=b;s.loop=opts.loop!==false;
+  s.connect(master);source=s;s.onended=()=>{s.disconnect();if(source===s)source=null};s.start();
+ }
+ function stop(){wantPlay=false;request++;if(source){const s=source;source=null;try{s.stop()}catch(_){}s.disconnect()}}
+ function gain(){if(!disposed)master.gain.setTargetAtTime(volume*duck,ctx.currentTime,.055)}
+ return {prepare,play,stop,setVolume(v){volume=Math.max(0,Math.min(1,Number(v)||0));gain()},setDuck(v){duck=Math.max(0,Math.min(1,Number(v)||0));gain()},dispose(){stop();disposed=true;if(worker){worker.terminate();worker=null}if(rejectRender){rejectRender(Error('已释放'));rejectRender=null}master.disconnect();buffer=null},get playing(){return !!source},get duration(){return buffer?.duration||null}};
+}
+const api={createPlayer,score:core.score,bars:core.bars,leadForBar:core.leadForBar,presets:core.presets,renderArrangement:core.renderArrangement};
+if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFengguang=api;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
 
 <script>
 (function () {
@@ -5076,6 +5429,10 @@
     ctx: null,
     mp3Map: {},
     bgmTimer: 0,
+    bgmPlayer: null,
+    bgmCtx: null,
+    bgmStarting: false,
+    bgmPlaySeq: 0,
     unlocked: false,
     iosSilentUnlocked: false,
     gestureBound: false,
@@ -5177,7 +5534,8 @@
       const onGesture = () => {
         // 必须在用户手势同步调用栈第一行唤醒 AudioContext；若后续 iOS/微信再次中断，下一次轻触可立刻自动恢复
         const needResume = !this.ctx || !this.iosSilentUnlocked || this.ctx.state !== 'running';
-        if (!needResume) return;
+        const needBgm = State.settings.bgm && (!this.bgmPlayer || (!this.bgmPlayer.playing && !this.bgmStarting));
+        if (!needResume && !needBgm) return;
         const ctx = this.ensureCtx();
         this.playSilentUnlockFrame(ctx);
         this.unlocked = true;
@@ -5203,11 +5561,16 @@
           document.addEventListener('WeixinJSBridgeReady', onWxReady, false);
           // 从微信聊天切回游戏时，自动恢复 suspended / interrupted 状态的 AudioContext
           document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && this.ctx && this.ctx.state !== 'running') {
-              try {
-                const p = this.ctx.resume();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-              } catch (e) {}
+            if (document.visibilityState === 'visible') {
+              if (this.ctx && this.ctx.state !== 'running') {
+                try {
+                  const p = this.ctx.resume();
+                  if (p && typeof p.catch === 'function') p.catch(() => {});
+                } catch (e) {}
+              }
+              if (State.settings.bgm && this.unlocked && this.bgmPlayer && !this.bgmPlayer.playing && !this.bgmStarting) {
+                this.syncBGM();
+              }
             }
           });
         }
@@ -5559,26 +5922,59 @@
     },
     sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 0.22, 'triangle', 0.2), i * 95)); },
 
+    getBgmGain() {
+      return Math.max(0, Math.min(1, (Number(State.settings.bgmVol) || 0) * 1.0));
+    },
+
     syncBGM() {
-      clearInterval(this.bgmTimer);
-      if (!State.settings.bgm) return;
-      const notes = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 440.0, 392.0, 329.6, 293.7];
-      let idx = 0;
-      this.bgmTimer = setInterval(() => {
-        if (!State.settings.bgm) return;
-        this.ensureCtx();
-        if (!this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-          osc.type = 'sine'; osc.frequency.setValueAtTime(notes[idx % notes.length], this.ctx.currentTime);
-          const v = Math.max(0.001, State.settings.bgmVol * 0.18);
-          g.gain.setValueAtTime(v, this.ctx.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.85);
-          osc.connect(g); g.connect(this.ctx.destination);
-          osc.start(); osc.stop(this.ctx.currentTime + 0.9);
-        } catch (e) {}
-        idx++;
-      }, 950);
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = 0;
+      }
+      if (!State.settings.bgm) {
+        this.bgmPlaySeq++;
+        this.bgmStarting = false;
+        if (this.bgmPlayer) {
+          try { this.bgmPlayer.stop(); } catch (e) {}
+        }
+        return;
+      }
+      const mod = typeof window !== 'undefined' ? window.GusuFengguang : null;
+      if (!mod || typeof mod.createPlayer !== 'function') return;
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      const vol = this.getBgmGain();
+      if (!this.bgmPlayer || this.bgmCtx !== ctx) {
+        if (this.bgmPlayer) {
+          try { this.bgmPlayer.dispose(); } catch (e) {}
+        }
+        this.bgmCtx = ctx;
+        this.bgmPlayer = mod.createPlayer(ctx, {
+          bpm: 60,
+          tonicMidi: 62,
+          volume: vol,
+          loop: true
+        });
+      } else {
+        try { this.bgmPlayer.setVolume(vol); } catch (e) {}
+      }
+      if (this.bgmPlayer.playing || this.bgmStarting) return;
+      const seq = ++this.bgmPlaySeq;
+      this.bgmStarting = true;
+      try {
+        const ret = this.bgmPlayer.play();
+        if (ret && typeof ret.then === 'function') {
+          ret.then(() => {
+            if (seq === this.bgmPlaySeq) this.bgmStarting = false;
+          }, () => {
+            if (seq === this.bgmPlaySeq) this.bgmStarting = false;
+          });
+        } else if (seq === this.bgmPlaySeq) {
+          this.bgmStarting = false;
+        }
+      } catch (e) {
+        if (seq === this.bgmPlaySeq) this.bgmStarting = false;
+      }
     },
 
     async testFourVoices() {
