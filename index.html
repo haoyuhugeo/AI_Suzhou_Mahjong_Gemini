@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v3.0</title>
+  <title>苏州麻将 v3.3</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -469,6 +469,51 @@
     .avatar {
       width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
       border: 1.5px solid var(--gold); background: var(--opt-bg);
+    }
+    .pcard .avatar {
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pcard .avatar:hover {
+      transform: scale(1.08);
+      border-color: var(--gold-hi);
+      box-shadow: 0 0 0 2px rgba(247, 222, 151, 0.32), 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .pcard .avatar:active { transform: scale(0.94); }
+    .pcard .avatar:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+
+    /* v3.3 点击头像角色介绍浮层 */
+    .avatar-bio-tip {
+      position: fixed; z-index: 75; pointer-events: none;
+      opacity: 0; transform: scale(0.92) translateY(4px);
+      max-width: min(252px, calc(100vw - 24px));
+      padding: 9px 12px; border-radius: 13px;
+      background: linear-gradient(155deg, rgba(16, 46, 38, 0.96), rgba(8, 24, 21, 0.96));
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(247, 222, 151, 0.18) inset;
+      color: var(--text-strong); font-family: var(--font-chat);
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      visibility: hidden;
+    }
+    .avatar-bio-tip.show {
+      opacity: 1; transform: scale(1) translateY(0);
+      visibility: visible; pointer-events: auto;
+    }
+    .avatar-bio-head {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+    }
+    .avatar-bio-name {
+      font-weight: 900; font-size: 0.94em; color: var(--gold-hi); letter-spacing: 0.03em;
+    }
+    .avatar-bio-tag {
+      font-size: 0.72em; font-weight: 800; padding: 1px 7px; border-radius: 999px;
+      background: rgba(247, 222, 151, 0.16); border: 1px solid rgba(247, 222, 151, 0.45);
+      color: #fde68a; white-space: nowrap;
+    }
+    .avatar-bio-text {
+      font-size: 0.86em; font-weight: 600; line-height: 1.48;
+      color: #f4f7f5; text-align: left;
     }
     .pinfo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .pname {
@@ -1475,6 +1520,17 @@
       border-color: #b45309;
       box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.28), 0 4px 16px rgba(180, 83, 9, 0.24);
     }
+    body.theme-zhuozheng .avatar-bio-tip {
+      background: linear-gradient(155deg, rgba(252, 249, 241, 0.98), rgba(238, 231, 214, 0.98));
+      border-color: #3c5b6e;
+      box-shadow: 0 10px 24px rgba(31, 45, 54, 0.22);
+      color: #1f2d36;
+    }
+    body.theme-zhuozheng .avatar-bio-name { color: #1d3b4d; }
+    body.theme-zhuozheng .avatar-bio-tag {
+      background: rgba(44, 73, 91, 0.12); border-color: rgba(44, 73, 91, 0.35); color: #2c495b;
+    }
+    body.theme-zhuozheng .avatar-bio-text { color: #1f2d36; }
     body.theme-zhuozheng .arena { box-shadow: inset 0 0 24px rgba(44, 73, 91, 0.14); }
     body.theme-zhuozheng .arena-wm-char {
       color: rgba(31, 45, 54, 0.09);
@@ -3096,7 +3152,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v3.0</span>
+      <span class="brand-tag">v3.3</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -3116,8 +3172,10 @@
         <option value="yuyao">御窑金砖</option>
       </select>
       <select id="topAI" class="sel desk-only" title="AI 强度" onchange="UI.setSetting('aiLevel', this.value)">
+        <option value="novice">AI:新手</option>
         <option value="easy">AI:休闲</option>
-        <option value="normal">AI:进阶</option>
+        <option value="normal" selected>AI:进阶</option>
+        <option value="expert">AI:高手</option>
         <option value="hard">AI:雀神</option>
       </select>
       <select id="topRhythm" class="sel desk-only" title="节奏" onchange="UI.setSetting('rhythm', this.value)">
@@ -3142,7 +3200,7 @@
     <section id="seatNorth" class="north-zone">
       <div class="north-row">
         <div id="card2" class="pcard">
-          <div class="avatar" id="av2"></div>
+          <div class="avatar" id="av2" role="button" tabindex="0" title="点击查看角色介绍"></div>
           <div class="pinfo">
             <div class="pname"><span id="pname2">姑苏阿婆</span> <span id="dl2" class="dealer-dot">庄</span></div>
             <div class="pmeta"><span id="sc2" class="score-pill zero">0分</span> · <span id="fl2">0花</span></div>
@@ -3162,7 +3220,7 @@
       <!-- 西家：金鸡湖雀圣 (id=3) -->
       <aside id="seatWest" class="side-seat">
         <div id="card3" class="pcard side">
-          <div class="avatar" id="av3"></div>
+          <div class="avatar" id="av3" role="button" tabindex="0" title="点击查看角色介绍"></div>
           <div class="pinfo">
             <div class="pname"><span id="pname3">金鸡湖雀圣</span> <span id="dl3" class="dealer-dot">庄</span></div>
             <div class="pmeta"><span id="sc3" class="score-pill zero">0分</span><span class="pmeta-dot"> · </span><span id="fl3">0花</span></div>
@@ -3212,7 +3270,7 @@
       <!-- 东家：虎丘书生 (id=1) -->
       <aside id="seatEast" class="side-seat">
         <div id="card1" class="pcard side">
-          <div class="avatar" id="av1"></div>
+          <div class="avatar" id="av1" role="button" tabindex="0" title="点击查看角色介绍"></div>
           <div class="pinfo">
             <div class="pname"><span id="pname1">虎丘书生</span> <span id="dl1" class="dealer-dot">庄</span></div>
             <div class="pmeta"><span id="sc1" class="score-pill zero">0分</span><span class="pmeta-dot"> · </span><span id="fl1">0花</span></div>
@@ -3238,7 +3296,7 @@
       </div>
       <div class="south-meta">
         <div id="card0" class="pcard">
-          <div class="avatar" id="av0"></div>
+          <div class="avatar" id="av0" role="button" tabindex="0" title="点击查看角色介绍"></div>
           <div class="pinfo">
             <div class="pname"><span id="pname0">我</span> <span id="dl0" class="dealer-dot">庄</span></div>
             <div class="pmeta"><span id="sc0" class="score-pill zero">0分</span> · <span id="fl0">0花（0硬 0软）</span></div>
@@ -3256,7 +3314,7 @@
   </main>
 </div>
 
-<!-- 中央出牌聚光卡 & 印章特效 & 悬浮规则提示 -->
+<!-- 中央出牌聚光卡 & 印章特效 & 悬浮规则提示 & 头像角色介绍 -->
 <div id="spotlight" class="spotlight">
   <div id="spotTile" class="spot-tile"></div>
   <div>
@@ -3267,6 +3325,13 @@
 <div id="stampFx" class="stamp-fx">胡</div>
 <div class="stamp-font-preload" aria-hidden="true">碰杠胡自摸抢多响补花荒庄</div>
 <div id="ruleToast" class="rule-toast"></div>
+<div id="avatarBioTip" class="avatar-bio-tip" role="status" aria-live="polite">
+  <div class="avatar-bio-head">
+    <span id="avatarBioName" class="avatar-bio-name"></span>
+    <span id="avatarBioTag" class="avatar-bio-tag"></span>
+  </div>
+  <div id="avatarBioText" class="avatar-bio-text"></div>
+</div>
 
 <!-- 开局掷骰子浮层 -->
 <div id="diceOverlay" class="dice-overlay">
@@ -3301,7 +3366,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v3.0</span>
+      <span class="brand-tag">v3.3</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -3554,8 +3619,10 @@
         <span>AI 强度 / 节奏</span>
         <div style="display:flex;gap:6px;">
           <select id="optAI" class="sel" onchange="UI.setSetting('aiLevel', this.value)">
+            <option value="novice">新手</option>
             <option value="easy">休闲</option>
-            <option value="normal">进阶</option>
+            <option value="normal" selected>进阶</option>
+            <option value="expert">高手</option>
             <option value="hard">雀神</option>
           </select>
           <select id="optRhythm" class="sel" onchange="UI.setSetting('rhythm', this.value)">
@@ -3869,11 +3936,12 @@
    * 二、四位角色档案、苏州话台词库、番型目录与残局库
    * ========================================================================= */
   const PROFILES = [
-    { id: 0, name: '我', short: '我', pitch: 1.18, rate: 1.08, woodFreq: 1680, speakTile: s => s, lines: { pong: '碰！', gang: '杠！', flower: '补花', hu: '胡了！', zimo: '自摸！' } },
-    { id: 1, name: '虎丘书生', short: '书生', pitch: 0.65, rate: 0.80, woodFreq: 1980, speakTile: s => `出，${s}`, lines: { pong: '妙哉，碰！', gang: '锦上添花，杠！', flower: '添花一朵', hu: '承让承让！', zimo: '自摸，幸甚！' } },
-    { id: 2, name: '姑苏阿婆', short: '阿婆', pitch: 1.85, rate: 0.72, woodFreq: 1320, speakTile: s => `${s}咯`, lines: { pong: '碰呀', gang: '杠上开花啰', flower: '补花吉利', hu: '阿婆胡咯', zimo: '自摸啦' } },
-    { id: 3, name: '金鸡湖雀圣', short: '雀圣', pitch: 0.25, rate: 1.38, woodFreq: 1020, speakTile: s => `${s}！`, lines: { pong: '碰，拿下', gang: '杠，痛快', flower: '再添一花', hu: '弗好意思，我胡哉', zimo: '自摸通吃' } }
+    { id: 0, name: '我', short: '我', tag: '姑苏牌手', bio: '姑苏牌坛新秀，熟谙三摸四铳，稳中藏锋，今朝势要赢通全场！', pitch: 1.18, rate: 1.08, woodFreq: 1680, speakTile: s => s, lines: { pong: '碰！', gang: '杠！', flower: '补花', hu: '胡了！', zimo: '自摸！' } },
+    { id: 1, name: '虎丘书生', short: '书生', tag: '攻守均衡', bio: '虎丘塔下折扇书生，满腹姑苏典故，打牌进退有度、攻守均衡。', pitch: 0.65, rate: 0.80, woodFreq: 1980, speakTile: s => `出，${s}`, lines: { pong: '妙哉，碰！', gang: '锦上添花，杠！', flower: '添花一朵', hu: '承让承让！', zimo: '自摸，幸甚！' } },
+    { id: 2, name: '姑苏阿婆', short: '阿婆', tag: '稳健防守', bio: '平江路老茶客，评弹苏绣样样精通，看河极稳，绝不轻放生张！', pitch: 1.85, rate: 0.72, woodFreq: 1320, speakTile: s => `${s}咯`, lines: { pong: '碰呀', gang: '杠上开花啰', flower: '补花吉利', hu: '阿婆胡咯', zimo: '自摸啦' } },
+    { id: 3, name: '金鸡湖雀圣', short: '雀圣', tag: '专攻大番', bio: '金鸡湖畔豪气牌霸，眼高于顶，专冲清一色七对等大番通吃全场！', pitch: 0.25, rate: 1.38, woodFreq: 1020, speakTile: s => `${s}！`, lines: { pong: '碰，拿下', gang: '杠，痛快', flower: '再添一花', hu: '弗好意思，我胡哉', zimo: '自摸通吃' } }
   ];
+  const ONLINE_HUMAN_BIO = { tag: '真人牌友', bio: '同桌连线的姑苏真人牌友，手气深不可测，出牌且看今朝见高下！' };
 
   // AI 苏州话纯气泡发言（不念出来）
   const DIALECT_LINES = {
@@ -5903,34 +5971,595 @@
         }
       }
       return melds * 30 + pairs * 12 + proto * 9 + wild * 26;
+    },
+
+    // 精确向听数核心缓存（按单花色 9 格 5 进制整型编码记忆化，毫秒级评估）
+    _suitNoPairCache: new Map(),
+
+    _calcSuitNoPair(a) {
+      let key = 0;
+      for (let i = 0; i < 9; i++) key = key * 5 + a[i];
+      const hit = this._suitNoPairCache.get(key);
+      if (hit) return hit;
+
+      const best = [-1, -1, -1, -1, -1];
+      const dfs = (pos, m, t) => {
+        while (pos < 9 && a[pos] === 0) pos++;
+        if (pos === 9) {
+          if (t > best[m]) best[m] = t;
+          return;
+        }
+        // 1) 刻子
+        if (a[pos] >= 3) {
+          a[pos] -= 3;
+          dfs(pos, m + 1, t);
+          a[pos] += 3;
+        }
+        // 2) 顺子
+        if (pos <= 6 && a[pos + 1] > 0 && a[pos + 2] > 0) {
+          a[pos]--; a[pos + 1]--; a[pos + 2]--;
+          dfs(pos, m + 1, t);
+          a[pos]++; a[pos + 1]++; a[pos + 2]++;
+        }
+        // 3) 对子搭
+        if (a[pos] >= 2) {
+          a[pos] -= 2;
+          dfs(pos, m, t + 1);
+          a[pos] += 2;
+        }
+        // 4) 两面/边张搭
+        if (pos <= 7 && a[pos + 1] > 0) {
+          a[pos]--; a[pos + 1]--;
+          dfs(pos, m, t + 1);
+          a[pos]++; a[pos + 1]++;
+        }
+        // 5) 嵌张搭
+        if (pos <= 6 && a[pos + 2] > 0) {
+          a[pos]--; a[pos + 2]--;
+          dfs(pos, m, t + 1);
+          a[pos]++; a[pos + 2]++;
+        }
+        // 6) 剩余张全部作孤张跳过（精确剪枝）
+        const saved = a[pos];
+        a[pos] = 0;
+        dfs(pos + 1, m, t);
+        a[pos] = saved;
+      };
+      dfs(0, 0, 0);
+
+      if (this._suitNoPairCache.size > 40000) this._suitNoPairCache.clear();
+      this._suitNoPairCache.set(key, best);
+      return best;
+    },
+
+    _calcSuitPairAndNoPair(cnt, offset) {
+      const a = new Int8Array(9);
+      for (let i = 0; i < 9; i++) a[i] = cnt[offset + i];
+      const noPair = this._calcSuitNoPair(a);
+      const withPair = [-1, -1, -1, -1, -1];
+      let hasPair = false;
+      for (let i = 0; i < 9; i++) {
+        if (a[i] >= 2) {
+          hasPair = true;
+          a[i] -= 2;
+          const sub = this._calcSuitNoPair(a);
+          a[i] += 2;
+          for (let m = 0; m < 5; m++) {
+            if (sub[m] > withPair[m]) withPair[m] = sub[m];
+          }
+        }
+      }
+      return { noPair, withPair, hasPair };
+    },
+
+    // 精确计算任意手牌（支持 1~14 张、副露后残张及百搭万能牌）的向听数：
+    // -1 = 已胡牌型，0 = 听牌，1 = 一向听，2 = 两向听...
+    // 返回 { shanten, regular, seven }
+    calcShantenFromCounts(cnt, wild, handLen) {
+      const needMelds = Math.floor((handLen - 1) / 3);
+      const normalCount = handLen - wild;
+
+      const s0 = this._calcSuitPairAndNoPair(cnt, 0);
+      const s1 = this._calcSuitPairAndNoPair(cnt, 9);
+      const s2 = this._calcSuitPairAndNoPair(cnt, 18);
+
+      let wM = 0, wT = 0, windHasExact2 = false, windHas3 = false;
+      for (let i = 27; i < 31; i++) {
+        const c = cnt[i];
+        if (c >= 3) { wM++; windHas3 = true; }
+        else if (c === 2) { wT++; windHasExact2 = true; }
+      }
+
+      let bestReg = 8;
+      const evalCombo = (a0, a1, a2, wm, wt, hasHead) => {
+        for (let m0 = 0; m0 <= 4; m0++) {
+          const t0 = a0[m0];
+          if (t0 < 0) continue;
+          for (let m1 = 0; m1 <= 4 - m0; m1++) {
+            const t1 = a1[m1];
+            if (t1 < 0) continue;
+            for (let m2 = 0; m2 <= 4 - m0 - m1; m2++) {
+              const t2 = a2[m2];
+              if (t2 < 0) continue;
+              const m = Math.min(needMelds, m0 + m1 + m2 + wm);
+              const remM = needMelds - m;
+              const u = Math.min(t0 + t1 + t2 + wt, remM);
+              const usedNormal = 3 * m + 2 * hasHead + 2 * u;
+              const freeNormal = normalCount > usedNormal ? (normalCount - usedNormal) : 0;
+              const needSlots = (remM - u) + (1 - hasHead);
+              const tilesToWin = u + (remM - u) * 3 + (1 - hasHead) * 2 - Math.min(freeNormal, needSlots);
+              const sh = tilesToWin - wild - 1;
+              if (sh < bestReg) bestReg = sh;
+            }
+          }
+        }
+      };
+
+      evalCombo(s0.noPair, s1.noPair, s2.noPair, wM, wT, 0);
+      if (s0.hasPair) evalCombo(s0.withPair, s1.noPair, s2.noPair, wM, wT, 1);
+      if (s1.hasPair) evalCombo(s0.noPair, s1.withPair, s2.noPair, wM, wT, 1);
+      if (s2.hasPair) evalCombo(s0.noPair, s1.noPair, s2.withPair, wM, wT, 1);
+      if (windHasExact2) evalCombo(s0.noPair, s1.noPair, s2.noPair, wM, wT - 1, 1);
+      else if (windHas3) evalCombo(s0.noPair, s1.noPair, s2.noPair, wM - 1, wT, 1);
+
+      if (bestReg < -1) bestReg = -1;
+
+      // 苏州麻将七小对向听数（四张同牌可计作两对，仅门前 13/14 张手牌有效）
+      let bestSeven = 99;
+      if (handLen >= 13) {
+        let pairs = 0, singles = 0;
+        for (let i = 0; i < 31; i++) {
+          pairs += (cnt[i] >> 1);
+          singles += (cnt[i] & 1);
+        }
+        const remPairs = Math.max(0, 7 - pairs);
+        const tilesToWin7 = remPairs * 2 - Math.min(singles, remPairs);
+        bestSeven = Math.max(-1, tilesToWin7 - wild - 1);
+      }
+
+      return {
+        shanten: bestSeven < bestReg ? bestSeven : bestReg,
+        regular: bestReg,
+        seven: bestSeven
+      };
+    },
+
+    calcShanten(handCards) {
+      const { cnt, wild } = this.toCounts(handCards);
+      return this.calcShantenFromCounts(cnt, wild, handCards.length);
     }
   };
 
   /* =========================================================================
-   * 七、三档不作弊 AI 引擎
+   * 七、五档不作弊 AI 引擎（新手 / 休闲 / 进阶 / 高手 / 雀神 + 角色性格倾向）
    * ========================================================================= */
+  const VALID_AI_LEVELS = new Set(['novice', 'easy', 'normal', 'expert', 'hard']);
+
   const AI = {
+    // 经大规模随机牌墙模拟标定的性格参数：保证三家打法特征鲜明且期望积分无显著差异
+    PERSONA_CFG: {
+      // 姑苏阿婆：防守倾向（偏好熟牌与安全张，高危时克制生张中张放炮）
+      defHeur: { safe2: 4.8, safe1: 2.2, rawMid: 7.2, rawEdge: 2.2, tingSafe: 1.8 },
+      defGod:  { safe2: 125, safe1: 54, rawMid: 95, tingSafe: 38, lateMult: 1.60 },
+      // 金鸡湖雀圣：大番规划倾向（偏向清/混一色、碰碰胡、七小对、一条龙与高番听口）
+      fanHeur: { flushOffSuit: 7.5, flushKeep: 5.0, pairKeep: 4.2, sevenSingle: 6.0, dragonKeep: 3.5, tingFanWeight: 0.65 },
+      fanGod:  { pureFlush: 540, halfFlush: 320, suitBuild: 140, sevenBonus: 580, pongHandBonus: 260, dragonBonus: 160, waitFanMult: 16.0 },
+      // 百搭模式（baida）雀圣专属大番规划参数：专注高番多面听、百搭一条龙(+10花)、豪华七小对(+20花)与高完成度清/混一色，避免盲目退向听
+      fanGodBaida: { pureFlushNear: 1050, pureFlush: 600, pureFlushBuild: 260, halfFlushNear: 520, halfFlush: 280, seven1: 920, seven2: 460, luxurySevenBonus: 540, pongHandBonus: 420, dragonDone: 960, dragonNear: 520, waitFanMult: 26.0, bigFanWaitBonus: 95 }
+    },
+
+    // 按实际角色身份返回性格倾向（新手级别所有 AI 均无特定倾向）
+    getPersona(pIdx, level = State.settings.aiLevel) {
+      if (level === 'novice') return 'balanced';
+      const profId = (typeof Net !== 'undefined' && Net.getSeatProfileId) ? Net.getSeatProfileId(pIdx) : pIdx;
+      if (profId === 2) return 'defense'; // 姑苏阿婆：防守倾向
+      if (profId === 3) return 'bigfan';  // 金鸡湖雀圣：大番规划倾向
+      return 'balanced';                  // 虎丘书生（及军师/默认）：无特定倾向
+    },
+
+    // 仅基于桌面公开可见信息评估牌河安全度与他家进攻威胁度（0~2）
+    _getTableSafety(pIdx) {
+      const riverCounts = new Int8Array(31);
+      const oppRiverCounts = new Int8Array(31);
+      let maxOppMeld = 0;
+      let maxOppFlower = 0;
+      for (let i = 0; i < State.players.length; i++) {
+        const pl = State.players[i];
+        if (!pl) continue;
+        for (const dt of pl.discards) {
+          const di = TYPE_INDEX[dt];
+          if (di !== undefined) {
+            riverCounts[di]++;
+            if (i !== pIdx) oppRiverCounts[di]++;
+          }
+        }
+        if (i !== pIdx) {
+          if (pl.melds.length > maxOppMeld) maxOppMeld = pl.melds.length;
+          const fl = pl.flowers.length + Rules.calcSoftFlowers(pl, []);
+          if (fl > maxOppFlower) maxOppFlower = fl;
+        }
+      }
+      let oppThreat = 0;
+      if (State.deck.length < 58 || maxOppMeld >= 1 || maxOppFlower >= 3) oppThreat = 1;
+      if (State.deck.length < 36 || maxOppMeld >= 2 || (maxOppMeld >= 1 && maxOppFlower >= 4)) oppThreat = 2;
+      return { riverCounts, oppRiverCounts, oppThreat };
+    },
+
+    // 统计手牌+副露的清/混一色、对子刻子与一条龙潜力（用于大番规划）
+    _analyzeBigFan(p, cnt, wild) {
+      const suitCounts = [0, 0, 0];
+      const suitDistinct = [0, 0, 0];
+      let windCnt = 0;
+      let pairs = 0, trips = 0;
+      for (let s = 0; s < 3; s++) {
+        for (let n = 0; n < 9; n++) {
+          const c = cnt[s * 9 + n];
+          suitCounts[s] += c;
+          if (c > 0) suitDistinct[s]++;
+          if (c >= 3) trips++;
+          else if (c === 2) pairs++;
+        }
+      }
+      for (let i = 27; i < 31; i++) {
+        const c = cnt[i];
+        windCnt += c;
+        if (c >= 3) trips++;
+        else if (c === 2) pairs++;
+      }
+      for (const ml of p.melds) {
+        if (WIND_SET.has(ml.tile)) { windCnt += 3; trips++; }
+        else if (/^[1-9]/.test(ml.tile)) {
+          const si = TYPE_INDEX[ml.tile];
+          if (si !== undefined) { suitCounts[Math.floor(si / 9)] += 3; trips++; }
+        }
+      }
+      let domSuit = 0;
+      if (suitCounts[1] > suitCounts[domSuit]) domSuit = 1;
+      if (suitCounts[2] > suitCounts[domSuit]) domSuit = 2;
+      const maxSuit = suitCounts[domSuit];
+      const maxDistinct = Math.max(suitDistinct[0], suitDistinct[1], suitDistinct[2]);
+      return { domSuit, maxSuit, windCnt, pairs, trips, pairTripTotal: pairs + trips, maxDistinct, suitDistinct };
+    },
+
+    // 雀神级 AI 专用：精确向听数 + 全阶段有效进张（Ukeire）+ 角色性格倾向与番花安全度综合决策
+    _chooseDiscardGod(pIdx, hand, visible, persona = 'balanced') {
+      const p = State.players[pIdx];
+      const unique = [...new Set(hand)].filter(t => t !== '百搭');
+      if (unique.length === 0) return hand[0];
+      if (unique.length === 1) return unique[0];
+
+      const isBaida = State.settings.ruleMode === 'baida';
+      const enableExpanded = State.settings.ruleMode === 'expanded' || isBaida;
+      const maxTypeIdx = isBaida ? 32 : 31;
+      const remWall = new Int8Array(32);
+      for (let i = 0; i < 31; i++) {
+        const seen = visible[NORMAL_TYPES[i]] || 0;
+        remWall[i] = seen >= 4 ? 0 : (4 - seen);
+      }
+      remWall[31] = isBaida ? Math.max(0, 4 - (visible['百搭'] || 0)) : 0;
+
+      const { riverCounts, oppRiverCounts, oppThreat } = this._getTableSafety(pIdx);
+
+      const { cnt: baseCnt, wild: baseWild } = Rules.toCounts(hand);
+      const remLen = hand.length - 1;
+      const isWulong = !!(State.activeJinnang && State.activeJinnang.id === 'wulong');
+      const needZimoFl = isWulong ? 5 : 3;
+      const curHard = p.flowers.length;
+      const openMeldCount = p.melds.length;
+      const lateStage = State.deck.length < 44 || State.players.some((pl, idx) => idx !== pIdx && pl.melds.length >= 2);
+      const cfgDef = this.PERSONA_CFG.defGod;
+      const cfgFan = this.PERSONA_CFG.fanGod;
+
+      // 第一步：评估所有候选弃牌的精确向听数
+      const evals = [];
+      let minShanten = 99;
+      for (const t of unique) {
+        const tIdx = TYPE_INDEX[t];
+        if (tIdx === undefined) continue;
+        baseCnt[tIdx]--;
+        const shInfo = Rules.calcShantenFromCounts(baseCnt, baseWild, remLen);
+        baseCnt[tIdx]++;
+        if (shInfo.shanten < minShanten) minShanten = shInfo.shanten;
+        evals.push({ tile: t, tIdx, shInfo });
+      }
+
+      // 第二步：计算有效进张（所有最优向听候选必算；亦评估 minShanten + 1 以便大番/防守权衡）
+      let bestTile = evals[0].tile;
+      let bestScore = -Infinity;
+
+      for (const item of evals) {
+        const { tile, tIdx, shInfo } = item;
+        const sh = shInfo.shanten;
+        if (sh > minShanten + 1) continue;
+
+        baseCnt[tIdx]--;
+        const remHand = hand.slice();
+        remHand.splice(remHand.indexOf(tile), 1);
+
+        let ukeireTiles = 0;      // 有效进张总剩余张数（严格扣除牌面可见张）
+        let ukeireTypes = 0;      // 有效进张种类数
+        let winnableWaitTiles = 0;// 听牌时已满足三摸四铳/番型起胡条件的有效听张数
+        let waitFanBonus = 0;     // 听牌期望番花加权
+        let bigFanWaitTiles = 0;  // 百搭模式雀圣专用：可触发大番（清/混一色、一条龙、七小对、碰碰胡等）的有效听张数
+        const isBaidaBigFan = isBaida && persona === 'bigfan';
+
+        if (sh === 0) {
+          for (let i = 0; i < maxTypeIdx; i++) {
+            const drawRem = remWall[i];
+            if (drawRem <= 0) continue;
+            if (i < 31 && baseCnt[i] >= 4) continue;
+            const candTile = i === 31 ? '百搭' : NORMAL_TYPES[i];
+            if (i < 31) baseCnt[i]++;
+            const nextSh = Rules.calcShantenFromCounts(baseCnt, i === 31 ? baseWild + 1 : baseWild, remLen + 1).shanten;
+            if (i < 31) baseCnt[i]--;
+            if (nextSh === -1) {
+              const testHand = [...remHand, candTile];
+              if (Rules.canFormHuShape(testHand)) {
+                ukeireTiles += drawRem;
+                ukeireTypes++;
+                const prevHand = p.hand;
+                p.hand = remHand;
+                const fans = Rules.evaluateFans(pIdx, candTile, { isZimo: true });
+                p.hand = prevHand;
+                const soft = Rules.calcSoftFlowers(p, testHand);
+                const fanFl = fans.reduce((s, f) => s + f.flowers, 0);
+                const canActuallyWin = fans.length > 0 || (curHard + soft) >= needZimoFl;
+                if (canActuallyWin) {
+                  winnableWaitTiles += drawRem;
+                  const fanCap = isBaidaBigFan ? 55 : 30;
+                  waitFanBonus += drawRem * Math.min(fanCap, fanFl + soft * 0.6);
+                  if (isBaidaBigFan && fans.some(f => f.flowers >= 10 || f.name === '混一色' || f.name === '碰碰胡' || f.name === '大吊车')) {
+                    bigFanWaitTiles += drawRem;
+                  }
+                }
+              }
+            }
+          }
+        } else {
+          for (let i = 0; i < maxTypeIdx; i++) {
+            const drawRem = remWall[i];
+            if (drawRem <= 0) continue;
+            if (i < 31 && baseCnt[i] >= 4) continue;
+            if (i < 31) baseCnt[i]++;
+            const nextSh = Rules.calcShantenFromCounts(baseCnt, i === 31 ? baseWild + 1 : baseWild, remLen + 1).shanten;
+            if (i < 31) baseCnt[i]--;
+            if (nextSh < sh) {
+              ukeireTiles += drawRem;
+              ukeireTypes++;
+            }
+          }
+        }
+
+        // 综合评分：向听数第一优先，有效进张数第二优先
+        let score = -sh * 10000;
+        const cfgFanBaida = this.PERSONA_CFG.fanGodBaida;
+        const fanMult = isBaidaBigFan ? cfgFanBaida.waitFanMult : (persona === 'bigfan' ? cfgFan.waitFanMult : 4.5);
+        if (sh === 0) {
+          if (isBaidaBigFan) {
+            // 百搭雀圣听牌估值：有效听张超过 12 张后按边际递减计分，优先将溢出听张转化为高番/大番听口
+            const effWaitScore = winnableWaitTiles <= 12
+              ? winnableWaitTiles * 220
+              : 12 * 220 + (winnableWaitTiles - 12) * 95;
+            score += effWaitScore + (ukeireTiles - winnableWaitTiles) * 45 + ukeireTypes * 18 + waitFanBonus * fanMult + bigFanWaitTiles * cfgFanBaida.bigFanWaitBonus;
+          } else {
+            score += winnableWaitTiles * 220 + (ukeireTiles - winnableWaitTiles) * 45 + ukeireTypes * 18 + waitFanBonus * fanMult;
+          }
+        } else {
+          if (isBaidaBigFan) {
+            // 百搭雀圣非听牌估值：手握百搭进张常达 30~70 张，超过 20 张后边际收益递减，让真大番路线在同向听下脱颖而出
+            const effUkeScore = ukeireTiles <= 20
+              ? ukeireTiles * 120
+              : 20 * 120 + (ukeireTiles - 20) * 55;
+            score += effUkeScore + ukeireTypes * 12;
+          } else {
+            score += ukeireTiles * 120 + ukeireTypes * 12;
+          }
+        }
+
+        // 苏州麻将特色战略加权（风刻软花 / 清混一色 / 七小对 / 碰碰胡）
+        const bf = this._analyzeBigFan(p, baseCnt, baseWild);
+        const curSoft = Rules.calcSoftFlowers(p, remHand);
+
+        if (isBaidaBigFan) {
+          // 百搭模式·金鸡湖雀圣专属策略：高完成度清/混一色、百搭一条龙(+10花)、豪华七小对(+20花)与高番听口
+          const isOffSuitDisc = tIdx < 27 && Math.floor(tIdx / 9) !== bf.domSuit;
+          const isLoneWindDisc = tIdx >= 27 && baseCnt[tIdx] === 0;
+          if (bf.maxSuit + baseWild >= 11 && bf.windCnt === 0) {
+            score += cfgFanBaida.pureFlushNear;
+            // 仅当只剩 1 张杂牌（纯一色含百搭 >= 12 张）且进张充裕时，允许小幅让 1 向听直接锁清一色(+10花)
+            if (bf.maxSuit + baseWild >= 12 && minShanten >= 1 && sh === minShanten + 1 && State.deck.length >= 40 && (isOffSuitDisc || isLoneWindDisc) && ukeireTiles >= 16) {
+              score += 9400;
+            }
+          } else if (bf.maxSuit + baseWild >= 10 && bf.windCnt === 0) {
+            score += cfgFanBaida.pureFlush;
+          } else if (bf.maxSuit + baseWild >= 9 && bf.windCnt === 0) {
+            score += cfgFanBaida.pureFlushBuild;
+          } else if (bf.maxSuit + bf.windCnt + baseWild >= 11) {
+            score += cfgFanBaida.halfFlushNear;
+          } else if (bf.maxSuit + bf.windCnt + baseWild >= 10) {
+            score += cfgFanBaida.halfFlush;
+          }
+
+          // 百搭七小对 / 豪华七小对：手握百搭+暗刻/对子群时，重点冲刺 +10/+20/+40 花
+          if (openMeldCount === 0 && shInfo.seven <= shInfo.regular && shInfo.seven <= 2) {
+            score += shInfo.seven <= 1 ? cfgFanBaida.seven1 : cfgFanBaida.seven2;
+            if (baseWild >= 1 && bf.trips >= 1) {
+              score += shInfo.seven <= 1 ? cfgFanBaida.luxurySevenBonus : Math.round(cfgFanBaida.luxurySevenBonus * 0.5);
+            }
+          }
+          // 百搭碰碰胡
+          if (bf.trips + Math.floor(baseWild / 2) >= 2 && bf.pairs >= 2) {
+            score += cfgFanBaida.pongHandBonus;
+          }
+          // 百搭一条龙(+10花)：结合百搭补缺点数，优先保留 1~9 凑龙主花色
+          let dragonSuit = 0;
+          if (bf.suitDistinct[1] > bf.suitDistinct[dragonSuit]) dragonSuit = 1;
+          if (bf.suitDistinct[2] > bf.suitDistinct[dragonSuit]) dragonSuit = 2;
+          const dragonReach = bf.suitDistinct[dragonSuit] + baseWild;
+          const brokeDragonRank = tIdx < 27 && Math.floor(tIdx / 9) === dragonSuit && baseCnt[tIdx] === 0;
+          if (!brokeDragonRank && bf.suitDistinct[dragonSuit] >= 6 && dragonReach >= 9) {
+            score += cfgFanBaida.dragonDone;
+          } else if (!brokeDragonRank && bf.suitDistinct[dragonSuit] >= 6 && dragonReach === 8) {
+            score += cfgFanBaida.dragonNear;
+          }
+        } else if (persona === 'bigfan') {
+          // 经典 / 拓番模式·金鸡湖雀圣（保持 v3.2 标定参数完全不变）
+          const isOffSuitDisc = tIdx < 27 && Math.floor(tIdx / 9) !== bf.domSuit;
+          const isLoneWindDisc = tIdx >= 27 && baseCnt[tIdx] === 0;
+          if (bf.maxSuit + baseWild >= 10 && bf.windCnt === 0) {
+            score += cfgFan.pureFlush;
+            // 极强清一色胚子（纯一色 >= 10 张、尚未听牌且牌墙充裕）允许小幅让 1 向听换清一色(+10花)主线
+            if (minShanten >= 1 && sh <= 2 && sh === minShanten + 1 && State.deck.length >= 42 && (isOffSuitDisc || isLoneWindDisc) && ukeireTiles >= 9) {
+              score += 9920;
+            }
+          } else if (bf.maxSuit + bf.windCnt + baseWild >= 11) {
+            score += cfgFan.halfFlush;
+          } else if (bf.maxSuit + baseWild >= 8) {
+            score += cfgFan.suitBuild;
+          }
+
+          if (openMeldCount === 0 && shInfo.seven <= shInfo.regular && shInfo.seven <= 2) {
+            score += shInfo.seven <= 1 ? cfgFan.sevenBonus : Math.round(cfgFan.sevenBonus * 0.65);
+          }
+          if (bf.trips >= 2 && bf.pairs >= 2) {
+            score += cfgFan.pongHandBonus;
+          }
+          if (enableExpanded && bf.maxDistinct >= 7) {
+            score += cfgFan.dragonBonus;
+          }
+        } else {
+          if (bf.maxSuit + baseWild >= 10 && bf.windCnt === 0) score += 95;
+          else if (bf.maxSuit + bf.windCnt + baseWild >= 11) score += 55;
+          else if (bf.maxSuit + baseWild >= 8) score += 18;
+          if (openMeldCount === 0 && shInfo.seven <= shInfo.regular && shInfo.seven <= 2) {
+            score += 36;
+          }
+        }
+
+        // 花数不足（未达三摸四铳）时更重视风牌软花
+        if (curHard + curSoft < needZimoFl) {
+          let windPairs = 0, windTrips = 0;
+          for (let i = 27; i < 31; i++) {
+            if (baseCnt[i] >= 3) windTrips++;
+            else if (baseCnt[i] === 2) windPairs++;
+          }
+          score += windTrips * 48 + windPairs * 22;
+        }
+
+        // 同向听、同进张时的弃牌精细偏好：优先舍孤风/幺九，保留中张改良能力
+        if (tIdx >= 27) {
+          score += (baseCnt[tIdx] === 0 ? 10 : -8);
+        } else {
+          const num = (tIdx % 9) + 1;
+          if (num === 1 || num === 9) score += 6;
+          else if (num === 2 || num === 8) score += 2.5;
+          else score -= 3;
+        }
+
+        // 安全度处理：基准 AI 仅在中后期微调；姑苏阿婆全程带防守倾向并在有威胁时加大熟张权重
+        if (tIdx < 31) {
+          const rc = riverCounts[tIdx];
+          const orc = oppRiverCounts[tIdx];
+          if (persona === 'defense') {
+            const mult = oppThreat >= 2 ? cfgDef.lateMult : (oppThreat === 1 ? 1.0 : 0.45);
+            if (sh === 0) {
+              if (orc >= 1 || rc >= 2) score += cfgDef.tingSafe * mult;
+              else if (tIdx < 27 && (tIdx % 9) >= 2 && (tIdx % 9) <= 6 && rc === 0) score -= cfgDef.tingSafe * 0.65 * mult;
+            } else {
+              if (rc >= 2 || orc >= 2) score += cfgDef.safe2 * mult;
+              else if (rc === 1 || orc === 1) score += cfgDef.safe1 * mult;
+              else if (oppThreat >= 1 && tIdx < 27 && (tIdx % 9) >= 2 && (tIdx % 9) <= 6) {
+                score -= cfgDef.rawMid * mult;
+              }
+            }
+          } else if (lateStage) {
+            if (rc >= 2) score += 14;
+            else if (rc === 1) score += 6;
+          }
+        }
+
+        baseCnt[tIdx]++;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestTile = tile;
+        }
+      }
+
+      return bestTile;
+    },
+
     chooseDiscard(pIdx, level = State.settings.aiLevel) {
       const p = State.players[pIdx];
       const hand = p.hand;
+      if (!hand || hand.length === 0) return null;
+
+      // 1) 新手级别（强度最低，所有角色均无性格倾向）：一定概率（55%）随机打出一张非百搭手牌
+      if (level === 'novice') {
+        const nonWild = hand.filter(t => t !== '百搭');
+        const pool = nonWild.length > 0 ? nonWild : hand;
+        if (Math.random() < 0.55) {
+          return pool[Math.floor(Math.random() * pool.length)];
+        }
+      }
+
       const visible = Rules.getVisibleCounts(pIdx);
+      const persona = this.getPersona(pIdx, level);
+
+      // 5) 雀神级别（全新最强）：精确向听数 + 开局至听牌全阶段有效进张引擎
+      if (level === 'hard') {
+        return this._chooseDiscardGod(pIdx, hand, visible, persona);
+      }
+
       const unique = [...new Set(hand)];
+      const safety = persona === 'defense' ? this._getTableSafety(pIdx) : null;
+      const cfgDef = this.PERSONA_CFG.defHeur;
+      const cfgFan = this.PERSONA_CFG.fanHeur;
+      // 休闲档启发式权重较浅，性格系数按比例缩放以防过度偏移牌效
+      const pScale = level === 'easy' ? 0.55 : 1.0;
 
       // 优先检查能否打出某张直接进入听牌
-      let bestTingTile = null, bestTingCnt = -1;
+      let bestTingTile = null, bestTingScore = -Infinity;
       for (const t of unique) {
         if (t === '百搭') continue;
         const idx = hand.indexOf(t);
         const rem = hand.slice(0, idx).concat(hand.slice(idx + 1));
         const waits = Rules.getListening(pIdx, rem);
         if (waits.length > 0) {
-          const sumRem = waits.reduce((s, x) => s + x.rem, 0);
-          if (sumRem > bestTingCnt) { bestTingCnt = sumRem; bestTingTile = t; }
+          let tingScore = waits.reduce((s, x) => s + x.rem, 0);
+          if (persona === 'defense' && safety) {
+            const ti = TYPE_INDEX[t];
+            if (ti !== undefined) {
+              const rc = safety.riverCounts[ti];
+              if (rc >= 2) tingScore += cfgDef.tingSafe;
+              else if (rc === 1) tingScore += cfgDef.tingSafe * 0.55;
+            }
+          } else if (persona === 'bigfan') {
+            const prevHand = p.hand;
+            p.hand = rem;
+            let fanVal = 0;
+            for (const w of waits) {
+              if (w.rem <= 0) continue;
+              const fs = Rules.evaluateFans(pIdx, w.tile, { isZimo: true });
+              fanVal += w.rem * fs.reduce((acc, f) => acc + f.flowers, 0);
+            }
+            p.hand = prevHand;
+            tingScore += fanVal * cfgFan.tingFanWeight / Math.max(1, waits.length);
+          }
+          if (tingScore > bestTingScore) { bestTingScore = tingScore; bestTingTile = t; }
         }
       }
-      if (bestTingTile && (level !== 'easy' || Math.random() < 0.7)) {
-        return bestTingTile;
+      if (bestTingTile) {
+        if (level === 'novice') {
+          if (Math.random() < 0.35) return bestTingTile;
+        } else if (level !== 'easy' || Math.random() < 0.7) {
+          return bestTingTile;
+        }
       }
+
+      const { cnt: fullCnt, wild: fullWild } = persona === 'bigfan' ? Rules.toCounts(hand) : { cnt: null, wild: 0 };
+      const bfFull = persona === 'bigfan' ? this._analyzeBigFan(p, fullCnt, fullWild) : null;
+      const enableExpanded = State.settings.ruleMode === 'expanded' || State.settings.ruleMode === 'baida';
 
       let worstTile = unique.find(t => t !== '百搭') || hand[0];
       let worstScore = Infinity;
@@ -5939,7 +6568,8 @@
         if (t === '百搭') continue;
         const idx = hand.indexOf(t);
         const rem = hand.slice(0, idx).concat(hand.slice(idx + 1));
-        let keepScore = -Rules.handQuality(rem) * (level === 'easy' ? 0.5 : 1.3);
+        const qWeight = level === 'novice' ? 0.35 : (level === 'easy' ? 0.5 : 1.3);
+        let keepScore = -Rules.handQuality(rem) * qWeight;
 
         const cntSelf = hand.filter(c => c === t).length;
         if (cntSelf >= 3) keepScore += 28;
@@ -5953,7 +6583,8 @@
           if (hand.includes((n - 2) + s) || hand.includes((n + 2) + s)) keepScore += 5;
         }
 
-        if (level === 'hard') {
+        // 4) 高手级别（原雀神算法完整保留）：结合可见现张与同花色一色倾向
+        if (level === 'expert') {
           const seenCnt = visible[t] || 0;
           if (seenCnt >= 3) keepScore -= 7;
           if (/^[1-9]/.test(t)) {
@@ -5961,7 +6592,44 @@
             if (sameSuit >= 7) keepScore += 8;
           }
         }
+
+        // 角色性格倾向（休闲 / 进阶 / 高手均生效；虎丘书生与新手无特定倾向）
+        if (persona === 'defense' && safety) {
+          const ti = TYPE_INDEX[t];
+          if (ti !== undefined) {
+            const rc = safety.riverCounts[ti];
+            const mult = (safety.oppThreat >= 2 ? 1.35 : (safety.oppThreat === 1 ? 1.0 : 0.45)) * pScale;
+            if (rc >= 2) keepScore -= cfgDef.safe2 * mult;
+            else if (rc === 1) keepScore -= cfgDef.safe1 * mult;
+            else if (safety.oppThreat >= 1 && ti < 27) {
+              const num = (ti % 9) + 1;
+              if (num >= 3 && num <= 7) keepScore += cfgDef.rawMid * mult;
+              else if (num === 2 || num === 8) keepScore += cfgDef.rawEdge * mult;
+            }
+          }
+        } else if (persona === 'bigfan' && bfFull) {
+          const ti = TYPE_INDEX[t];
+          const isNum = ti !== undefined && ti < 27;
+          const tSuit = isNum ? Math.floor(ti / 9) : -1;
+          // 清一色 / 混一色倾向：主花色足够集中（>= 8 张）时积极清掉杂色牌
+          if (bfFull.maxSuit + fullWild >= 8) {
+            if (isNum && tSuit === bfFull.domSuit) keepScore += cfgFan.flushKeep * pScale;
+            else if (isNum && tSuit !== bfFull.domSuit) keepScore -= cfgFan.flushOffSuit * pScale;
+            else if (!isNum && bfFull.maxSuit + fullWild >= 9 && bfFull.windCnt <= 2) keepScore -= cfgFan.flushOffSuit * 0.65 * pScale;
+          }
+          // 碰碰胡 / 七小对倾向：对子与刻子集中时珍惜对子/刻子，优先舍孤单张
+          if ((bfFull.trips >= 2 && bfFull.pairs >= 2) || (p.melds.length === 0 && bfFull.pairs >= 4)) {
+            if (cntSelf >= 2) keepScore += cfgFan.pairKeep * pScale;
+            else if (p.melds.length === 0 && bfFull.pairs >= 4) keepScore -= cfgFan.sevenSingle * pScale;
+          }
+          // 一条龙倾向（拓番 / 百搭模式）
+          if (enableExpanded && isNum && bfFull.suitDistinct[tSuit] >= 6 && cntSelf === 1) {
+            keepScore += cfgFan.dragonKeep * pScale;
+          }
+        }
+
         if (level === 'easy') keepScore += (Math.random() - 0.5) * 18;
+        else if (level === 'novice') keepScore += (Math.random() - 0.5) * 32;
 
         if (keepScore < worstScore) { worstScore = keepScore; worstTile = t; }
       }
@@ -5972,12 +6640,90 @@
       const p = State.players[pIdx];
       if (p.passedPong.has(tile) || tile === '百搭') return false;
       if (p.hand.filter(c => c === tile).length < 2) return false;
+      const lv = State.settings.aiLevel;
+
+      // 新手级别：无特定倾向，低效随机碰牌
+      if (lv === 'novice') {
+        return WIND_SET.has(tile) ? Math.random() < 0.65 : Math.random() < 0.45;
+      }
+
+      const persona = this.getPersona(pIdx, lv);
+
+      // 雀神级别：基于精确向听数变化 + 门清/七对保护 + 角色性格权衡
+      if (lv === 'hard') {
+        const beforeInfo = Rules.calcShanten(p.hand);
+        const afterHand = [...p.hand];
+        for (let i = 0; i < 2; i++) afterHand.splice(afterHand.indexOf(tile), 1);
+        const uniqueAfter = [...new Set(afterHand)].filter(x => x !== '百搭');
+        let bestAfterSh = 99;
+        for (const dt of uniqueAfter) {
+          const i = afterHand.indexOf(dt);
+          const rem = afterHand.slice(0, i).concat(afterHand.slice(i + 1));
+          const sh = Rules.calcShanten(rem).shanten;
+          if (sh < bestAfterSh) bestAfterSh = sh;
+        }
+        if (beforeInfo.shanten === 0) return false;
+        const isBaidaPong = State.settings.ruleMode === 'baida';
+        if (p.melds.length === 0 && beforeInfo.seven <= 1 && beforeInfo.seven <= beforeInfo.regular) return false;
+        if (persona === 'bigfan' && !isBaidaPong && p.melds.length === 0 && !WIND_SET.has(tile) && beforeInfo.seven <= 2 && beforeInfo.seven <= beforeInfo.regular) return false;
+
+        const isWulong = !!(State.activeJinnang && State.activeJinnang.id === 'wulong');
+        const needFl = isWulong ? 5 : 3;
+        const curFl = p.flowers.length + Rules.calcSoftFlowers(p);
+
+        if (WIND_SET.has(tile)) {
+          return bestAfterSh <= beforeInfo.shanten;
+        }
+        if (bestAfterSh < beforeInfo.shanten) {
+          if (persona === 'bigfan') {
+            const { cnt, wild } = Rules.toCounts(p.hand);
+            const bf = this._analyzeBigFan(p, cnt, wild);
+            const ti = TYPE_INDEX[tile];
+            if (isBaidaPong) {
+              // 百搭模式：推进清一色/混一色/碰碰胡且降低向听时积极碰牌成型
+              const matchesFlush = ti !== undefined && ti < 27 && Math.floor(ti / 9) === bf.domSuit && (bf.maxSuit + wild >= 9) && (p.melds.length > 0 || bf.windCnt === 0 || bf.maxSuit + bf.windCnt + wild >= 10);
+              const strongPongPong = (bf.trips + Math.floor(wild / 2) >= 2) && bf.pairs >= 2;
+              if (matchesFlush || strongPongPong) return true;
+            } else {
+              const matchesPureFlush = ti !== undefined && ti < 27 && Math.floor(ti / 9) === bf.domSuit && (bf.maxSuit + wild >= 9) && (p.melds.length > 0 || bf.windCnt === 0);
+              const strongPongPong = bf.trips >= 2 && bf.pairs >= 2 && (p.melds.length > 0 || curFl >= needFl);
+              if (matchesPureFlush || strongPongPong) return true;
+            }
+          }
+          if (p.melds.length > 0 || curFl >= needFl || bestAfterSh === 0) return true;
+          return bestAfterSh <= 1 && curFl >= needFl - 1;
+        }
+        if (persona === 'bigfan' && !isBaidaPong && p.melds.length > 0 && bestAfterSh === beforeInfo.shanten && beforeInfo.shanten <= 2) {
+          const { cnt, wild } = Rules.toCounts(p.hand);
+          const bf = this._analyzeBigFan(p, cnt, wild);
+          const ti = TYPE_INDEX[tile];
+          const matchesPureFlush = ti !== undefined && ti < 27 && Math.floor(ti / 9) === bf.domSuit && (bf.maxSuit + wild >= 10) && bf.windCnt === 0;
+          const strongPongPong = bf.trips >= 2 && bf.pairs >= 2;
+          if (matchesPureFlush || strongPongPong) return true;
+        }
+        return false;
+      }
+
+      // 休闲 / 进阶 / 高手：在原有碰牌算法基础上保护七小对/门清并微调性格
+      if (persona === 'bigfan' && p.melds.length === 0) {
+        const { cnt, wild } = Rules.toCounts(p.hand);
+        const bf = this._analyzeBigFan(p, cnt, wild);
+        if (bf.pairs >= 5) return false; // 保护七小对大番
+      }
       if (WIND_SET.has(tile)) return true;
-      if (State.settings.aiLevel === 'easy') return Math.random() < 0.72;
+      if (lv === 'easy') return Math.random() < 0.72;
       const before = Rules.handQuality(p.hand);
       const afterHand = [...p.hand];
       for (let i = 0; i < 2; i++) afterHand.splice(afterHand.indexOf(tile), 1);
-      const after = Rules.handQuality(afterHand) + 30;
+      let after = Rules.handQuality(afterHand) + 30;
+      if (persona === 'bigfan' && p.melds.length > 0) {
+        const { cnt, wild } = Rules.toCounts(p.hand);
+        const bf = this._analyzeBigFan(p, cnt, wild);
+        const ti = TYPE_INDEX[tile];
+        if ((bf.trips >= 2 && bf.pairs >= 2) || (ti !== undefined && ti < 27 && Math.floor(ti / 9) === bf.domSuit && bf.maxSuit >= 8)) {
+          after += 4;
+        }
+      }
       return after >= before - 2;
     }
   };
@@ -6051,6 +6797,7 @@
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       if (raw.settings) Object.assign(State.settings, raw.settings);
+      if (!VALID_AI_LEVELS.has(State.settings.aiLevel)) State.settings.aiLevel = 'normal';
       if (!raw.v28BgmMigrated) {
         State.settings.bgm = true;
       }
@@ -7672,7 +8419,7 @@
       if (State.matchMode === 'online' || Net.isOnline()) return;
       const mySeat = Net.mySeat;
       if (State.phase !== 'playing' || State.inputLocked || State.turn !== mySeat || State.pendingClaim) return;
-      const tile = AI.chooseDiscard(mySeat);
+      const tile = AI.chooseDiscard(mySeat, 'hard');
       State.advisorTile = tile;
       const tip = document.getElementById('advisorTip');
       tip.innerHTML = `💡 军师建议打出 <b style="color:var(--gold-hi);">${tile}</b>`;
@@ -8341,6 +9088,7 @@
         const av = document.getElementById('av' + i);
         if (av) av.innerHTML = getAvatarSVG(i);
       }
+      this.bindAvatarBios();
       this.renderThemeGrid();
       this.renderEmojiBar();
       this.syncSettingsUI();
@@ -8348,6 +9096,113 @@
         makePlayers(false);
       }
       this.renderAll();
+    },
+
+    _avatarBioTimer: null,
+    _avatarBioDisp: null,
+    _avatarBioBound: false,
+
+    bindAvatarBios() {
+      if (this._avatarBioBound) return;
+      this._avatarBioBound = true;
+      for (let disp = 0; disp < 4; disp++) {
+        const av = document.getElementById('av' + disp);
+        if (!av) continue;
+        av.addEventListener('click', e => {
+          e.stopPropagation();
+          this.showAvatarBio(disp);
+        });
+        av.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            this.showAvatarBio(disp);
+          }
+        });
+      }
+      document.addEventListener('pointerdown', e => {
+        if (this._avatarBioDisp === null) return;
+        const t = e.target;
+        if (t && t.closest && t.closest('.pcard .avatar')) return;
+        this.hideAvatarBio();
+      }, { passive: true });
+      window.addEventListener('resize', () => this.hideAvatarBio());
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && this._avatarBioDisp !== null) this.hideAvatarBio();
+      });
+    },
+
+    showAvatarBio(disp) {
+      const tip = document.getElementById('avatarBioTip');
+      const avEl = document.getElementById('av' + disp);
+      if (!tip || !avEl) return;
+      if (this._avatarBioDisp === disp && tip.classList.contains('show')) {
+        this.hideAvatarBio();
+        return;
+      }
+      const gIdx = this.fromDisplaySeat(disp);
+      if (gIdx < 0) return;
+
+      const isOtherHuman = Net.isOnline() && disp !== 0 && Net.isSeatHuman(gIdx);
+      const profId = disp === 0 ? 0 : Net.getSeatProfileId(gIdx);
+      const prof = PROFILES[profId] || PROFILES[0];
+      const name = Net.getSeatName(gIdx) || prof.name;
+      const tag = isOtherHuman ? ONLINE_HUMAN_BIO.tag : (prof.tag || '姑苏牌手');
+      const bio = isOtherHuman ? ONLINE_HUMAN_BIO.bio : (prof.bio || '');
+
+      const nameEl = document.getElementById('avatarBioName');
+      const tagEl = document.getElementById('avatarBioTag');
+      const textEl = document.getElementById('avatarBioText');
+      if (nameEl) nameEl.textContent = name;
+      if (tagEl) tagEl.textContent = tag;
+      if (textEl) textEl.textContent = bio;
+
+      // 计算安全不越界的浮层位置（紧邻对应头像）
+      const r = avEl.getBoundingClientRect();
+      const tw = tip.offsetWidth || 236;
+      const th = tip.offsetHeight || 72;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const gap = 10;
+      let left = r.left + r.width / 2 - tw / 2;
+      let top = r.bottom + gap;
+      if (disp === 0) {
+        left = r.left;
+        top = r.top - th - gap;
+      } else if (disp === 2) {
+        left = r.left + r.width / 2 - tw / 2;
+        top = r.bottom + gap;
+      } else if (disp === 3) {
+        left = r.right + gap;
+        top = r.top + r.height / 2 - th / 2;
+      } else if (disp === 1) {
+        left = r.left - tw - gap;
+        top = r.top + r.height / 2 - th / 2;
+      }
+      left = Math.max(10, Math.min(vw - tw - 10, left));
+      top = Math.max(10, Math.min(vh - th - 10, top));
+      tip.style.left = Math.round(left) + 'px';
+      tip.style.top = Math.round(top) + 'px';
+
+      if (this._avatarBioTimer) clearTimeout(this._avatarBioTimer);
+      this._avatarBioDisp = disp;
+      tip.classList.add('show');
+      if (typeof AudioSys !== 'undefined' && AudioSys.playClick) {
+        try { AudioSys.playClick(); } catch (_) {}
+      }
+      this._avatarBioTimer = setTimeout(() => {
+        this.hideAvatarBio();
+      }, 3000);
+    },
+
+    hideAvatarBio() {
+      if (this._avatarBioTimer) {
+        clearTimeout(this._avatarBioTimer);
+        this._avatarBioTimer = null;
+      }
+      this._avatarBioDisp = null;
+      const tip = document.getElementById('avatarBioTip');
+      if (tip) tip.classList.remove('show');
     },
 
     init() {
@@ -8599,6 +9454,7 @@
     },
     openModal(id) {
       this.ensureDeferredInit();
+      this.hideAvatarBio();
       const el = document.getElementById(id);
       if (el) el.classList.add('open');
     },
