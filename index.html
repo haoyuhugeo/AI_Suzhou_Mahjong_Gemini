@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v3.4</title>
+  <title>苏州麻将 v3.5test</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -1799,6 +1799,115 @@
       .compass { min-width: 148px; padding: 4px 8px; }
     }
 
+    /* =====================================================================
+     * v3.5test 微信移动端强制横屏舞台（不依赖系统旋转锁定）
+     * ===================================================================== */
+    .wx-stage {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+    }
+    body.wx-force-landscape {
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    body.wx-force-landscape .wx-stage {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: var(--wx-stage-w, 100vh);
+      height: var(--wx-stage-h, 100vw);
+      transform: translate(-50%, -50%) rotate(90deg);
+      transform-origin: center center;
+      overflow: hidden;
+      z-index: 1;
+      --tw: clamp(32px, calc((var(--wx-stage-w, 720px) - 72px) / 15.2), 46px);
+      --th: calc(var(--tw) * 1.36);
+      --rw: clamp(16px, calc(var(--wx-stage-h, 375px) * 0.048), 21px);
+      --rh: calc(var(--rw) * 1.38);
+      --mw: clamp(19px, calc(var(--wx-stage-h, 375px) * 0.056), 25px);
+      --mh: calc(var(--mw) * 1.38);
+      --fw: clamp(18px, calc(var(--wx-stage-h, 375px) * 0.052), 23px);
+      --fh: calc(var(--fw) * 1.38);
+      --side-w: clamp(82px, calc(var(--wx-stage-w, 720px) * 0.12), 110px);
+      --base-fs: 11.5px;
+    }
+    body.wx-force-landscape .app {
+      width: 100%;
+      height: 100%;
+      padding-bottom: 0;
+      padding-left: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-bottom, 0px);
+    }
+    body.wx-force-landscape .topbar { padding: 3px 10px; gap: 5px; }
+    body.wx-force-landscape .seal-su { width: 24px; height: 24px; font-size: 14px; }
+    body.wx-force-landscape .brand-title { font-size: 1.12em; }
+    body.wx-force-landscape .brand-tag { display: inline-flex !important; font-size: 0.68em; padding: 1px 6px; }
+    body.wx-force-landscape .desk-only { display: inline-flex !important; }
+    body.wx-force-landscape .btn, body.wx-force-landscape .sel { padding: 3px 7px; font-size: 11px; }
+    body.wx-force-landscape .table-wrap { padding: 3px 8px 4px; gap: 2px; }
+    body.wx-force-landscape .north-zone { gap: 2px; }
+    body.wx-force-landscape .avatar { width: 28px; height: 28px; }
+    body.wx-force-landscape .pcard { padding: 3px 7px; gap: 5px; border-radius: 10px; }
+    body.wx-force-landscape .pcard.side { padding: 4px 4px; gap: 2px; }
+    body.wx-force-landscape .pcard.side .pmeta { flex-direction: column; gap: 1px; line-height: 1.15; }
+    body.wx-force-landscape .pcard.side .pmeta-dot { display: none; }
+    body.wx-force-landscape .score-pill { padding: 1px 7px; font-size: 1.02em; min-width: 44px; }
+    body.wx-force-landscape .tile-back-h, body.wx-force-landscape .tile-back-v { display: none; }
+    body.wx-force-landscape .arena { padding: 4px 6px; gap: 3px; }
+    body.wx-force-landscape .arena-wm-char { font-size: clamp(32px, calc(var(--wx-stage-h, 375px) * 0.13), 56px); }
+    body.wx-force-landscape .river { gap: 1.5px; }
+    body.wx-force-landscape .river.dense .tile-river { width: calc(var(--rw) * 0.88); height: calc(var(--rh) * 0.88); }
+    body.wx-force-landscape .river.ultra .tile-river { width: calc(var(--rw) * 0.78); height: calc(var(--rh) * 0.78); }
+    body.wx-force-landscape .compass { min-width: 146px; padding: 3px 8px; gap: 2px; border-radius: 12px; }
+    body.wx-force-landscape .wind-pill { width: 17px; height: 17px; font-size: 9.5px; }
+    body.wx-force-landscape .die { width: 19px; height: 19px; }
+    body.wx-force-landscape .south-zone { gap: 2px; }
+    body.wx-force-landscape .south-meta { gap: 6px; }
+    body.wx-force-landscape .hand-row {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 2px;
+      min-height: calc(var(--th) + 6px);
+      padding: 4px 4px 1px;
+    }
+    body.wx-force-landscape .tile-hand.drawn { margin-left: 8px; }
+    body.wx-force-landscape .tile-hand.sel { transform: translateY(-7px); }
+    body.wx-force-landscape .action-bar.hero-float { padding: 5px 10px; gap: 7px; bottom: calc(100% + 4px); }
+    body.wx-force-landscape .act-target-tile { width: 26px; height: 36px; }
+    body.wx-force-landscape .act-btn { height: 38px; min-width: 62px; padding: 0 13px; font-size: 1.12em; }
+    body.wx-force-landscape .act-btn.act-hu { height: 40px; min-width: 72px; padding: 0 16px; font-size: 1.2em; }
+    body.wx-force-landscape .act-btn-pass { margin-left: 18px; height: 30px; min-width: 48px; padding: 0 11px; font-size: 0.92em; }
+    body.wx-force-landscape .discard-remind-toast { bottom: calc(100% + 26px); font-size: 0.85em; padding: 4px 12px; }
+    body.wx-force-landscape .watermark { top: 34px; right: 10px; bottom: auto; font-size: 9.5px; padding: 1px 6px; }
+    body.wx-force-landscape .speech-bubble { font-size: 11.5px; max-width: 210px; padding: 4px 8px; }
+    body.wx-force-landscape .modal-mask { padding: 8px 14px; }
+    body.wx-force-landscape .modal-box {
+      max-height: calc(var(--wx-stage-h, 100vw) - 16px);
+      max-width: min(740px, calc(var(--wx-stage-w, 100vh) - 28px));
+    }
+    body.wx-force-landscape .modal-hdr { padding: 7px 14px; }
+    body.wx-force-landscape .modal-body { padding: 10px 14px; -webkit-overflow-scrolling: touch; }
+    body.wx-force-landscape .card-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    body.wx-force-landscape .card-grid-2 { grid-template-columns: repeat(2, 1fr); }
+    body.wx-force-landscape .theme-grid { grid-template-columns: repeat(4, 1fr); }
+    body.wx-force-landscape .jinnang-grid { grid-template-columns: repeat(2, 1fr); }
+    body.wx-force-landscape .seat-slot-grid { grid-template-columns: repeat(2, 1fr); }
+    body.wx-force-landscape .tourney-podium { grid-template-columns: repeat(4, 1fr); }
+    body.wx-force-landscape .res-art-wrap { flex-wrap: nowrap; padding: 7px 10px; }
+    body.wx-force-landscape .res-hero-score { width: auto; flex-direction: column; align-items: flex-end; text-align: right; }
+    body.wx-force-landscape .res-hand-row { flex-direction: row; align-items: center; }
+    body.wx-force-landscape .res-hand-tiles .tile-river {
+      --rtw: clamp(18px, calc((var(--wx-stage-w, 720px) - 180px) / 18), 28px);
+      width: var(--rtw);
+      height: calc(var(--rtw) * 1.38);
+    }
+    body.wx-force-landscape .die-big { width: 46px; height: 46px; }
+    body.wx-force-landscape .fan-fx-overlay .fx-seal { width: 78px; height: 78px; font-size: 44px; }
+    body.wx-force-landscape .fan-fx-overlay .fx-name { font-size: 19px; }
+
     /* ===== v2.7 超过 5 秒未出牌半透明提示（置于军师提示与悬浮操作栏正上方，绝不叠压与遮盖手牌） ===== */
     .discard-remind-toast {
       position: absolute;
@@ -3144,6 +3253,7 @@
   </style>
 </head>
 <body>
+<div id="wxLandscapeStage" class="wx-stage">
 <canvas id="fxCanvas"></canvas>
 
 <div class="app">
@@ -3152,7 +3262,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v3.4</span>
+      <span class="brand-tag">v3.5test</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -3366,7 +3476,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v3.4</span>
+      <span class="brand-tag">v3.5test</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -3859,6 +3969,7 @@
     </div>
   </div>
 </div>
+</div><!-- /#wxLandscapeStage -->
 
 <script>
 /* 姑苏风光 · 大九连环（码头调）｜Web Audio 独立模块 v3.1（音量平衡）
@@ -5381,11 +5492,20 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
    * ========================================================================= */
   const ParticleFX = {
     canvas: null, ctx: null, list: [], running: false,
+    resize() {
+      if (!this.canvas) return;
+      const isWxLand = typeof document !== 'undefined' && document.body && document.body.classList.contains('wx-force-landscape');
+      const vv = window.visualViewport;
+      const w = Math.round((vv && vv.width) || window.innerWidth);
+      const h = Math.round((vv && vv.height) || window.innerHeight);
+      this.canvas.width = isWxLand ? h : w;
+      this.canvas.height = isWxLand ? w : h;
+    },
     init() {
       this.canvas = document.getElementById('fxCanvas');
       this.ctx = this.canvas.getContext('2d');
-      const resize = () => { this.canvas.width = window.innerWidth; this.canvas.height = window.innerHeight; };
-      resize(); window.addEventListener('resize', resize);
+      this.resize();
+      window.addEventListener('resize', () => this.resize());
     },
     burst(count = 70) {
       if (!this.ctx) return;
@@ -5437,6 +5557,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     iosSilentUnlocked: false,
     gestureBound: false,
     warmupScheduled: false,
+    warmupRunning: false,
+    urgentVoiceCount: 0,
     bufferCache: new Map(),   // key: url -> AudioBuffer
     inflightCache: new Map(), // key: url -> Promise<AudioBuffer|null>
     voice404: new Set(),      // 已确认 404 的 url，避免重复请求
@@ -5540,6 +5662,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         this.playSilentUnlockFrame(ctx);
         this.unlocked = true;
         this.syncBGM();
+        this.scheduleIdleWarmup();
       };
       evts.forEach(ev => {
         try { window.addEventListener(ev, onGesture, { capture: true, passive: true }); } catch (e) {}
@@ -5585,6 +5708,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       this.playSilentUnlockFrame(ctx);
       this.unlocked = true;
       this.syncBGM();
+      this.scheduleIdleWarmup();
     },
 
     updateDiag(custom) {
@@ -5592,7 +5716,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (!el) return;
       if (custom) { el.textContent = custom; return; }
       const modeTxt = (this.isHttpProtocol() && (window.AudioContext || window.webkitAudioContext))
-        ? 'Web Audio 按需即拉即播（自动降级）'
+        ? 'Web Audio 空闲全量预加载（自动降级）'
         : 'HTMLAudio 兼容模式';
       const cached = this.bufferCache.size;
       const total = VOICE_ROLES.length * VOICE_ALL_KEYS.length;
@@ -5689,37 +5813,123 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       this.fetchVoiceBuffer(role, key).catch(() => null);
     },
 
-    // 严格克制的轻度后台预热：仅在首次进入对局且页面空闲后，最多并发 2 路预热 6 个高频动作音（p0 优先），绝不预加载 32 个牌名文件
+    // v3.5 空闲全量预加载：不阻塞首屏；首次交互/开局进入空闲后，按「动作音 → 当前手牌 → 全部 32 张牌名（四角色交错）」后台拉齐全部 152 条 MP3，并在有实时播报请求时自动让路
     scheduleIdleWarmup() {
       if (this.warmupScheduled) return;
       if (!this.isHttpProtocol() || typeof fetch !== 'function') return;
       this.warmupScheduled = true;
 
+      const yieldIdle = fn => {
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(() => fn(), { timeout: 600 });
+        } else {
+          setTimeout(fn, 24);
+        }
+      };
+
       const runWarmup = () => {
-        if (!this.ensureCtx()) return;
+        if (this.warmupRunning) return;
+        if (!this.ensureCtx()) {
+          this.warmupScheduled = false;
+          return;
+        }
+        this.warmupRunning = true;
+
         const queue = [];
-        // 优先 p0 的 6 个高频动作音，再依次补充 p1~p3 的 6 个动作音
-        for (const r of VOICE_ROLES) {
-          for (const k of VOICE_ACTION_KEYS) {
-            queue.push([r, k]);
+        const seen = new Set();
+        const enqueue = (role, key) => {
+          if (!role || !key || !VOICE_KEY_SET.has(key)) return;
+          const id = `${role}/${key}`;
+          if (seen.has(id)) return;
+          seen.add(id);
+          const url = this.getVoiceUrl(role, key);
+          if (this.bufferCache.has(url) || this.voice404.has(url)) return;
+          queue.push([role, key]);
+        };
+
+        // 1) 高频动作音（p0~p3 × 6 条 = 24 条）
+        for (const k of VOICE_ACTION_KEYS) {
+          for (const r of VOICE_ROLES) enqueue(r, k);
+        }
+        // 2) 若已发牌，优先预热当前场上玩家手牌对应牌名，确保首巡出牌即秒响
+        if (typeof State !== 'undefined' && Array.isArray(State.players)) {
+          for (let i = 0; i < State.players.length; i++) {
+            const pl = State.players[i];
+            if (!pl || !Array.isArray(pl.hand)) continue;
+            const role = this.resolveRole(i);
+            for (const t of pl.hand) enqueue(role, t);
           }
         }
-        let cursor = 0;
-        const CONCURRENCY = 2;
-        const runWorker = () => {
-          if (cursor >= queue.length) return;
-          const [role, key] = queue[cursor++];
-          this.fetchVoiceBuffer(role, key)
-            .catch(() => null)
-            .then(runWorker);
+        // 3) 交错拉取全部 32 张牌名（四角色轮流推进，避免某一角色全部下完前其他角色无缓存）
+        for (const k of VOICE_TILE_KEYS) {
+          for (const r of VOICE_ROLES) enqueue(r, k);
+        }
+
+        const runPass = (list, isRetryPass) => {
+          let cursor = 0;
+          let activeWorkers = 0;
+          const retryList = [];
+          const CONCURRENCY = isRetryPass ? 2 : 3;
+
+          const finishCheck = () => {
+            if (activeWorkers > 0) return;
+            if (!isRetryPass && retryList.length > 0) {
+              setTimeout(() => runPass(retryList, true), 1200);
+            } else {
+              this.warmupRunning = false;
+              this.updateDiag();
+            }
+          };
+
+          const step = () => {
+            if (cursor >= list.length) {
+              activeWorkers--;
+              finishCheck();
+              return;
+            }
+            // 有实时出牌/鸣牌语音正在拉取时，后台预加载短暂让路，避免挤占首包带宽
+            if (this.urgentVoiceCount > 0) {
+              setTimeout(step, 180);
+              return;
+            }
+            const [role, key] = list[cursor++];
+            const url = this.getVoiceUrl(role, key);
+            if (this.bufferCache.has(url) || this.voice404.has(url)) {
+              yieldIdle(step);
+              return;
+            }
+            this.fetchVoiceBuffer(role, key)
+              .then(buf => {
+                if (!buf && !this.voice404.has(url) && !isRetryPass) {
+                  retryList.push([role, key]);
+                }
+              })
+              .catch(() => {
+                if (!this.voice404.has(url) && !isRetryPass) retryList.push([role, key]);
+              })
+              .finally(() => {
+                yieldIdle(step);
+              });
+          };
+
+          if (list.length === 0) {
+            this.warmupRunning = false;
+            this.updateDiag();
+            return;
+          }
+          for (let i = 0; i < Math.min(CONCURRENCY, list.length); i++) {
+            activeWorkers++;
+            step();
+          }
         };
-        for (let i = 0; i < CONCURRENCY; i++) runWorker();
+
+        runPass(queue, false);
       };
 
       if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => runWarmup(), { timeout: 2200 });
+        window.requestIdleCallback(() => runWarmup(), { timeout: 1400 });
       } else {
-        setTimeout(runWarmup, 1200);
+        setTimeout(runWarmup, 700);
       }
     },
 
@@ -5864,7 +6074,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           return;
         }
         const reqStart = Date.now();
-        const maxLateMs = isAction ? 3200 : 2400;
+        const maxLateMs = isAction ? 4200 : 3500;
+        this.urgentVoiceCount++;
         this.fetchVoiceBuffer(role, key)
           .then(buf => {
             // 超时避免“迟到报牌”：资源已静默写入 bufferCache 供下次秒响，不再补播过时语音
@@ -5880,7 +6091,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
               this.playHtmlAudio(url, stopSeq);
             }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            this.urgentVoiceCount = Math.max(0, this.urgentVoiceCount - 1);
+          });
         return;
       }
 
@@ -6951,6 +7165,13 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         } else if (level !== 'easy' || Math.random() < 0.7) {
           return bestTingTile;
         }
+      }
+
+      // 3) 进阶级别：仅在听牌前加入 5% 轻度随机弃牌（不随机打百搭，听牌阶段不随机），与高手档拉开清晰梯度
+      if (level === 'normal' && Math.random() < 0.05) {
+        const nonWild = hand.filter(t => t !== '百搭');
+        const pool = nonWild.length > 0 ? nonWild : hand;
+        return pool[Math.floor(Math.random() * pool.length)];
       }
 
       const { cnt: fullCnt, wild: fullWild } = persona === 'bigfan' ? Rules.toCounts(hand) : { cnt: null, wild: 0 };
@@ -9553,12 +9774,26 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (tagEl) tagEl.textContent = tag;
       if (textEl) textEl.textContent = bio;
 
-      // 计算安全不越界的浮层位置（紧邻对应头像）
-      const r = avEl.getBoundingClientRect();
+      // 计算安全不越界的浮层位置（紧邻对应头像；微信强制横屏时将屏幕坐标反投影到横屏舞台坐标）
+      const isWxLand = document.body && document.body.classList.contains('wx-force-landscape');
+      const vv = window.visualViewport;
+      const scrW = (vv && vv.width) || window.innerWidth;
+      const scrH = (vv && vv.height) || window.innerHeight;
+      const rawR = avEl.getBoundingClientRect();
+      const r = isWxLand
+        ? {
+            left: rawR.top,
+            right: rawR.bottom,
+            top: scrW - rawR.right,
+            bottom: scrW - rawR.left,
+            width: rawR.height,
+            height: rawR.width
+          }
+        : rawR;
       const tw = tip.offsetWidth || 236;
       const th = tip.offsetHeight || 72;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = isWxLand ? scrH : scrW;
+      const vh = isWxLand ? scrW : scrH;
       const gap = 10;
       let left = r.left + r.width / 2 - tw / 2;
       let top = r.bottom + gap;
@@ -10753,10 +10988,59 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   window.AudioSys = AudioSys;
   window.Net = Net;
 
+  // v3.5test 微信移动端强制横屏控制器（不依赖手机系统横竖屏状态；若已物理横屏则自动退出旋转避免双旋）
+  const WxLandscape = {
+    bound: false,
+    isTargetEnv() {
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+      const isWx = /MicroMessenger/i.test(ua);
+      const forceParam = typeof location !== 'undefined' && /[?&]wxforce=1(?:&|$)/.test(location.search || '');
+      return isWx || forceParam;
+    },
+    sync() {
+      if (typeof document === 'undefined' || !document.body) return;
+      const vv = window.visualViewport;
+      const w = Math.round((vv && vv.width) || window.innerWidth || 0);
+      const h = Math.round((vv && vv.height) || window.innerHeight || 0);
+      const isMobileSize = Math.min(w, h) > 0 && Math.min(w, h) <= 600;
+      const shouldForce = this.isTargetEnv() && isMobileSize && h > w;
+      document.body.classList.toggle('wx-force-landscape', shouldForce);
+      const rootStyle = document.documentElement && document.documentElement.style;
+      if (rootStyle) {
+        if (shouldForce) {
+          rootStyle.setProperty('--wx-stage-w', h + 'px');
+          rootStyle.setProperty('--wx-stage-h', w + 'px');
+        } else {
+          rootStyle.removeProperty('--wx-stage-w');
+          rootStyle.removeProperty('--wx-stage-h');
+        }
+      }
+      if (ParticleFX && typeof ParticleFX.resize === 'function') ParticleFX.resize();
+      if (UI && typeof UI.hideAvatarBio === 'function') UI.hideAvatarBio();
+    },
+    init() {
+      this.sync();
+      if (this.bound) return;
+      this.bound = true;
+      const onChange = () => {
+        this.sync();
+        // 微信工具栏收起/展开或系统旋转动画结束后二次校准
+        setTimeout(() => this.sync(), 180);
+      };
+      window.addEventListener('resize', onChange, { passive: true });
+      window.addEventListener('orientationchange', onChange, { passive: true });
+      if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+        window.visualViewport.addEventListener('resize', onChange, { passive: true });
+      }
+    }
+  };
+  window.WxLandscape = WxLandscape;
+
   let appBooted = false;
   function bootApp() {
     if (appBooted) return;
     appBooted = true;
+    WxLandscape.init();
     loadStorage();
     AudioSys.init();
     UI.initFast();
