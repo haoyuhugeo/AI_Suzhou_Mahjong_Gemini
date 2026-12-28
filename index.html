@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v3.5test</title>
+  <title>苏州麻将 v3.7</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -348,6 +348,9 @@
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
       font-family: var(--font-table); font-size: var(--base-fs); color: var(--text);
+      -webkit-text-size-adjust: 100% !important;
+      -moz-text-size-adjust: 100% !important;
+      text-size-adjust: 100% !important;
       background: radial-gradient(circle at 50% 44%, var(--bg-center) 0%, var(--bg-mid) 58%, var(--bg-edge) 100%);
       transition: background 0.25s ease, color 0.2s ease;
     }
@@ -1800,8 +1803,17 @@
     }
 
     /* =====================================================================
-     * v3.5test 微信移动端强制横屏舞台（不依赖系统旋转锁定）
+     * v3.6 微信移动端强制横屏舞台 + 按屏幕尺寸锁死字体（无视手机/微信字体缩放）
      * ===================================================================== */
+    html.wx-env, body.wx-env {
+      -webkit-text-size-adjust: 100% !important;
+      text-size-adjust: 100% !important;
+      font-size: var(--wx-base-fs, 12px) !important;
+    }
+    body.wx-env, body.wx-env * {
+      -webkit-text-size-adjust: 100% !important;
+      text-size-adjust: 100% !important;
+    }
     .wx-stage {
       position: relative;
       width: 100%;
@@ -1830,7 +1842,8 @@
       --fw: clamp(18px, calc(var(--wx-stage-h, 375px) * 0.052), 23px);
       --fh: calc(var(--fw) * 1.38);
       --side-w: clamp(82px, calc(var(--wx-stage-w, 720px) * 0.12), 110px);
-      --base-fs: 11.5px;
+      --base-fs: var(--wx-base-fs, 12px);
+      font-size: var(--wx-base-fs, 12px) !important;
     }
     body.wx-force-landscape .app {
       width: 100%;
@@ -1840,11 +1853,11 @@
       padding-right: env(safe-area-inset-bottom, 0px);
     }
     body.wx-force-landscape .topbar { padding: 3px 10px; gap: 5px; }
-    body.wx-force-landscape .seal-su { width: 24px; height: 24px; font-size: 14px; }
+    body.wx-force-landscape .seal-su { width: 24px; height: 24px; font-size: 1.18em; }
     body.wx-force-landscape .brand-title { font-size: 1.12em; }
     body.wx-force-landscape .brand-tag { display: inline-flex !important; font-size: 0.68em; padding: 1px 6px; }
     body.wx-force-landscape .desk-only { display: inline-flex !important; }
-    body.wx-force-landscape .btn, body.wx-force-landscape .sel { padding: 3px 7px; font-size: 11px; }
+    body.wx-force-landscape .btn, body.wx-force-landscape .sel { padding: 3px 7px; font-size: 0.92em; }
     body.wx-force-landscape .table-wrap { padding: 3px 8px 4px; gap: 2px; }
     body.wx-force-landscape .north-zone { gap: 2px; }
     body.wx-force-landscape .avatar { width: 28px; height: 28px; }
@@ -1855,12 +1868,12 @@
     body.wx-force-landscape .score-pill { padding: 1px 7px; font-size: 1.02em; min-width: 44px; }
     body.wx-force-landscape .tile-back-h, body.wx-force-landscape .tile-back-v { display: none; }
     body.wx-force-landscape .arena { padding: 4px 6px; gap: 3px; }
-    body.wx-force-landscape .arena-wm-char { font-size: clamp(32px, calc(var(--wx-stage-h, 375px) * 0.13), 56px); }
+    body.wx-force-landscape .arena-wm-char { font-size: clamp(2.8em, calc(var(--wx-stage-h, 375px) * 0.13), 4.6em); }
     body.wx-force-landscape .river { gap: 1.5px; }
     body.wx-force-landscape .river.dense .tile-river { width: calc(var(--rw) * 0.88); height: calc(var(--rh) * 0.88); }
     body.wx-force-landscape .river.ultra .tile-river { width: calc(var(--rw) * 0.78); height: calc(var(--rh) * 0.78); }
     body.wx-force-landscape .compass { min-width: 146px; padding: 3px 8px; gap: 2px; border-radius: 12px; }
-    body.wx-force-landscape .wind-pill { width: 17px; height: 17px; font-size: 9.5px; }
+    body.wx-force-landscape .wind-pill { width: 17px; height: 17px; font-size: 0.8em; }
     body.wx-force-landscape .die { width: 19px; height: 19px; }
     body.wx-force-landscape .south-zone { gap: 2px; }
     body.wx-force-landscape .south-meta { gap: 6px; }
@@ -1881,8 +1894,8 @@
     body.wx-force-landscape .act-btn.act-hu { height: 40px; min-width: 72px; padding: 0 16px; font-size: 1.2em; }
     body.wx-force-landscape .act-btn-pass { margin-left: 18px; height: 30px; min-width: 48px; padding: 0 11px; font-size: 0.92em; }
     body.wx-force-landscape .discard-remind-toast { bottom: calc(100% + 26px); font-size: 0.85em; padding: 4px 12px; }
-    body.wx-force-landscape .watermark { top: 34px; right: 10px; bottom: auto; font-size: 9.5px; padding: 1px 6px; }
-    body.wx-force-landscape .speech-bubble { font-size: 11.5px; max-width: 210px; padding: 4px 8px; }
+    body.wx-force-landscape .watermark { top: 34px; right: 10px; bottom: auto; font-size: 0.8em; padding: 1px 6px; }
+    body.wx-force-landscape .speech-bubble { font-size: 0.96em; max-width: 210px; padding: 4px 8px; }
     body.wx-force-landscape .modal-mask { padding: 8px 14px; }
     body.wx-force-landscape .modal-box {
       max-height: calc(var(--wx-stage-h, 100vw) - 16px);
@@ -1905,8 +1918,11 @@
       height: calc(var(--rtw) * 1.38);
     }
     body.wx-force-landscape .die-big { width: 46px; height: 46px; }
-    body.wx-force-landscape .fan-fx-overlay .fx-seal { width: 78px; height: 78px; font-size: 44px; }
-    body.wx-force-landscape .fan-fx-overlay .fx-name { font-size: 19px; }
+    body.wx-force-landscape .fan-fx-overlay .fx-seal { width: 78px; height: 78px; font-size: 3.6em; }
+    body.wx-force-landscape .fan-fx-overlay .fx-name { font-size: 1.55em; }
+    body.wx-force-landscape .fan-fx-overlay .fx-subtitle { font-size: 1.0em; }
+    body.wx-force-landscape .fan-fx-overlay .fx-meta { font-size: 0.95em; }
+    body.wx-force-landscape .fan-fx-overlay .fx-skip-hint { font-size: 0.95em; }
 
     /* ===== v2.7 超过 5 秒未出牌半透明提示（置于军师提示与悬浮操作栏正上方，绝不叠压与遮盖手牌） ===== */
     .discard-remind-toast {
@@ -3262,7 +3278,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v3.5test</span>
+      <span class="brand-tag">v3.7</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -3476,7 +3492,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v3.5test</span>
+      <span class="brand-tag">v3.7</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -3768,6 +3784,14 @@
         <label><input id="optFanFx" type="checkbox" onchange="UI.setFanFx(this.checked)" /> 胡牌动效</label>
         <span style="font-size:0.78em;color:var(--muted);">23 种番型专属全屏动效</span>
       </div>
+      <div class="set-row">
+        <label><input id="optAdvisor" type="checkbox" onchange="UI.setSetting('advisor', this.checked)" /> 军师提示</label>
+        <span style="font-size:0.78em;color:var(--muted);">单机出牌建议（联机对战自动禁用）</span>
+      </div>
+      <div class="set-row">
+        <label><input id="optOnlineEmoji" type="checkbox" onchange="UI.setSetting('onlineEmoji', this.checked)" /> 联机发表情</label>
+        <span style="font-size:0.78em;color:var(--muted);">默认关闭；关闭后仍可看到他人发送的表情</span>
+      </div>
       <div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span>四角色差异化语音试听</span>
@@ -3912,6 +3936,11 @@
     </div>
     <div class="modal-body">
       <div id="olSetupView">
+        <div id="olResumeHostBox" class="ol-row" style="display:none;background:rgba(240,200,96,0.13);border:1px solid rgba(240,200,96,0.48);border-radius:10px;padding:8px 10px;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+          <span id="olResumeHostTxt" style="flex:1;min-width:160px;font-size:0.86em;color:var(--gold-hi);font-weight:800;"></span>
+          <button type="button" class="btn btn-gold" style="padding:6px 14px;" onclick="Net.resumeSavedHost()">🔄 恢复原房间</button>
+          <button type="button" class="btn" style="padding:6px 10px;font-size:0.82em;" onclick="Net.dismissSavedHost()">放弃</button>
+        </div>
         <div class="ol-row">
           <span style="min-width:66px;color:var(--gold-hi);font-weight:800;">我的昵称</span>
           <input id="olNick" class="ol-input" type="text" maxlength="10" value="" placeholder="留空自动分配（房主：吴中渔夫 / 好友：相城老农、平江茶客、金阊商贾）" />
@@ -7405,7 +7434,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       sfx: true,
       sfxVol: 0.65,
       bgm: true,
-      bgmVol: 0.2
+      bgmVol: 0.2,
+      advisor: false,
+      onlineEmoji: false
     },
     stats: { games: 0, wins: 0, maxScore: 0, unlockedFans: [] }
   };
@@ -7418,13 +7449,25 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (!raw.v28BgmMigrated) {
         State.settings.bgm = true;
       }
+      if (!raw.v36AdvisorMigrated) {
+        State.settings.advisor = false;
+      }
+      if (!raw.v37EmojiMigrated) {
+        State.settings.onlineEmoji = false;
+      }
       if (raw.stats) Object.assign(State.stats, raw.stats);
     } catch (e) {}
   }
 
   function saveStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: State.settings, stats: State.stats, v28BgmMigrated: true }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        settings: State.settings,
+        stats: State.stats,
+        v28BgmMigrated: true,
+        v36AdvisorMigrated: true,
+        v37EmojiMigrated: true
+      }));
     } catch (e) {}
   }
 
@@ -7592,7 +7635,24 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     DEFAULT_HOST_NICK: '吴中渔夫',
     DEFAULT_GUEST_NICKS: ['相城老农', '平江茶客', '金阊商贾'],
     DEFAULT_SHARE_URL: 'https://haoyuhugeo.github.io/AI_Suzhou_Mahjong_Gemini/',
+    HOST_ROOM_KEY: 'suzhou_mj_host_room_v37',
+    HOST_ROOM_TTL: 30 * 60 * 1000,
     _autoAssignedNick: '',
+    _hostOpToken: 0,
+    _guestOpToken: 0,
+    _hostRecoverTimer: null,
+    _hostWatchdogTimer: null,
+    _hostRecovering: false,
+    _saveThrottleTimer: null,
+    _guestRetryTimer: null,
+    _guestAttemptTimer: null,
+    _guestReconnecting: false,
+    _guestRejected: false,
+    _intentionalClose: false,
+    _nextGuestRetryFn: null,
+    _hbTimer: null,
+    _lastPongAt: 0,
+    _lifecycleBound: false,
     seats: [
       { isHuman: true, name: '我', connected: true, aiProfile: 0 },
       { isHuman: false, name: '虎丘书生', connected: false, aiProfile: 1 },
@@ -7756,13 +7816,25 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const room = document.getElementById('olRoomView');
       const badge = document.getElementById('onlineBadge');
       const eb = document.getElementById('emojiBar');
-      if (eb) eb.classList.toggle('show', this.isOnline());
+      if (eb) eb.classList.toggle('show', this.isOnline() && Boolean(State.settings.onlineEmoji));
       if (!setup || !room) return;
 
       if (this.mode === 'offline') {
         setup.style.display = '';
         room.style.display = 'none';
         if (badge) badge.classList.remove('show');
+        const resumeBox = document.getElementById('olResumeHostBox');
+        const resumeTxt = document.getElementById('olResumeHostTxt');
+        if (resumeBox && resumeTxt) {
+          const saved = this.loadHostSession();
+          if (saved) {
+            const phaseDesc = saved.phase === 'playing' ? '对局进行中' : '大厅等待中';
+            resumeTxt.textContent = `检测到您上次创建的房间 ${saved.roomCode}（${phaseDesc}）`;
+            resumeBox.style.display = 'flex';
+          } else {
+            resumeBox.style.display = 'none';
+          }
+        }
         return;
       }
 
@@ -7834,13 +7906,15 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
       if (badge) {
         const humanCnt = active.filter(i => this.seats[i] && this.seats[i].isHuman && this.seats[i].connected).length;
-        badge.textContent = `🌐 房 ${this.roomCode} (${humanCnt}/${this.playerCount}人)`;
+        badge.textContent = this._guestReconnecting
+          ? `🔄 重连 ${this.roomCode}...`
+          : `🌐 房 ${this.roomCode} (${humanCnt}/${this.playerCount}人)`;
         badge.classList.add('show');
       }
     },
 
     sendEmoji(emoji) {
-      if (!this.isOnline() || !ONLINE_EMOJIS.includes(emoji)) return;
+      if (!this.isOnline() || !State.settings.onlineEmoji || !ONLINE_EMOJIS.includes(emoji)) return;
       const now = Date.now();
       if (now - this.lastEmojiAt < 1200) return;
       this.lastEmojiAt = now;
@@ -7982,10 +8056,165 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       } catch (e) {}
     },
 
+    buildHostGameSnapshot() {
+      if (State.phase === 'idle' || !Array.isArray(State.players) || State.players.length !== 4) return null;
+      return {
+        phase: State.phase,
+        roundNum: State.roundNum,
+        dealer: State.dealer,
+        nextDealer: State.nextDealer,
+        turn: State.turn,
+        dice: Array.isArray(State.dice) ? [...State.dice] : [1, 6],
+        diling: !!State.diling,
+        dilingMult: State.dilingMult || 1,
+        dilingReason: State.dilingReason || '',
+        prevHuangzhuang: !!State.prevHuangzhuang,
+        prevMultiHu: !!State.prevMultiHu,
+        deck: Array.isArray(State.deck) ? [...State.deck] : [],
+        lastDiscard: State.lastDiscard ? { ...State.lastDiscard } : null,
+        lastActionWasGang: !!State.lastActionWasGang,
+        lastActionWasFlower: !!State.lastActionWasFlower,
+        totalDiscardCount: State.totalDiscardCount || 0,
+        anyMeldOccurred: !!State.anyMeldOccurred,
+        players: State.players.map(p => ({
+          id: p.id,
+          name: p.name,
+          score: p.score,
+          hand: [...p.hand],
+          melds: p.melds.map(m => ({ type: m.type, tile: m.tile })),
+          flowers: [...p.flowers],
+          discards: [...p.discards],
+          passedHu: [...p.passedHu],
+          passedPong: [...p.passedPong],
+          justPonged: !!p.justPonged,
+          hasDiscarded: !!p.hasDiscarded,
+          lastDrawn: p.lastDrawn || null
+        }))
+      };
+    },
+
+    saveHostSession(immediate = false) {
+      if (this.mode !== 'host' || !this.roomCode) return;
+      const writeNow = () => {
+        if (this.mode !== 'host' || !this.roomCode) return;
+        try {
+          const payload = {
+            roomCode: this.roomCode,
+            hostNick: (this.seats[0] && this.seats[0].name) || this.DEFAULT_HOST_NICK,
+            playerCount: this.playerCount,
+            ruleMode: State.settings.ruleMode,
+            seats: this.seats.map(s => ({ ...s })),
+            phase: State.phase,
+            gameState: this.buildHostGameSnapshot(),
+            savedAt: Date.now()
+          };
+          localStorage.setItem(this.HOST_ROOM_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      };
+      if (immediate) {
+        if (this._saveThrottleTimer) {
+          clearTimeout(this._saveThrottleTimer);
+          this._saveThrottleTimer = null;
+        }
+        writeNow();
+        return;
+      }
+      if (this._saveThrottleTimer) return;
+      this._saveThrottleTimer = setTimeout(() => {
+        this._saveThrottleTimer = null;
+        writeNow();
+      }, 350);
+    },
+
+    loadHostSession() {
+      try {
+        const raw = localStorage.getItem(this.HOST_ROOM_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object') return null;
+        const code = String(data.roomCode || '').replace(/\D/g, '').slice(0, 6);
+        if (code.length !== 6) return null;
+        if (!data.savedAt || (Date.now() - Number(data.savedAt) > this.HOST_ROOM_TTL)) {
+          localStorage.removeItem(this.HOST_ROOM_KEY);
+          return null;
+        }
+        if (!Array.isArray(data.seats) || data.seats.length !== 4) return null;
+        data.roomCode = code;
+        return data;
+      } catch (e) {
+        return null;
+      }
+    },
+
+    clearHostSession() {
+      if (this._saveThrottleTimer) {
+        clearTimeout(this._saveThrottleTimer);
+        this._saveThrottleTimer = null;
+      }
+      try { localStorage.removeItem(this.HOST_ROOM_KEY); } catch (e) {}
+    },
+
+    dismissSavedHost() {
+      this.clearHostSession();
+      this.updateLobbyUI();
+      this.setStatus('已清除上次保存的房间记录，可创建新房间或加入好友房间。');
+    },
+
+    resumeSavedHost() {
+      const saved = this.loadHostSession();
+      if (!saved) {
+        this.updateLobbyUI();
+        this.setStatus('上次房间记录已过期，请创建新房间。');
+        return;
+      }
+      AudioSys.unlock(false);
+      this.resumeHostRoom(saved, false);
+    },
+
+    bindLifecycle() {
+      if (this._lifecycleBound) return;
+      this._lifecycleBound = true;
+      const onVisible = (tag) => {
+        if (this.mode === 'host' && this.roomCode) {
+          this.ensureHostSignaling(tag);
+        } else if (this.mode === 'guest' && this.roomCode) {
+          if (this._guestReconnecting) {
+            this._triggerGuestRetryNow();
+          } else if (!this.hostConn || !this.hostConn.open) {
+            this.startGuestReconnect(this.roomCode, this.getSeatRealName(this.mySeat));
+          } else {
+            try { this.hostConn.send({ type: 'ping', t: Date.now() }); } catch (e) {}
+          }
+        }
+      };
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            if (this.mode === 'host' && this.roomCode) this.saveHostSession(true);
+          } else {
+            onVisible('visible');
+          }
+        });
+      }
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pageshow', () => onVisible('pageshow'));
+        window.addEventListener('pagehide', () => {
+          if (this.mode === 'host' && this.roomCode) this.saveHostSession(true);
+        });
+        window.addEventListener('online', () => onVisible('online'));
+      }
+    },
+
     checkInviteLinkOnBoot() {
       if (this.mode !== 'offline') return false;
       const code = this.parseInviteRoomCode();
       if (!code) return false;
+      const savedHost = this.loadHostSession();
+      if (savedHost && savedHost.roomCode === code) {
+        // 识别为房主本人点原邀请链接回归：自动恢复房主身份与原房间号/进度
+        this.resumeHostRoom(savedHost, true);
+        return true;
+      }
       State.matchMode = 'online';
       UI.closeModal('welcomeModal');
       UI.closeModal('modeModal');
@@ -8034,6 +8263,294 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       return this._peerLoadPromise;
     },
 
+    _clearTimers() {
+      if (this._hostRecoverTimer) { clearTimeout(this._hostRecoverTimer); this._hostRecoverTimer = null; }
+      if (this._hostWatchdogTimer) { clearTimeout(this._hostWatchdogTimer); this._hostWatchdogTimer = null; }
+      if (this._guestRetryTimer) { clearTimeout(this._guestRetryTimer); this._guestRetryTimer = null; }
+      if (this._guestAttemptTimer) { clearTimeout(this._guestAttemptTimer); this._guestAttemptTimer = null; }
+      this._nextGuestRetryFn = null;
+      this.stopGuestHeartbeat();
+    },
+
+    ensureHostSignaling(reason = 'visible') {
+      if (this.mode !== 'host' || !this.roomCode) return;
+      if (this.peer && !this.peer.destroyed && !this.peer.disconnected && this.peer.open) {
+        return;
+      }
+      if (this._hostRecovering) return;
+      const opToken = this._hostOpToken;
+      const code = this.roomCode;
+      if (this.peer && !this.peer.destroyed && this.peer.disconnected && typeof this.peer.reconnect === 'function') {
+        this._hostRecovering = true;
+        this.setStatus(`检测到从后台切回，正在恢复房间 ${code} 信令连接...`);
+        try {
+          this.peer.reconnect();
+        } catch (e) {
+          this._hostRecovering = false;
+          this.rebuildHostPeer(0, reason);
+          return;
+        }
+        if (this._hostWatchdogTimer) clearTimeout(this._hostWatchdogTimer);
+        this._hostWatchdogTimer = setTimeout(() => {
+          this._hostWatchdogTimer = null;
+          if (opToken !== this._hostOpToken || this.mode !== 'host') return;
+          if (!this.peer || this.peer.destroyed || this.peer.disconnected) {
+            this._hostRecovering = false;
+            this.rebuildHostPeer(0, reason);
+          }
+        }, 3500);
+        return;
+      }
+      this.rebuildHostPeer(0, reason);
+    },
+
+    async rebuildHostPeer(attempt = 0, reason = 'recover') {
+      if (this.mode !== 'host' || !this.roomCode) return;
+      const opToken = this._hostOpToken;
+      const code = this.roomCode;
+      this._hostRecovering = true;
+      if (this._hostRecoverTimer) { clearTimeout(this._hostRecoverTimer); this._hostRecoverTimer = null; }
+      if (this._hostWatchdogTimer) { clearTimeout(this._hostWatchdogTimer); this._hostWatchdogTimer = null; }
+
+      if (typeof window.Peer === 'undefined') {
+        this.setStatus('正在加载联机组件...');
+        const ok = await this.ensurePeerJS();
+        if (opToken !== this._hostOpToken || this.mode !== 'host') return;
+        if (!ok || typeof window.Peer === 'undefined') {
+          this._hostRecovering = false;
+          this.setStatus('联机组件加载失败（请确认当前设备已连接网络后重试）');
+          return;
+        }
+      }
+
+      if (this.peer) {
+        try { this.peer.destroy(); } catch (e) {}
+        this.peer = null;
+      }
+      // 重建信令 Peer 后旧 DataChannel 均已失效，重置连接表并保留座位供好友自动重连回原位
+      this.conns = {};
+      for (let i = 1; i < 4; i++) {
+        if (this.seats[i] && this.seats[i].isHuman) this.seats[i].connected = false;
+      }
+
+      const maxAttempts = 10;
+      if (attempt === 0) {
+        this.setStatus(reason === 'resume_host'
+          ? `正在恢复房主房间 ${code}，连接信令中...`
+          : `检测到从后台切回，正在自动恢复房间 ${code}...`);
+      } else {
+        this.setStatus(`房间 ${code} 信令恢复中（第 ${attempt + 1}/${maxAttempts} 次）...`);
+      }
+
+      try {
+        const peer = new window.Peer('szmj-' + code, { debug: 0 });
+        this.peer = peer;
+        let settled = false;
+
+        this._hostWatchdogTimer = setTimeout(() => {
+          this._hostWatchdogTimer = null;
+          if (settled || opToken !== this._hostOpToken || this.peer !== peer) return;
+          settled = true;
+          try { peer.destroy(); } catch (e) {}
+          if (this.peer === peer) this.peer = null;
+          if (attempt + 1 < maxAttempts) {
+            this._hostRecoverTimer = setTimeout(() => {
+              if (opToken === this._hostOpToken && this.mode === 'host') {
+                this.rebuildHostPeer(attempt + 1, reason);
+              }
+            }, 1600);
+          } else {
+            this._hostRecovering = false;
+            this.setStatus(`恢复房间 ${code} 超时，请检查网络后重新创建房间`);
+          }
+        }, 6500);
+
+        peer.on('open', () => {
+          if (opToken !== this._hostOpToken || this.peer !== peer) return;
+          settled = true;
+          this._hostRecovering = false;
+          if (this._hostWatchdogTimer) { clearTimeout(this._hostWatchdogTimer); this._hostWatchdogTimer = null; }
+          if (this._hostRecoverTimer) { clearTimeout(this._hostRecoverTimer); this._hostRecoverTimer = null; }
+          this.saveHostSession(true);
+          this.updateLobbyUI();
+          if (reason === 'resume_host') {
+            this._finalizeResumedHost();
+          } else {
+            this.setStatus(`🔄 房间 ${code} 已自动恢复在线，好友可继续加入或自动重连！`);
+            if (State.phase === 'playing') {
+              UI.showRuleToast(`🔄 房间 ${code} 已恢复连接，等待好友自动重连回座`, 'info', 2800);
+            }
+          }
+        });
+
+        peer.on('connection', conn => {
+          if (opToken !== this._hostOpToken || this.peer !== peer) return;
+          this.handleIncomingConn(conn);
+        });
+
+        peer.on('disconnected', () => {
+          if (opToken !== this._hostOpToken || this.peer !== peer || this.mode !== 'host') return;
+          this.saveHostSession(true);
+          if (typeof document === 'undefined' || !document.hidden) {
+            this.ensureHostSignaling('disconnected');
+          }
+        });
+
+        peer.on('error', err => {
+          if (opToken !== this._hostOpToken || this.peer !== peer) return;
+          const et = (err && err.type) || 'network';
+          const retryable = ['id-taken', 'unavailable-id', 'network', 'server-error', 'socket-error', 'socket-closed', 'webrtc'].includes(et);
+          if (!settled && retryable && attempt + 1 < maxAttempts) {
+            settled = true;
+            if (this._hostWatchdogTimer) { clearTimeout(this._hostWatchdogTimer); this._hostWatchdogTimer = null; }
+            try { peer.destroy(); } catch (e) {}
+            if (this.peer === peer) this.peer = null;
+            const hint = et === 'id-taken' || et === 'unavailable-id' ? '等待旧连接释放' : '网络重连';
+            this.setStatus(`房间 ${code} 信令恢复中（${hint}，第 ${attempt + 1}/${maxAttempts} 次）...`);
+            this._hostRecoverTimer = setTimeout(() => {
+              if (opToken === this._hostOpToken && this.mode === 'host') {
+                this.rebuildHostPeer(attempt + 1, reason);
+              }
+            }, 1600);
+          } else if (!settled) {
+            settled = true;
+            this._hostRecovering = false;
+            if (this._hostWatchdogTimer) { clearTimeout(this._hostWatchdogTimer); this._hostWatchdogTimer = null; }
+            this.setStatus(`恢复房间 ${code} 失败（${et}），请检查网络后重新创建房间`);
+          }
+        });
+      } catch (e) {
+        this._hostRecovering = false;
+        this.setStatus(`恢复房间 ${code} 异常，请重试`);
+      }
+    },
+
+    _finalizeResumedHost() {
+      this.clearInviteParamFromUrl();
+      if (State.phase === 'playing' && Array.isArray(State.players) && State.players.length === 4) {
+        UI.closeModal('onlineModal');
+        UI.closeModal('resultModal');
+        UI.renderAll();
+        UI.showRuleToast(`🔄 已恢复房主身份（房间 ${this.roomCode}），好友将自动重连回座！`, 'info', 3400);
+        const tok = State.sessionToken;
+        const curP = State.players[State.turn];
+        if (curP) {
+          if (curP.hand.length % 3 === 2) {
+            if (State.turn === 0) {
+              State.inputLocked = false;
+              UI.setHint('轮到您出牌');
+              UI.renderAll();
+              ChatSys.armSlowTimer();
+            } else {
+              UI.setHint(`等待 ${this.getSeatName(State.turn)} 重连或出牌...`);
+              setTimeout(() => {
+                if (tok === State.sessionToken && State.phase === 'playing' && this.mode === 'host' &&
+                    !this.isHumanSeat(State.turn) && State.players[State.turn] && State.players[State.turn].hand.length % 3 === 2) {
+                  Game.runAITurn(State.turn, tok);
+                }
+              }, 2200);
+            }
+          } else {
+            setTimeout(() => {
+              if (tok === State.sessionToken && State.phase === 'playing' && this.mode === 'host') {
+                Game.enterTurn(State.turn, false);
+              }
+            }, 800);
+          }
+        }
+      } else {
+        this.setStatus(`🔄 已恢复房主身份（房间 ${this.roomCode}）！好友可继续通过原链接加入或自动重连。`);
+        UI.showRuleToast(`🔄 已回到您的房间（房间号 ${this.roomCode}）！`, 'info', 3000);
+      }
+    },
+
+    async resumeHostRoom(saved, fromInviteLink = false) {
+      if (!saved || !saved.roomCode) return;
+      this._hostOpToken++;
+      this._guestOpToken++;
+      this._clearTimers();
+      this._hostRecovering = false;
+      this._guestReconnecting = false;
+      this._guestRejected = false;
+      this.cleanupPeer();
+
+      this.mode = 'host';
+      this.roomCode = saved.roomCode;
+      this.mySeat = 0;
+      this.playerCount = (saved.playerCount === 2 || saved.playerCount === 3 || saved.playerCount === 4) ? saved.playerCount : 4;
+      State.matchMode = 'online';
+      if (saved.ruleMode) State.settings.ruleMode = saved.ruleMode;
+
+      const hostNick = saved.hostNick || (saved.seats[0] && saved.seats[0].name) || this.DEFAULT_HOST_NICK;
+      this.seats = saved.seats.map((s, idx) => {
+        if (idx === 0) return { isHuman: true, name: hostNick, connected: true, aiProfile: 0 };
+        const ap = (s && Number(s.aiProfile)) || idx;
+        return {
+          isHuman: Boolean(s && s.isHuman),
+          name: (s && s.name) || PROFILES[ap].name,
+          connected: false,
+          aiProfile: ap
+        };
+      });
+      const nickEl = document.getElementById('olNick');
+      if (nickEl) nickEl.value = hostNick;
+
+      if (saved.gameState && saved.gameState.phase === 'playing' && Array.isArray(saved.gameState.players) && saved.gameState.players.length === 4) {
+        const gs = saved.gameState;
+        State.sessionToken++;
+        ChatSys.clearSlowTimer();
+        UI.clearDiscardReminder();
+        stopFanEffects();
+        stopJinnangEffect();
+        State.phase = 'playing';
+        State.roundNum = gs.roundNum || 1;
+        State.dealer = typeof gs.dealer === 'number' ? gs.dealer : 0;
+        State.nextDealer = typeof gs.nextDealer === 'number' ? gs.nextDealer : State.dealer;
+        State.turn = typeof gs.turn === 'number' ? gs.turn : 0;
+        State.dice = Array.isArray(gs.dice) && gs.dice.length === 2 ? [...gs.dice] : [1, 6];
+        State.diling = !!gs.diling;
+        State.dilingMult = gs.dilingMult || 1;
+        State.dilingReason = gs.dilingReason || '';
+        State.prevHuangzhuang = !!gs.prevHuangzhuang;
+        State.prevMultiHu = !!gs.prevMultiHu;
+        State.deck = Array.isArray(gs.deck) ? [...gs.deck] : [];
+        State.lastDiscard = gs.lastDiscard ? { ...gs.lastDiscard } : null;
+        State.lastActionWasGang = !!gs.lastActionWasGang;
+        State.lastActionWasFlower = !!gs.lastActionWasFlower;
+        State.totalDiscardCount = gs.totalDiscardCount || 0;
+        State.anyMeldOccurred = !!gs.anyMeldOccurred;
+        State.pendingClaim = null;
+        State.selectedIdx = -1;
+        State.advisorTile = null;
+        State.inputLocked = false;
+        State.players = gs.players.map((p, i) => ({
+          id: i,
+          name: (this.seats[i] && this.seats[i].name) || p.name || PROFILES[i].name,
+          score: Number(p.score) || 0,
+          hand: Array.isArray(p.hand) ? [...p.hand] : [],
+          melds: Array.isArray(p.melds) ? p.melds.map(m => ({ type: m.type, tile: m.tile })) : [],
+          flowers: Array.isArray(p.flowers) ? [...p.flowers] : [],
+          discards: Array.isArray(p.discards) ? [...p.discards] : [],
+          passedHu: new Set(p.passedHu || []),
+          passedPong: new Set(p.passedPong || []),
+          justPonged: !!p.justPonged,
+          hasDiscarded: !!p.hasDiscarded,
+          lastDrawn: p.lastDrawn || null
+        }));
+      }
+
+      UI.closeModal('welcomeModal');
+      UI.closeModal('modeModal');
+      UI.syncModeHighlights();
+      UI.syncSettingsUI();
+      UI.openModal('onlineModal');
+      this.updateLobbyUI();
+      this.setStatus(fromInviteLink
+        ? `识别到您是房间 ${saved.roomCode} 的房主，正在自动恢复房主身份...`
+        : `正在恢复上次创建的房间 ${saved.roomCode}...`);
+      await this.rebuildHostPeer(0, 'resume_host');
+    },
+
     async createRoom() {
       AudioSys.unlock(false);
       if (typeof window.Peer === 'undefined') {
@@ -8044,7 +8561,15 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           return;
         }
       }
+      this._hostOpToken++;
+      this._guestOpToken++;
+      const opToken = this._hostOpToken;
+      this._clearTimers();
+      this._hostRecovering = false;
+      this._guestReconnecting = false;
+      this._guestRejected = false;
       this.cleanupPeer();
+
       const nickEl = document.getElementById('olNick');
       const rawNick = ((nickEl && nickEl.value) || '').trim().slice(0, 10);
       const useDefault = !rawNick || rawNick === '姑苏牌友' || rawNick === '姑苏好友';
@@ -8058,24 +8583,48 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         const peer = new window.Peer('szmj-' + code, { debug: 0 });
         this.peer = peer;
         peer.on('open', () => {
-          this.mode = 'host';
-          this.roomCode = code;
-          this.mySeat = 0;
-          this.playerCount = 4;
-          State.matchMode = 'online';
-          this.seats = [
-            { isHuman: true, name: nick, connected: true, aiProfile: 0 },
-            { isHuman: false, name: PROFILES[1].name, connected: false, aiProfile: 1 },
-            { isHuman: false, name: PROFILES[2].name, connected: false, aiProfile: 2 },
-            { isHuman: false, name: PROFILES[3].name, connected: false, aiProfile: 3 }
-          ];
-          this.conns = {};
-          UI.syncModeHighlights();
-          this.setStatus(`房间创建成功（房主：${nick}）！可选择 2/3/4 人局及 AI 对手，等待好友加入或直接开局。`);
+          if (opToken !== this._hostOpToken || this.peer !== peer) return;
+          const alreadyHost = this.mode === 'host' && this.roomCode === code;
+          this._hostRecovering = false;
+          if (this._hostWatchdogTimer) { clearTimeout(this._hostWatchdogTimer); this._hostWatchdogTimer = null; }
+          if (!alreadyHost) {
+            this.mode = 'host';
+            this.roomCode = code;
+            this.mySeat = 0;
+            this.playerCount = 4;
+            State.matchMode = 'online';
+            this.seats = [
+              { isHuman: true, name: nick, connected: true, aiProfile: 0 },
+              { isHuman: false, name: PROFILES[1].name, connected: false, aiProfile: 1 },
+              { isHuman: false, name: PROFILES[2].name, connected: false, aiProfile: 2 },
+              { isHuman: false, name: PROFILES[3].name, connected: false, aiProfile: 3 }
+            ];
+            this.conns = {};
+            UI.syncModeHighlights();
+            this.setStatus(`房间创建成功（房主：${nick}）！可选择 2/3/4 人局及 AI 对手，等待好友加入或直接开局。`);
+          } else {
+            this.setStatus(`🔄 房间 ${code} 信令已自动重连恢复，好友可继续加入！`);
+          }
+          this.saveHostSession(true);
           this.updateLobbyUI();
         });
-        peer.on('connection', conn => this.handleIncomingConn(conn));
+        peer.on('connection', conn => {
+          if (opToken !== this._hostOpToken || this.peer !== peer) return;
+          this.handleIncomingConn(conn);
+        });
+        peer.on('disconnected', () => {
+          if (opToken !== this._hostOpToken || this.peer !== peer || this.mode !== 'host') return;
+          this.saveHostSession(true);
+          if (typeof document === 'undefined' || !document.hidden) {
+            this.ensureHostSignaling('disconnected');
+          }
+        });
         peer.on('error', err => {
+          if (opToken !== this._hostOpToken || this.peer !== peer) return;
+          if (this.mode === 'host' && this.roomCode === code) {
+            this.ensureHostSignaling('peer-error');
+            return;
+          }
           this.setStatus('创建房间失败：' + (err && err.type ? err.type : '网络不可用'));
         });
       } catch (e) {
@@ -8086,6 +8635,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     handleIncomingConn(conn) {
       conn.on('data', msg => {
         if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'ping') {
+          try { conn.send({ type: 'pong', t: msg.t }); } catch (e) {}
+          return;
+        }
         if (msg.type === 'join') {
           const rawName = String(msg.name || '').trim().slice(0, 10);
           const isGenericDefault = !rawName || rawName === '姑苏牌友' || rawName === '姑苏好友' || rawName === '好友';
@@ -8181,6 +8734,166 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       conn.on('error', onDrop);
     },
 
+    startGuestHeartbeat() {
+      this.stopGuestHeartbeat();
+      this._lastPongAt = Date.now();
+      this._hbTimer = setInterval(() => {
+        if (this.mode !== 'guest' || this._guestReconnecting || this._intentionalClose) return;
+        if (!this.hostConn || !this.hostConn.open) {
+          this.startGuestReconnect(this.roomCode, this.getSeatRealName(this.mySeat));
+          return;
+        }
+        const hidden = typeof document !== 'undefined' && document.hidden;
+        if (!hidden && this._lastPongAt && (Date.now() - this._lastPongAt > 18000)) {
+          try { this.hostConn.close(); } catch (e) {}
+          this.hostConn = null;
+          this.startGuestReconnect(this.roomCode, this.getSeatRealName(this.mySeat));
+          return;
+        }
+        try { this.hostConn.send({ type: 'ping', t: Date.now() }); } catch (e) {}
+      }, 6000);
+    },
+
+    stopGuestHeartbeat() {
+      if (this._hbTimer) {
+        clearInterval(this._hbTimer);
+        this._hbTimer = null;
+      }
+    },
+
+    _triggerGuestRetryNow() {
+      if (typeof this._nextGuestRetryFn === 'function') {
+        const fn = this._nextGuestRetryFn;
+        this._nextGuestRetryFn = null;
+        if (this._guestRetryTimer) {
+          clearTimeout(this._guestRetryTimer);
+          this._guestRetryTimer = null;
+        }
+        fn();
+      }
+    },
+
+    startGuestReconnect(code, nick) {
+      if (this.mode !== 'guest' || !code || this._guestReconnecting || this._intentionalClose || this._guestRejected) return;
+      this._guestReconnecting = true;
+      this.stopGuestHeartbeat();
+      UI.showRuleToast(`⚠️ 与房主连接短暂中断，正在自动重连房间 ${code}...`, 'warn', 3200);
+      this.updateLobbyUI();
+      this._startGuestConnectLoop(code, nick, true);
+    },
+
+    _startGuestConnectLoop(code, nick, isReconnect) {
+      this._guestOpToken++;
+      const opToken = this._guestOpToken;
+      if (this._guestRetryTimer) { clearTimeout(this._guestRetryTimer); this._guestRetryTimer = null; }
+      if (this._guestAttemptTimer) { clearTimeout(this._guestAttemptTimer); this._guestAttemptTimer = null; }
+      this._nextGuestRetryFn = null;
+      this._guestRejected = false;
+      const maxAttempts = isReconnect ? 15 : 13;
+
+      const tryOnce = (attempt) => {
+        if (opToken !== this._guestOpToken || this._intentionalClose || this._guestRejected) return;
+        this._joinAttempt = attempt + 1;
+        this.cleanupPeer();
+        if (attempt === 0) {
+          this.setStatus(isReconnect ? `正在自动重连房间 ${code}...` : `正在连接房间 ${code}...`);
+        }
+
+        let settled = false;
+        let welcomed = false;
+
+        const scheduleNext = (reason) => {
+          if (settled || welcomed || opToken !== this._guestOpToken || this._intentionalClose || this._guestRejected) return;
+          settled = true;
+          if (this._guestAttemptTimer) { clearTimeout(this._guestAttemptTimer); this._guestAttemptTimer = null; }
+          this.cleanupPeer();
+          if (attempt + 1 < maxAttempts) {
+            const msg = isReconnect
+              ? `房主可能暂时切屏（${reason}），正在自动重连房间 ${code}（第 ${attempt + 1}/${maxAttempts} 次）...`
+              : `房主可能正在微信切屏发链接（${reason}），正在自动重连房间 ${code}（第 ${attempt + 1}/${maxAttempts} 次）...`;
+            this.setStatus(msg);
+            const badge = document.getElementById('onlineBadge');
+            if (isReconnect && badge) {
+              badge.textContent = `🔄 重连 ${code} (${attempt + 1}/${maxAttempts})`;
+              badge.classList.add('show');
+            }
+            this._nextGuestRetryFn = () => tryOnce(attempt + 1);
+            this._guestRetryTimer = setTimeout(() => {
+              this._guestRetryTimer = null;
+              this._nextGuestRetryFn = null;
+              tryOnce(attempt + 1);
+            }, 2200);
+          } else {
+            this._guestReconnecting = false;
+            this._nextGuestRetryFn = null;
+            if (isReconnect) {
+              UI.showRuleToast('与房主断开连接超时，已返回单机模式', 'warn', 3600);
+              this.leaveRoom(false);
+            } else {
+              this.setStatus(`无法加入房间 ${code}：房主可能已离开或仍在微信后台，请确认房主切回页面后点击加入重试`);
+            }
+          }
+        };
+
+        this._guestAttemptTimer = setTimeout(() => {
+          this._guestAttemptTimer = null;
+          scheduleNext('等待房主响应');
+        }, 4500);
+
+        try {
+          const peer = new window.Peer(undefined, { debug: 0 });
+          this.peer = peer;
+          peer.on('open', () => {
+            if (settled || opToken !== this._guestOpToken || this.peer !== peer) return;
+            const conn = peer.connect('szmj-' + code, { reliable: true });
+            this.hostConn = conn;
+            conn.on('open', () => {
+              if (settled || opToken !== this._guestOpToken || this.hostConn !== conn) return;
+              conn.send({ type: 'join', name: nick });
+            });
+            conn.on('data', msg => {
+              if (opToken !== this._guestOpToken || this.hostConn !== conn) return;
+              if (msg && msg.type === 'welcome') {
+                welcomed = true;
+                settled = true;
+                if (this._guestAttemptTimer) { clearTimeout(this._guestAttemptTimer); this._guestAttemptTimer = null; }
+                if (this._guestRetryTimer) { clearTimeout(this._guestRetryTimer); this._guestRetryTimer = null; }
+                this._nextGuestRetryFn = null;
+              }
+              this.handleHostMessage(msg);
+            });
+            conn.on('close', () => {
+              if (opToken !== this._guestOpToken || this._intentionalClose || this._guestRejected) return;
+              if (welcomed && this.mode === 'guest') {
+                this.startGuestReconnect(this.roomCode || code, this.getSeatRealName(this.mySeat) || nick);
+              } else {
+                scheduleNext('连接中断');
+              }
+            });
+            conn.on('error', () => {
+              if (opToken !== this._guestOpToken || this._intentionalClose || this._guestRejected) return;
+              if (welcomed && this.mode === 'guest') {
+                this.startGuestReconnect(this.roomCode || code, this.getSeatRealName(this.mySeat) || nick);
+              } else {
+                scheduleNext('通道异常');
+              }
+            });
+          });
+          peer.on('error', err => {
+            if (opToken !== this._guestOpToken || this.peer !== peer) return;
+            const et = err && err.type;
+            if (!welcomed) {
+              scheduleNext(et === 'peer-unavailable' ? '房主切屏中' : (et || '网络波动'));
+            }
+          });
+        } catch (e) {
+          scheduleNext('网络异常');
+        }
+      };
+
+      tryOnce(0);
+    },
+
     async joinRoom(overrideCode, isAutoJoin = false) {
       const codeEl = document.getElementById('olCodeInput');
       const rawCode = overrideCode !== undefined ? String(overrideCode) : ((codeEl && codeEl.value) || '');
@@ -8199,40 +8912,23 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           return;
         }
       }
+      this._hostOpToken++;
+      this._clearTimers();
+      this._hostRecovering = false;
+      this._guestReconnecting = false;
+      this._guestRejected = false;
+      this._intentionalClose = false;
       this.cleanupPeer();
-      const rawNick = (document.getElementById('olNick').value || '').trim().slice(0, 10);
+      const nickEl = document.getElementById('olNick');
+      const rawNick = ((nickEl && nickEl.value) || '').trim().slice(0, 10);
       // 未手动修改默认空值或旧占位名时传空，由房主按入座顺序自动分配差异化默认名（相城老农、平江茶客、金阊商贾）
       const nick = (rawNick === '姑苏牌友' || rawNick === '姑苏好友') ? '' : rawNick;
-      this.setStatus(`正在连接房间 ${code}...`);
-
-      try {
-        const peer = new window.Peer(undefined, { debug: 0 });
-        this.peer = peer;
-        peer.on('open', () => {
-          const conn = peer.connect('szmj-' + code, { reliable: true });
-          this.hostConn = conn;
-          conn.on('open', () => {
-            conn.send({ type: 'join', name: nick });
-          });
-          conn.on('data', msg => this.handleHostMessage(msg));
-          conn.on('close', () => {
-            if (this.mode === 'guest') {
-              UI.showRuleToast('与房主连接已断开，已返回单机模式', 'warn', 3400);
-              this.leaveRoom(false);
-            }
-          });
-          conn.on('error', () => this.setStatus('连接房间失败，请核对房间号或网络状态'));
-        });
-        peer.on('error', err => {
-          this.setStatus('无法加入房间：' + (err && err.type === 'peer-unavailable' ? '房间不存在或房主已离开' : (err.type || '网络错误')));
-        });
-      } catch (e) {
-        this.setStatus('加入房间异常，请重试');
-      }
+      this._startGuestConnectLoop(code, nick, false);
     },
 
     broadcastLobby() {
       if (this.mode !== 'host') return;
+      this.saveHostSession(true);
       this.updateLobbyUI();
       for (const [seatKey, c] of Object.entries(this.conns)) {
         try {
@@ -8270,6 +8966,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     broadcastState() {
       if (this.mode !== 'host') return;
+      this.saveHostSession(false);
       for (const [seatKey, conn] of Object.entries(this.conns)) {
         const gSeat = Number(seatKey);
         if (!conn || !conn.open) continue;
@@ -8349,14 +9046,23 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     handleHostMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
+      this._lastPongAt = Date.now();
+      if (msg.type === 'pong') return;
       if (msg.type === 'error') {
+        this._guestRejected = true;
+        this._guestReconnecting = false;
+        this._clearTimers();
         this.setStatus('加入失败：' + msg.msg);
         return;
       }
       if (msg.type === 'welcome') {
+        this._guestReconnecting = false;
+        this._guestRejected = false;
+        this._joinAttempt = 0;
         this.mode = 'guest';
         this.mySeat = msg.seat;
         this.roomCode = msg.roomCode;
+        this.startGuestHeartbeat();
         this.clearInviteParamFromUrl();
         if (msg.playerCount === 2 || msg.playerCount === 3 || msg.playerCount === 4) {
           this.playerCount = msg.playerCount;
@@ -8564,10 +9270,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     leaveRoom(startFree = false) {
+      const wasHost = this.mode === 'host';
+      this._intentionalClose = true;
+      this._hostOpToken++;
+      this._guestOpToken++;
+      this._clearTimers();
+      this._hostRecovering = false;
+      this._guestReconnecting = false;
+      this._guestRejected = false;
       stopFanEffects();
       stopJinnangEffect();
       UI.clearDiscardReminder();
       this.cleanupPeer();
+      if (wasHost) this.clearHostSession();
       this.mode = 'offline';
       this.roomCode = '';
       this.mySeat = 0;
@@ -8582,6 +9297,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       this.updateLobbyUI();
       if (State.matchMode === 'online') State.matchMode = 'classic';
       UI.syncModeHighlights();
+      this._intentionalClose = false;
       if (startFree) {
         UI.closeModal('onlineModal');
         Game.startNewRound(true);
@@ -9033,7 +9749,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     showAdvisor() {
-      if (State.matchMode === 'online' || Net.isOnline()) return;
+      if (!State.settings.advisor || State.matchMode === 'online' || Net.isOnline()) return;
       const mySeat = Net.mySeat;
       if (State.phase !== 'playing' || State.inputLocked || State.turn !== mySeat || State.pendingClaim) return;
       const tile = AI.chooseDiscard(mySeat, 'hard');
@@ -10276,6 +10992,18 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (k === 'bgm' || k === 'bgmVol') AudioSys.syncBGM();
       if (k === 'voice' && !v) AudioSys.stopVoice();
       if (k === 'voiceVol') AudioSys.syncVoiceVolume();
+      if (k === 'advisor') {
+        if (!v) {
+          State.advisorTile = null;
+          const tip = document.getElementById('advisorTip');
+          if (tip) tip.classList.remove('show');
+        }
+        this.renderAll();
+      }
+      if (k === 'onlineEmoji') {
+        const eb = document.getElementById('emojiBar');
+        if (eb) eb.classList.toggle('show', Net.isOnline() && Boolean(v));
+      }
       this.syncSettingsUI();
     },
 
@@ -10401,6 +11129,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       document.getElementById('optBgmVol').value = s.bgmVol;
       const fanFxEl = document.getElementById('optFanFx');
       if (fanFxEl) fanFxEl.checked = isFanFxEnabled();
+      const advEl = document.getElementById('optAdvisor');
+      if (advEl) advEl.checked = Boolean(s.advisor);
+      const emoEl = document.getElementById('optOnlineEmoji');
+      if (emoEl) emoEl.checked = Boolean(s.onlineEmoji);
       document.getElementById('stGames').textContent = State.stats.games;
       document.getElementById('stWins').textContent = State.stats.wins;
       document.getElementById('stMax').textContent = State.stats.maxScore;
@@ -10641,10 +11373,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
       if (!State.advisorTile) document.getElementById('advisorTip').classList.remove('show');
 
-      // 操作按钮栏 & 联机表情条显隐
+      // 操作按钮栏 & 联机表情条显隐（关闭发表情时仅隐藏己方发送栏，仍接收他人表情）
       this.renderActionBar(myTurn);
       const eb = document.getElementById('emojiBar');
-      if (eb) eb.classList.toggle('show', Net.isOnline());
+      if (eb) eb.classList.toggle('show', Net.isOnline() && Boolean(State.settings.onlineEmoji));
 
       if (document.getElementById('trackerDrawer').classList.contains('open')) this.renderTracker();
       if (Net.mode === 'host') Net.broadcastState();
@@ -10696,7 +11428,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         if (State.selectedIdx >= 0 && pMe && pMe.hand[State.selectedIdx]) {
           btns.push(`<button class="btn btn-jade" onclick="Game.onTileClick(${State.selectedIdx})">打出 ${pMe.hand[State.selectedIdx]}</button>`);
         }
-        if (State.matchMode !== 'online' && !Net.isOnline()) {
+        if (State.settings.advisor && State.matchMode !== 'online' && !Net.isOnline()) {
           btns.push(`<button class="btn" onclick="Game.showAdvisor()">💡 军师提示</button>`);
         }
       } else if (State.phase === 'ended' && State.resultReady) {
@@ -10988,23 +11720,72 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   window.AudioSys = AudioSys;
   window.Net = Net;
 
-  // v3.5test 微信移动端强制横屏控制器（不依赖手机系统横竖屏状态；若已物理横屏则自动退出旋转避免双旋）
+  // v3.6 微信移动端强制横屏 + 屏幕尺寸字体锁死控制器（无视手机/微信字体大小设置，统一按屏幕尺寸确定字体）
   const WxLandscape = {
     bound: false,
+    fontLocked: false,
+    probeEl: null,
     isTargetEnv() {
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
       const isWx = /MicroMessenger/i.test(ua);
       const forceParam = typeof location !== 'undefined' && /[?&]wxforce=1(?:&|$)/.test(location.search || '');
       return isWx || forceParam;
     },
+    lockWeChatFont() {
+      const applyBridgeLock = () => {
+        try {
+          if (typeof window.WeixinJSBridge === 'object' && typeof window.WeixinJSBridge.invoke === 'function') {
+            window.WeixinJSBridge.invoke('setFontSizeCallback', { fontSize: 0 });
+            if (typeof window.WeixinJSBridge.on === 'function') {
+              window.WeixinJSBridge.on('menu:setfont', () => {
+                try { window.WeixinJSBridge.invoke('setFontSizeCallback', { fontSize: 0 }); } catch (e) {}
+                this.sync();
+              });
+            }
+            this.sync();
+          }
+        } catch (e) {}
+      };
+      applyBridgeLock();
+      if (!this.fontLocked && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        this.fontLocked = true;
+        document.addEventListener('WeixinJSBridgeReady', applyBridgeLock, false);
+      }
+    },
+    // 探测系统/微信 WebView 是否强制放大了 CSS px 字体（如 Android 关怀模式/无障碍大字体），返回实际缩放倍率
+    measureFontInflation() {
+      try {
+        if (typeof document === 'undefined' || !document.body || typeof window.getComputedStyle !== 'function') return 1;
+        if (!this.probeEl) {
+          const el = document.createElement('span');
+          el.id = 'wxFontProbe';
+          el.setAttribute('aria-hidden', 'true');
+          el.textContent = '测';
+          el.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;font-size:16px !important;line-height:1;-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important;';
+          document.body.appendChild(el);
+          this.probeEl = el;
+        }
+        const computed = parseFloat(window.getComputedStyle(this.probeEl).fontSize);
+        if (Number.isFinite(computed) && computed > 16.2 && computed < 64) {
+          return computed / 16;
+        }
+      } catch (e) {}
+      return 1;
+    },
     sync() {
       if (typeof document === 'undefined' || !document.body) return;
+      const inWx = this.isTargetEnv();
       const vv = window.visualViewport;
       const w = Math.round((vv && vv.width) || window.innerWidth || 0);
       const h = Math.round((vv && vv.height) || window.innerHeight || 0);
-      const isMobileSize = Math.min(w, h) > 0 && Math.min(w, h) <= 600;
-      const shouldForce = this.isTargetEnv() && isMobileSize && h > w;
+      const minSide = Math.min(w, h);
+      const isMobileSize = minSide > 0 && minSide <= 600;
+      const shouldForce = inWx && isMobileSize && h > w;
+
+      if (document.documentElement) document.documentElement.classList.toggle('wx-env', inWx);
+      document.body.classList.toggle('wx-env', inWx);
       document.body.classList.toggle('wx-force-landscape', shouldForce);
+
       const rootStyle = document.documentElement && document.documentElement.style;
       if (rootStyle) {
         if (shouldForce) {
@@ -11014,11 +11795,27 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           rootStyle.removeProperty('--wx-stage-w');
           rootStyle.removeProperty('--wx-stage-h');
         }
+        if (inWx && w > 0 && h > 0) {
+          // 微信端统一按屏幕有效宽高计算字号，并抵消手机系统/微信残余字体缩放倍率
+          const stageW = shouldForce ? h : w;
+          const stageH = shouldForce ? w : h;
+          const targetPx = isMobileSize
+            ? Math.max(10.5, Math.min(13.5, Math.min(stageH * 0.031, stageW * 0.0155)))
+            : Math.max(13, Math.min(16, Math.min(stageW * 0.012, stageH * 0.020)));
+          const inflation = this.measureFontInflation();
+          const finalPx = Math.max(7.5, targetPx / inflation);
+          rootStyle.setProperty('--wx-base-fs', finalPx.toFixed(2) + 'px');
+          rootStyle.setProperty('--base-fs', finalPx.toFixed(2) + 'px');
+        } else {
+          rootStyle.removeProperty('--wx-base-fs');
+          rootStyle.removeProperty('--base-fs');
+        }
       }
       if (ParticleFX && typeof ParticleFX.resize === 'function') ParticleFX.resize();
       if (UI && typeof UI.hideAvatarBio === 'function') UI.hideAvatarBio();
     },
     init() {
+      if (this.isTargetEnv()) this.lockWeChatFont();
       this.sync();
       if (this.bound) return;
       this.bound = true;
@@ -11047,6 +11844,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     const runDeferred = () => {
       ParticleFX.init();
       UI.ensureDeferredInit();
+      Net.bindLifecycle();
       Net.checkInviteLinkOnBoot();
     };
     if (typeof requestAnimationFrame === 'function') {
