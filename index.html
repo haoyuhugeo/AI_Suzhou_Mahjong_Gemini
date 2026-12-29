@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v4.4</title>
+  <title>苏州麻将 v4.5</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -4129,6 +4129,151 @@
       }
       .table-fx-layer { display: none !important; }
     }
+    /* ===== v4.5 赛事开场 / 决胜局仪式感（四套独立配色体系） ===== */
+    .ceremony-ov {
+      position: fixed; inset: 0; z-index: 215;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; opacity: 0; user-select: none;
+      transition: opacity 0.35s ease;
+    }
+    .ceremony-ov.show { opacity: 1; pointer-events: auto; cursor: pointer; }
+    .ceremony-dim {
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 48%, rgba(10, 68, 52, 0.50) 0%, rgba(2, 12, 9, 0.90) 85%);
+      opacity: 0; transition: opacity 0.45s ease;
+    }
+    .ceremony-ov.step-dim .ceremony-dim { opacity: 1; }
+    /* 1. 东风争霸赛：翠玉鎏金 */
+    .ceremony-ov.theme-tour .ceremony-dim {
+      background: radial-gradient(circle at 50% 48%, rgba(13, 82, 64, 0.56) 0%, rgba(3, 18, 14, 0.91) 85%);
+    }
+    /* 2. 筹码淘汰赛：黑金琥珀 */
+    .ceremony-ov.theme-elim .ceremony-dim {
+      background: radial-gradient(circle at 50% 48%, rgba(86, 52, 12, 0.54) 0%, rgba(14, 10, 4, 0.93) 85%);
+    }
+    /* 3. 锦囊奇遇赛：姑苏靛蓝 */
+    .ceremony-ov.theme-jinnang .ceremony-dim {
+      background: radial-gradient(circle at 50% 48%, rgba(16, 58, 92, 0.54) 0%, rgba(4, 12, 24, 0.91) 85%);
+    }
+    /* 4. 决胜局 / 赛点局：绯红炽焰 */
+    .ceremony-ov.theme-final .ceremony-dim {
+      background: radial-gradient(circle at 50% 48%, rgba(122, 18, 22, 0.56) 0%, rgba(16, 3, 5, 0.92) 85%);
+    }
+    .cer-roster {
+      position: relative; z-index: 3;
+      display: flex; align-items: center; justify-content: center; gap: 20px;
+      margin-bottom: 20px; padding: 0 12px;
+    }
+    .cer-char {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      opacity: 0; transform: translateY(24px) scale(0.76);
+      transition: all 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cer-char.in { opacity: 1; transform: translateY(0) scale(1); }
+    .cer-char-av {
+      width: 66px; height: 66px; border-radius: 14px; overflow: hidden;
+      border: 2px solid var(--gold);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.6), 0 0 18px rgba(231,192,103,0.35);
+    }
+    .ceremony-ov.theme-tour .cer-char-av { border-color: #6ee7b7; box-shadow: 0 8px 22px rgba(0,0,0,0.6), 0 0 18px rgba(52,211,153,0.42); }
+    .ceremony-ov.theme-elim .cer-char-av { border-color: #fbbf24; box-shadow: 0 8px 22px rgba(0,0,0,0.65), 0 0 20px rgba(245,158,11,0.45); }
+    .ceremony-ov.theme-jinnang .cer-char-av { border-color: #7dd3fc; box-shadow: 0 8px 22px rgba(0,0,0,0.6), 0 0 18px rgba(56,189,248,0.42); }
+    .ceremony-ov.theme-final .cer-char-av { border-color: #f87171; box-shadow: 0 8px 22px rgba(0,0,0,0.65), 0 0 20px rgba(239,68,68,0.5); }
+    .cer-char-wind {
+      font-size: 11px; padding: 1px 8px; border-radius: 999px;
+      background: rgba(0,0,0,0.65); border: 1px solid rgba(231,192,103,0.45);
+      color: var(--gold-hi); font-weight: 800;
+    }
+    .cer-char-name { font-size: 13px; font-weight: 800; color: #fff7ed; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
+    .cer-char-sub { font-size: 11px; color: #fde68a; font-weight: 700; }
+    .cer-char-sub.danger { color: #fca5a5; }
+    .cer-banner-box {
+      position: relative; z-index: 4;
+      width: min(620px, 92vw); min-height: 118px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 26px; text-align: center;
+      transform: scaleX(0); opacity: 0;
+      transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+      border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.62);
+    }
+    .ceremony-ov.theme-tour .cer-banner-box {
+      background: linear-gradient(90deg, transparent 0%, rgba(6, 78, 59, 0.92) 14%, rgba(13, 108, 82, 0.96) 50%, rgba(6, 78, 59, 0.92) 86%, transparent 100%);
+      border-color: #6ee7b7;
+    }
+    .ceremony-ov.theme-elim .cer-banner-box {
+      background: linear-gradient(90deg, transparent 0%, rgba(36, 24, 9, 0.95) 14%, rgba(120, 58, 12, 0.96) 50%, rgba(36, 24, 9, 0.95) 86%, transparent 100%);
+      border-color: #fbbf24;
+    }
+    .ceremony-ov.theme-jinnang .cer-banner-box {
+      background: linear-gradient(90deg, transparent 0%, rgba(14, 58, 78, 0.92) 14%, rgba(18, 74, 108, 0.96) 50%, rgba(14, 58, 78, 0.92) 86%, transparent 100%);
+      border-color: #7dd3fc;
+    }
+    .ceremony-ov.theme-final .cer-banner-box {
+      background: linear-gradient(90deg, transparent 0%, rgba(127, 29, 29, 0.92) 14%, rgba(168, 22, 28, 0.96) 50%, rgba(127, 29, 29, 0.92) 86%, transparent 100%);
+      border-color: #fde047;
+    }
+    .ceremony-ov.step-flag .cer-banner-box { transform: scaleX(1); opacity: 1; }
+    .cer-flag-emblem {
+      font-size: 13px; letter-spacing: 4px; color: #fde68a; font-weight: 800;
+      margin-bottom: 4px; opacity: 0.94;
+    }
+    .ceremony-ov.theme-tour .cer-flag-emblem { color: #a7f3d0; }
+    .ceremony-ov.theme-elim .cer-flag-emblem { color: #fcd34d; }
+    .ceremony-ov.theme-jinnang .cer-flag-emblem { color: #bae6fd; }
+    .ceremony-ov.theme-final .cer-flag-emblem { color: #fecaca; }
+    .cer-title {
+      font-size: clamp(28px, 6vw, 42px); font-weight: 900; letter-spacing: 6px;
+      background: linear-gradient(180deg, #fffbeb 0%, #fde047 45%, #d97706 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.7));
+      opacity: 0; transform: translateY(-26px) scale(1.25);
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ceremony-ov.theme-tour .cer-title {
+      background: linear-gradient(180deg, #ecfdf5 0%, #fef08a 48%, #34d399 100%);
+      -webkit-background-clip: text; background-clip: text;
+    }
+    .ceremony-ov.theme-elim .cer-title {
+      background: linear-gradient(180deg, #fffbeb 0%, #fbbf24 50%, #b45309 100%);
+      -webkit-background-clip: text; background-clip: text;
+    }
+    .ceremony-ov.theme-jinnang .cer-title {
+      background: linear-gradient(180deg, #f0f9ff 0%, #7dd3fc 50%, #fde047 100%);
+      -webkit-background-clip: text; background-clip: text;
+    }
+    .ceremony-ov.step-title .cer-title { opacity: 1; transform: translateY(0) scale(1); }
+    .cer-subtitle {
+      margin-top: 6px; font-size: 13px; color: #fef3c7; letter-spacing: 2px;
+      opacity: 0; transition: opacity 0.35s ease 0.15s;
+    }
+    .ceremony-ov.step-title .cer-subtitle { opacity: 0.92; }
+    .cer-bell-ring {
+      position: absolute; left: 50%; top: 52%; width: 120px; height: 120px;
+      border-radius: 50%; border: 2px solid rgba(253, 224, 71, 0.85);
+      transform: translate(-50%, -50%) scale(0.4); opacity: 0; pointer-events: none; z-index: 2;
+    }
+    .ceremony-ov.theme-tour .cer-bell-ring { border-color: rgba(110, 231, 183, 0.9); }
+    .ceremony-ov.theme-elim .cer-bell-ring { border-color: rgba(251, 191, 36, 0.95); }
+    .ceremony-ov.theme-jinnang .cer-bell-ring { border-color: rgba(125, 211, 252, 0.9); }
+    .ceremony-ov.theme-final .cer-bell-ring { border-color: rgba(248, 113, 113, 0.95); }
+    .ceremony-ov.step-bell .cer-bell-ring { animation: cerBellWave 1.15s ease-out forwards; }
+    @keyframes cerBellWave {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.5); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(3.6); }
+    }
+    .cer-skip {
+      position: absolute; right: 18px; bottom: 18px; z-index: 6;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(0,0,0,0.58); border: 1px solid rgba(255,255,255,0.28);
+      color: #f3f4f6; font-size: 12px; font-weight: 700;
+    }
+    @media (max-width: 600px) {
+      .cer-roster { gap: 10px; margin-bottom: 14px; }
+      .cer-char-av { width: 48px; height: 48px; border-radius: 10px; }
+      .cer-char-name { font-size: 11px; }
+      .cer-char-sub { font-size: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -4141,7 +4286,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v4.4</span>
+      <span class="brand-tag">v4.5</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -4357,7 +4502,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v4.4</span>
+      <span class="brand-tag">v4.5</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -4795,6 +4940,7 @@
 
 <!-- v4.0 胡牌落牌与番型红底金框敲章展示层（番型动效后、结算弹窗前） -->
 <div class="win-hand-overlay" id="winHandOverlay" aria-hidden="true"></div>
+<div class="ceremony-ov" id="ceremonyOverlay" aria-hidden="true"></div>
 
 <!-- 本局结算弹窗 -->
 <div id="resultModal" class="modal-mask">
@@ -4838,7 +4984,7 @@
       <div class="tourney-table-wrap">
         <table class="res-table" id="tourneyTable"></table>
       </div>
-      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:14px;">
+      <div id="tourneyFooter" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:14px;">
         <button id="tourneyRestartBtn" class="btn btn-gold" style="padding:9px 26px;font-size:1.04em;" onclick="Game.restartTournament()">再来一轮东风争霸赛</button>
         <button class="btn btn-jade" onclick="Game.switchToFreeFromTournament()">切换到自由经典局</button>
         <button class="btn" onclick="UI.closeModal('tournamentModal')">留在牌桌</button>
@@ -6501,6 +6647,237 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     document.addEventListener('keydown', onKeyDown);
   }
   /* ===== v4.0 WIN HAND SHOWCASE + FAN STAMPING JS END ===== */
+
+  /* ===== v4.5 SERIES OPENING & DECISIVE ROUND CEREMONY START ===== */
+  let __ceremonyActiveCleanup = null;
+
+  function stopSeriesCeremony() {
+    if (typeof __ceremonyActiveCleanup === 'function') {
+      const fn = __ceremonyActiveCleanup;
+      __ceremonyActiveCleanup = null;
+      fn(false);
+    }
+  }
+
+  function playSeriesCeremony(kind, options = {}) {
+    const { skipGuardMs = 220, onDone } = options;
+    stopSeriesCeremony();
+
+    const safeDoneOnce = (() => {
+      let called = false;
+      return () => {
+        if (called) return;
+        called = true;
+        if (typeof onDone === 'function') onDone();
+      };
+    })();
+
+    const overlay = document.getElementById('ceremonyOverlay');
+    if (!overlay || !kind) {
+      if (typeof AudioSys !== 'undefined' && AudioSys.syncBGM) AudioSys.syncBGM();
+      safeDoneOnce();
+      return;
+    }
+
+    const reducedMotion = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+    const windNames = ['南位', '东位', '北位', '西位'];
+    const isFinal = kind === 'final_round' || kind === 'match_point';
+    let theme = 'theme-tour';
+    let emblem = '✦ 姑苏牌坛 · 东风旌旗展 ✦';
+    let title = '东风争霸赛';
+    let sub = '四局定乾坤 · 累计总分决冠军';
+    let bellFreq = 293.66;
+    let roster = [];
+
+    if (kind === 'tournament') {
+      theme = 'theme-tour';
+      emblem = '✦ 姑苏牌坛 · 东风旌旗展 ✦';
+      title = '东风争霸赛';
+      sub = '四局定乾坤 · 累计总分决冠军';
+      bellFreq = 293.66;
+      roster = [0, 1, 2, 3].map(i => {
+        const avId = Net.getSeatAvatarId(i);
+        const prof = PROFILES[avId] || PROFILES[0];
+        return { avId, seat: i, badge: windNames[i], name: Net.getSeatShort(i), sub: i === 0 ? '挑战者' : (prof.tag || 'AI 对手') };
+      });
+    } else if (kind === 'elimination') {
+      theme = 'theme-elim';
+      emblem = '🪙 筹码押注 · 归零即出局 🪙';
+      title = '筹码淘汰赛';
+      sub = '每人 100 筹码起步 · 率先击穿对手者胜';
+      bellFreq = 261.63;
+      roster = [0, 1, 2, 3].map(i => ({
+        avId: Net.getSeatAvatarId(i), seat: i, badge: windNames[i], name: Net.getSeatShort(i), sub: '🪙 100 筹码'
+      }));
+    } else if (kind === 'jinnang') {
+      theme = 'theme-jinnang';
+      emblem = '📜 姑苏八锦囊 · 局局生奇变 📜';
+      title = '锦囊奇遇赛';
+      sub = '八局奇遇对决 · 开局抽取专属锦囊';
+      bellFreq = 329.63;
+      roster = [0, 1, 2, 3].map(i => {
+        const avId = Net.getSeatAvatarId(i);
+        const prof = PROFILES[avId] || PROFILES[0];
+        return { avId, seat: i, badge: windNames[i], name: Net.getSeatShort(i), sub: i === 0 ? '待抽锦囊' : (prof.tag || 'AI 对手') };
+      });
+    } else if (kind === 'final_round') {
+      theme = 'theme-final';
+      emblem = '🔥 终局决战 · 一战定乾坤 🔥';
+      title = '决胜局';
+      bellFreq = 293.66;
+      const ranked = State.players.map((p, i) => ({ i, sc: p.score }))
+        .sort((a, b) => b.sc - a.sc || a.i - b.i);
+      const leader = ranked[0];
+      const myEntry = ranked.find(r => r.i === 0);
+      const diff = leader && myEntry ? (leader.sc - myEntry.sc) : 0;
+      const totalR = State.matchMode === 'jinnang' ? 8 : 4;
+      sub = leader && leader.i === 0
+        ? `第 ${State.roundNum}/${totalR} 局 · 你目前领跑全场，守住优势即可夺冠！`
+        : `第 ${State.roundNum}/${totalR} 局 · 榜首 ${Net.getSeatShort(leader ? leader.i : 1)} ${leader && leader.sc >= 0 ? '+' : ''}${leader ? leader.sc : 0} 分，仅差 ${diff} 分反超！`;
+      const rankTxt = ['第1名', '第2名', '第3名', '第4名'];
+      roster = ranked.map((r, idx) => ({
+        avId: Net.getSeatAvatarId(r.i), seat: r.i, badge: rankTxt[idx], name: Net.getSeatShort(r.i),
+        sub: `${r.sc > 0 ? '+' : ''}${r.sc} 分`
+      }));
+    } else if (kind === 'match_point') {
+      theme = 'theme-final';
+      emblem = '⚡ 筹码告急 · 随时决出胜负 ⚡';
+      title = '生死赛点局';
+      bellFreq = 246.94;
+      const ranked = State.players.map((p, i) => ({ i, sc: p.score }))
+        .sort((a, b) => b.sc - a.sc || a.i - b.i);
+      const lowList = ranked.filter(r => r.sc < 20);
+      sub = lowList.length
+        ? `${lowList.map(r => Net.getSeatShort(r.i)).join('、')} 筹码已跌破 20，本局极可能决出胜负！`
+        : '筹码淘汰赛进入白热化阶段！';
+      roster = ranked.map((r, idx) => ({
+        avId: Net.getSeatAvatarId(r.i), seat: r.i,
+        badge: r.sc < 20 ? '危急' : (idx === 0 ? '领先' : `第${idx + 1}名`),
+        name: Net.getSeatShort(r.i),
+        sub: r.sc < 20 ? `⚠️ 仅剩 ${r.sc}` : `🪙 ${r.sc}`,
+        danger: r.sc < 20
+      }));
+    }
+
+    overlay.innerHTML = `
+      <div class="ceremony-dim"></div>
+      <div class="cer-bell-ring"></div>
+      <div class="cer-roster">
+        ${roster.map((c, idx) => `
+          <div class="cer-char" data-cidx="${idx}">
+            <div class="cer-char-av">${getAvatarSVG(c.avId, c.seat)}</div>
+            <span class="cer-char-wind">${c.badge}</span>
+            <span class="cer-char-name">${c.name}</span>
+            <span class="cer-char-sub ${c.danger ? 'danger' : ''}">${c.sub}</span>
+          </div>`).join('')}
+      </div>
+      <div class="cer-banner-box">
+        <div class="cer-flag-emblem">${emblem}</div>
+        <div class="cer-title">${title}</div>
+        <div class="cer-subtitle">${sub}</div>
+      </div>
+      <div class="cer-skip">轻点屏幕 / 空格 跳过</div>
+    `;
+    overlay.className = 'ceremony-ov ' + theme;
+    overlay.setAttribute('aria-hidden', 'false');
+
+    const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const timers = [];
+    let finished = false;
+    let bgmTriggered = false;
+
+    const ensureSeriesBgm = () => {
+      if (bgmTriggered) return;
+      bgmTriggered = true;
+      if (typeof AudioSys !== 'undefined' && AudioSys.syncBGM) AudioSys.syncBGM();
+    };
+
+    const cleanup = (triggerCallback) => {
+      if (finished) return;
+      finished = true;
+      timers.forEach(t => clearTimeout(t));
+      timers.length = 0;
+      ensureSeriesBgm();
+      overlay.className = 'ceremony-ov';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.innerHTML = '';
+      overlay.onclick = null;
+      document.removeEventListener('keydown', onKeyDown);
+      if (__ceremonyActiveCleanup === cleanup) __ceremonyActiveCleanup = null;
+      if (triggerCallback) safeDoneOnce();
+    };
+
+    const tScale = reducedMotion ? 0.35 : 1;
+    const tChar = Math.round((isFinal ? 280 : 360) * tScale);
+    const tCharGap = Math.round((isFinal ? 130 : 175) * tScale);
+    const tFlag = Math.round((isFinal ? 1000 : 1320) * tScale);
+    const tBell = Math.round((isFinal ? 1260 : 1620) * tScale);
+    const tBgm = Math.round((isFinal ? 1500 : 1920) * tScale);
+    const tTitle = Math.round((isFinal ? 1740 : 2200) * tScale);
+    const tEnd = Math.round((isFinal ? 3350 : 4100) * tScale);
+
+    void overlay.offsetWidth;
+    overlay.classList.add('show', 'step-dim');
+
+    // Step 2: 四角色依次亮相
+    timers.push(setTimeout(() => {
+      if (finished) return;
+      const chars = overlay.querySelectorAll('.cer-char');
+      chars.forEach((el, idx) => {
+        timers.push(setTimeout(() => { if (!finished) el.classList.add('in'); }, idx * tCharGap));
+      });
+    }, tChar));
+
+    // Step 3: 旗帜 / 卷轴中央展开
+    timers.push(setTimeout(() => { if (!finished) overlay.classList.add('step-flag'); }, tFlag));
+
+    // Step 4: 青铜编钟敲响
+    timers.push(setTimeout(() => {
+      if (finished) return;
+      overlay.classList.add('step-bell');
+      if (typeof AudioSys !== 'undefined' && AudioSys.sfxBell) {
+        AudioSys.sfxBell(bellFreq, 0.28);
+        if (isFinal) {
+          timers.push(setTimeout(() => { if (!finished) AudioSys.sfxBell(bellFreq * 1.25, 0.24); }, 230));
+        }
+      }
+    }, tBell));
+
+    // Step 5: 切换至主程序赛事 DJ 版 BGM（GusuFengguang 75 BPM / 木鱼 0.68 / 方案 C）
+    timers.push(setTimeout(() => {
+      if (finished) return;
+      ensureSeriesBgm();
+    }, tBgm));
+
+    // Step 6: 烫金标题落下 + 粒子微绽
+    timers.push(setTimeout(() => {
+      if (finished) return;
+      overlay.classList.add('step-title');
+      if (!reducedMotion && typeof ParticleFX !== 'undefined' && ParticleFX.burst) ParticleFX.burst(42);
+    }, tTitle));
+
+    // Step 7: 淡出并进入发牌/锦囊/掷骰流程
+    timers.push(setTimeout(() => cleanup(true), tEnd));
+
+    const trySkip = () => {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (now - startedAt < skipGuardMs) return;
+      cleanup(true);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        trySkip();
+      }
+    };
+
+    __ceremonyActiveCleanup = cleanup;
+    overlay.onclick = trySkip;
+    document.addEventListener('keydown', onKeyDown);
+  }
+  /* ===== v4.5 SERIES OPENING & DECISIVE ROUND CEREMONY END ===== */
 
   /* ===== v4.0 TABLE GPU FX ENGINE (摸牌 / 出牌飞河 / 碰杠 / 补花 / 桌面胡牌) START ===== */
   const TableFX = {
@@ -8185,6 +8562,49 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       });
     },
     sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 0.22, 'triangle', 0.2), i * 95)); },
+    sfxBell(freq = 293.66, vol = 0.28) {
+      if (!State.settings.sfx) return;
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const base = vol * (Number(State.settings.sfxVol) || 0.7);
+      if (base <= 0.001) return;
+      [1, 2.0, 2.48, 3.03].forEach((m, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = i === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq * m, now);
+        const amp = Math.max(0.001, base / (i + 1.2));
+        g.gain.setValueAtTime(0.0008, now);
+        g.gain.exponentialRampToValueAtTime(amp, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + (2.0 - i * 0.35));
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.1);
+      });
+    },
+    prewarmSeriesBGM() {
+      if (!State.settings.bgm) return;
+      const mod = typeof window !== 'undefined' ? window.GusuFengguang : null;
+      if (!mod || typeof mod.createPlayer !== 'function') return;
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      if (!this.bgmPlayers) this.bgmPlayers = {};
+      if (this.bgmCtx !== ctx) {
+        Object.values(this.bgmPlayers).forEach(pl => { try { pl.dispose(); } catch (e) {} });
+        this.bgmPlayers = {};
+        this.bgmPlayer = null;
+        this.bgmMode = null;
+        this.bgmCtx = ctx;
+      }
+      if (!this.bgmPlayers.series) {
+        this.bgmPlayers.series = mod.createPlayer(ctx, {
+          bpm: 75, tonicMidi: 62, mix: { muyu: 0.68 }, djStyle: 'groove', volume: this.getBgmGain(), loop: true
+        });
+      }
+      try { this.bgmPlayers.series.prepare().catch(() => {}); } catch (e) {}
+    },
     sfxDraw(quiet = false) {
       const vol = quiet ? 0.065 : 0.12;
       this.playTone(quiet ? 920 : 1120, 0.038, 'triangle', vol);
@@ -11427,19 +11847,23 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         stopFanEffects();
         stopWinHandShowcase();
         stopJinnangEffect();
+        stopSeriesCeremony();
         TableFX.clear();
         UI.clearDiscardReminder();
         UI.closeModal('onlineModal');
         UI.closeModal('resultModal');
+        UI.closeModal('tournamentModal');
       } else if (ev.kind === 'dice') {
         State.resultReady = false;
         stopFanEffects();
         stopWinHandShowcase();
         stopJinnangEffect();
+        stopSeriesCeremony();
         TableFX.clear();
         UI.clearDiscardReminder();
         UI.closeModal('onlineModal');
         UI.closeModal('resultModal');
+        UI.closeModal('tournamentModal');
         AudioSys.stopVoice();
         AudioSys.scheduleIdleWarmup();
         UI.playDiceAnimation(ev.dice, ev.dealer, ev.diling, ev.dilingMult, ev.dilingReason, State.sessionToken);
@@ -11491,6 +11915,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
       } else if (ev.kind === 'result') {
         UI.clearDiscardReminder();
+        if (ev.info) {
+          if (Array.isArray(ev.info.onlineHistory)) State.tournamentHistory = ev.info.onlineHistory;
+          if (ev.info.onlineRoundNum) State.roundNum = ev.info.onlineRoundNum;
+        }
         if (ev.info && !ev.info.huangzhuang && ev.info.fanFx) {
           const fx = ev.info.fanFx;
           const localWinnerName = Array.isArray(fx.winnerSeats) && fx.winnerSeats.length
@@ -11542,8 +11970,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       stopFanEffects();
       stopWinHandShowcase();
       stopJinnangEffect();
+      stopSeriesCeremony();
       TableFX.clear();
       UI.clearDiscardReminder();
+      UI.closeModal('tournamentModal');
       this.cleanupPeer();
       if (wasHost) this.clearHostSession();
       this.mode = 'offline';
@@ -11623,6 +12053,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (State.matchMode === 'jinnang') return State.roundNum >= 8;
       if (State.matchMode === 'elimination') return State.players.some(p => p.score < 0);
       return false;
+    },
+
+    // v4.5 联机对战局每 4 局里程碑总分榜判定（第 4、8、12…局）
+    isOnlineMilestone() {
+      return State.matchMode === 'online' && State.roundNum > 0 && State.roundNum % 4 === 0;
     },
 
     startFromWelcome() {
@@ -11908,11 +12343,17 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       stopFanEffects();
       stopWinHandShowcase();
       stopJinnangEffect();
+      stopSeriesCeremony();
       TableFX.clear();
       UI.clearDiscardReminder();
       UI.clearAllSeatMoods();
       AudioSys.stopVoice();
-      AudioSys.syncBGM();
+      const willOpenCeremony = this.isSeriesMode() && resetScores;
+      if (willOpenCeremony) {
+        AudioSys.prewarmSeriesBGM();
+      } else {
+        AudioSys.syncBGM();
+      }
       AudioSys.scheduleIdleWarmup();
       UI.closeModal('resultModal');
       UI.closeModal('tournamentModal');
@@ -11981,6 +12422,22 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       UI.ensureDeferredInit();
       UI.syncModeHighlights();
       UI.renderAll();
+
+      // v4.5 单机赛事开场 & 决胜局 / 赛点局仪式（3.4s ~ 4.1s，支持点击/空格跳过）
+      if (this.isSeriesMode()) {
+        let ceremonyKind = null;
+        if (State.roundNum === 1) {
+          ceremonyKind = State.matchMode;
+        } else if ((State.matchMode === 'tournament' && State.roundNum === 4) || (State.matchMode === 'jinnang' && State.roundNum === 8)) {
+          ceremonyKind = 'final_round';
+        } else if (State.matchMode === 'elimination' && State.roundNum > 1 && State.players.some(p => p.score < 20)) {
+          ceremonyKind = 'match_point';
+        }
+        if (ceremonyKind) {
+          await new Promise(resolve => playSeriesCeremony(ceremonyKind, { onDone: resolve }));
+          if (token !== State.sessionToken) return;
+        }
+      }
 
       // 锦囊奇遇赛：每局开局前 4 选 1 姑苏锦囊，选定后先播放全屏炫酷动效再开局
       if (State.matchMode === 'jinnang') {
@@ -12753,7 +13210,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       State.prevMultiHu = isMulti;
       State.nextDealer = isMulti ? active[Math.floor(Math.random() * active.length)] : mainWinner;
 
-      if (this.isSeriesMode()) {
+      if (this.isSeriesMode() || State.matchMode === 'online') {
         State.tournamentHistory.push({
           round: State.roundNum,
           dealer: State.dealer,
@@ -12794,7 +13251,18 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const godEval = (!this.isSpectating() && !Net.isOnline() && State.matchMode !== 'online' && State.roundGodEval)
         ? { total: State.roundGodEval.total || 0, matched: State.roundGodEval.matched || 0 }
         : null;
-      const resPayload = { stampWord, loserIdx, ctx, breakdowns, delta, heroFan, isMulti, fanFx, finalHands, godEval };
+      const onlineMeta = State.matchMode === 'online'
+        ? {
+            onlineRoundNum: State.roundNum,
+            onlineHistory: State.tournamentHistory.map(h => ({
+              ...h,
+              winners: [...h.winners],
+              delta: [...h.delta],
+              cumScores: [...h.cumScores]
+            }))
+          }
+        : {};
+      const resPayload = { stampWord, loserIdx, ctx, breakdowns, delta, heroFan, isMulti, fanFx, finalHands, godEval, ...onlineMeta };
       const tableWinTile = ctx.isZimo
         ? ((breakdowns[0] && breakdowns[0].winTile) || ctx.winTile || null)
         : (ctx.winTile || null);
@@ -12865,7 +13333,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         saveStorage();
       }
 
-      if (this.isSeriesMode()) {
+      if (this.isSeriesMode() || State.matchMode === 'online') {
         State.tournamentHistory.push({
           round: State.roundNum,
           dealer: State.dealer,
@@ -12891,7 +13359,18 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const godEval = (!this.isSpectating() && !Net.isOnline() && State.matchMode !== 'online' && State.roundGodEval)
         ? { total: State.roundGodEval.total || 0, matched: State.roundGodEval.matched || 0 }
         : null;
-      const resPayload = { stampWord: '荒庄（下局滴零 ×2）', huangzhuang: true, delta: [0, 0, 0, 0], breakdowns: [], heroFan: '平胡', finalHands, godEval };
+      const onlineMeta = State.matchMode === 'online'
+        ? {
+            onlineRoundNum: State.roundNum,
+            onlineHistory: State.tournamentHistory.map(h => ({
+              ...h,
+              winners: [...h.winners],
+              delta: [...h.delta],
+              cumScores: [...h.cumScores]
+            }))
+          }
+        : {};
+      const resPayload = { stampWord: '荒庄（下局滴零 ×2）', huangzhuang: true, delta: [0, 0, 0, 0], breakdowns: [], heroFan: '平胡', finalHands, godEval, ...onlineMeta };
       UI.showStamp('荒庄');
       UI.renderAll();
       if (Net.mode === 'host') {
@@ -12902,6 +13381,12 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     nextRoundFromResult() {
+      // v4.5 联机每 4 局里程碑：房主与客机均可点击查看全员前 X 局总分榜
+      if (this.isOnlineMilestone()) {
+        UI.closeModal('resultModal');
+        UI.showTournamentSummary({ onlineMilestone: true });
+        return;
+      }
       if (Net.mode === 'guest') {
         UI.showRuleToast('已准备，等待房主开始下一局...', 'info', 2500);
         return;
@@ -12912,6 +13397,15 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       } else {
         this.startNewRound(false);
       }
+    },
+
+    continueOnlineFromMilestone() {
+      if (Net.mode === 'guest') {
+        UI.showRuleToast(`已查看前 ${State.roundNum} 局总分榜，等待房主开启第 ${State.roundNum + 1} 局...`, 'info', 2600);
+        return;
+      }
+      UI.closeModal('tournamentModal');
+      this.startNewRound(false);
     },
 
     restartTournament() {
@@ -14173,7 +14667,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
       } else if (State.phase === 'ended' && State.resultReady) {
         let nextLabel = Net.mode === 'guest' ? '等待房主开启下一局' : (Game.isSpectating() ? '下一局旁观' : '下一局');
-        if (Game.isSeriesFinished()) {
+        if (Game.isOnlineMilestone()) {
+          nextLabel = `🏆 查看前 ${State.roundNum} 局总分榜`;
+        } else if (Game.isSeriesFinished()) {
           if (State.matchMode === 'tournament') nextLabel = '🏆 查看争霸赛总榜';
           else if (State.matchMode === 'elimination') nextLabel = '🏆 查看淘汰赛总榜';
           else if (State.matchMode === 'jinnang') nextLabel = '🏆 查看奇遇赛总榜';
@@ -14322,7 +14818,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }).join('');
 
       let nextLabel = Net.mode === 'guest' ? '等待房主开启下一局' : (isSpecMode ? '下一局旁观' : '开始下一局');
-      if (Game.isSeriesFinished()) {
+      if (Game.isOnlineMilestone()) {
+        nextLabel = `🏆 查看前 ${State.roundNum} 局总分榜`;
+      } else if (Game.isSeriesFinished()) {
         if (State.matchMode === 'tournament') nextLabel = '🏆 查看争霸赛总榜';
         else if (State.matchMode === 'elimination') nextLabel = '🏆 查看淘汰赛总榜';
         else if (State.matchMode === 'jinnang') nextLabel = '🏆 查看奇遇赛总榜';
@@ -14380,7 +14878,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       this.openModal('resultModal');
     },
 
-    showTournamentSummary() {
+    showTournamentSummary(opts = {}) {
+      const isOnlineMile = Boolean(opts && opts.onlineMilestone) || State.matchMode === 'online';
+      const active = Game.activeSeats();
+      const mySeat = isOnlineMile ? Net.mySeat : 0;
       const hist = State.tournamentHistory || [];
       const winCnt = [0, 0, 0, 0];
       let dilingRounds = 0, huangRounds = 0;
@@ -14389,21 +14890,39 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       for (const h of hist) {
         if (h.diling) dilingRounds++;
         if (h.resultType === '荒庄') huangRounds++;
-        for (const w of h.winners) winCnt[w]++;
-        h.delta.forEach((d, idx) => {
-          if (d > bestSingle.score) bestSingle = { score: d, who: idx, round: h.round, fan: h.heroFan };
+        for (const w of (h.winners || [])) winCnt[w]++;
+        (h.delta || []).forEach((d, idx) => {
+          if (active.includes(idx) && d > bestSingle.score) {
+            bestSingle = { score: d, who: idx, round: h.round, fan: h.heroFan };
+          }
         });
       }
 
-      const ranked = State.players.map((p, i) => ({
-        id: i, name: p.name, score: p.score, wins: winCnt[i]
+      const ranked = active.map(i => ({
+        id: i,
+        avId: Net.getSeatAvatarId(i),
+        name: Net.getSeatName(i),
+        short: Net.getSeatShort(i),
+        score: (State.players[i] && State.players[i].score) || 0,
+        wins: winCnt[i] || 0
       })).sort((a, b) => (b.score - a.score) || (b.wins - a.wins) || (a.id - b.id));
 
-      const rankLabels = ['🏆 冠军', '🥈 亚军', '🥉 季军', '第 4 名'];
-      const myRankIdx = ranked.findIndex(r => r.id === 0);
-      const myRemark = myRankIdx === 0 ? '恭喜问鼎姑苏雀神！' : (myRankIdx === 1 ? '仅差一步登顶，实力非凡！' : (myRankIdx === 2 ? '稳扎稳打，下轮再战！' : '今朝手气欠佳，下场定能翻盘！'));
+      const rankLabels = ['🏆 第 1 名', '🥈 第 2 名', '🥉 第 3 名', '第 4 名'];
+      const seriesRankLabels = ['🏆 冠军', '🥈 亚军', '🥉 季军', '第 4 名'];
+      const usedRankLabels = isOnlineMile ? rankLabels : seriesRankLabels;
+      const myRankIdx = Math.max(0, ranked.findIndex(r => r.id === mySeat));
+      const myRemark = myRankIdx === 0
+        ? (isOnlineMile ? '暂居榜首，气势如虹！' : '恭喜问鼎姑苏雀神！')
+        : (myRankIdx === 1 ? '仅差一步登顶，实力非凡！' : (myRankIdx === 2 ? '稳扎稳打，下轮再战！' : '今朝手气欠佳，下场定能翻盘！'));
 
-      const modeMeta = {
+      const rNum = State.roundNum || hist.length || 4;
+      const modeMeta = isOnlineMile ? {
+        title: `🏆 联机对战 · 前 ${rNum} 局总分榜`,
+        subPrefix: `全员同步可见 · 累计总分保留，可继续第 ${rNum + 1} 局`,
+        tableTitle: `前 ${rNum} 局逐局战报与累计总分`,
+        totalLabel: `前 ${rNum} 局累计总分`,
+        restartLabel: ''
+      } : ({
         tournament: {
           title: '🏆 东风争霸赛 · 终局战绩汇总',
           subPrefix: '4 局东风争霸圆满结束',
@@ -14431,12 +14950,28 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         tableTitle: '逐局战报与分数汇总',
         totalLabel: '累计总分',
         restartLabel: '再来一轮'
-      };
+      });
 
       document.getElementById('tourneyTitle').textContent = modeMeta.title;
-      document.getElementById('tourneySub').textContent = `${modeMeta.subPrefix} · 您位列${rankLabels[myRankIdx]}（${myRemark}）`;
+      document.getElementById('tourneySub').textContent = `${modeMeta.subPrefix} · 您${isOnlineMile ? '暂列' : '位列'}${usedRankLabels[myRankIdx]}（${myRemark}）`;
       document.getElementById('tourneyTableTitle').textContent = modeMeta.tableTitle;
-      document.getElementById('tourneyRestartBtn').textContent = modeMeta.restartLabel;
+
+      const footerEl = document.getElementById('tourneyFooter');
+      if (footerEl) {
+        if (isOnlineMile) {
+          const contLabel = Net.mode === 'guest'
+            ? `✓ 等待房主继续第 ${rNum + 1} 局`
+            : `▶ 继续第 ${rNum + 1} 局`;
+          footerEl.innerHTML = `
+            <button id="tourneyRestartBtn" class="btn btn-gold" style="padding:9px 26px;font-size:1.04em;" onclick="Game.continueOnlineFromMilestone()">${contLabel}</button>
+            <button class="btn" onclick="UI.closeModal('tournamentModal')">留在牌桌</button>`;
+        } else {
+          footerEl.innerHTML = `
+            <button id="tourneyRestartBtn" class="btn btn-gold" style="padding:9px 26px;font-size:1.04em;" onclick="Game.restartTournament()">${modeMeta.restartLabel}</button>
+            <button class="btn btn-jade" onclick="Game.switchToFreeFromTournament()">切换到自由经典局</button>
+            <button class="btn" onclick="UI.closeModal('tournamentModal')">留在牌桌</button>`;
+        }
+      }
 
       if (myRankIdx === 0) {
         ParticleFX.burst(110);
@@ -14448,19 +14983,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
       document.getElementById('tourneyPodium').innerHTML = ranked.map((r, idx) => `
         <div class="tourney-card ${idx === 0 ? 'rank-1' : ''}">
-          <span class="tourney-rank-pill">${rankLabels[idx]}</span>
-          <div class="avatar" style="width:46px;height:46px;">${getAvatarSVG(r.id)}</div>
-          <div style="font-weight:900;color:var(--text-strong);font-size:0.95em;">${r.name}${isElim && r.score < 0 ? '<span class="elim-tag">出局</span>' : ''}</div>
+          <span class="tourney-rank-pill">${usedRankLabels[idx] || `第 ${idx + 1} 名`}</span>
+          <div class="avatar" style="width:46px;height:46px;">${getAvatarSVG(r.avId, r.id)}</div>
+          <div style="font-weight:900;color:var(--text-strong);font-size:0.95em;">${r.name}${r.id === mySeat ? ' (我)' : ''}${isElim && r.score < 0 ? '<span class="elim-tag">出局</span>' : ''}</div>
           <div class="${r.score >= 0 ? 'score-pos' : 'score-neg'}" style="font-size:1.25em;">${isElim ? `${r.score} 分` : `${r.score >= 0 ? '+' : ''}${r.score} 分`}</div>
           <div style="font-size:0.78em;color:var(--muted);">胡牌 ${r.wins} 局</div>
         </div>
       `).join('');
 
       const hlList = [
-        `总赛程：<b>${hist.length} 局</b>`,
+        `已赛局数：<b>${hist.length} 局</b>`,
         `滴零翻倍局：<b>${dilingRounds} 局</b>`,
         `荒庄局：<b>${huangRounds} 局</b>`,
-        bestSingle.who >= 0 ? `单局最高赢分：<b>${PROFILES[bestSingle.who].short} +${bestSingle.score}分</b>（第${bestSingle.round}局·${bestSingle.fan}）` : '全场无赢分记录'
+        bestSingle.who >= 0 ? `单局最高赢分：<b>${Net.getSeatShort(bestSingle.who)} +${bestSingle.score}分</b>（第${bestSingle.round}局·${bestSingle.fan}）` : '全场无赢分记录'
       ];
       if (isElim) {
         const busted = State.players.filter(p => p.score < 0).map(p => p.name).join('、');
@@ -14476,26 +15011,25 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const rows = hist.map(h => {
         const resDesc = h.resultType === '荒庄'
           ? `<span style="color:var(--accent-warn);font-weight:700;">荒庄（流局）</span>`
-          : `${h.winners.map(w => PROFILES[w].short).join('、')} · ${h.resultType}（${h.heroFan}）`;
+          : `${(h.winners || []).map(w => Net.getSeatShort(w)).join('、')} · ${h.resultType}（${h.heroFan}）`;
         const dlMult = h.dilingMult || 2;
         const dlTag = h.diling ? `<span style="font-size:0.75em;background:#b91c1c;color:#fff5cc;padding:1px 5px;border-radius:4px;margin-left:4px;">滴零×${dlMult}</span>` : '';
         const jnCol = isJinnang ? `<td>${h.jinnang ? `${h.jinnang.icon}${h.jinnang.name}` : '—'}</td>` : '';
+        const deltaCols = active.map(i => `<td>${fmtDelta((h.delta && h.delta[i]) || 0)}</td>`).join('');
         return `<tr>
           <td><b>第${h.round}局</b>${dlTag}</td>
-          <td>${PROFILES[h.dealer].short}</td>
+          <td>${Net.getSeatShort(h.dealer)}</td>
           ${jnCol}
           <td>${resDesc}</td>
-          <td>${fmtDelta(h.delta[0])}</td>
-          <td>${fmtDelta(h.delta[1])}</td>
-          <td>${fmtDelta(h.delta[2])}</td>
-          <td>${fmtDelta(h.delta[3])}</td>
+          ${deltaCols}
         </tr>`;
       }).join('');
 
-      const totals = State.players.map(p => `<td><b>${fmtTotal(p.score)}</b></td>`).join('');
+      const seatHeaders = active.map(i => `<th>${Net.getSeatShort(i)}</th>`).join('');
+      const totals = active.map(i => `<td><b>${fmtTotal((State.players[i] && State.players[i].score) || 0)}</b></td>`).join('');
       const colSpan = isJinnang ? 4 : 3;
       document.getElementById('tourneyTable').innerHTML = `
-        <tr><th>局次</th><th>庄家</th>${isJinnang ? '<th>姑苏锦囊</th>' : ''}<th>本局结果与主番</th><th>我</th><th>书生</th><th>阿婆</th><th>雀圣</th></tr>
+        <tr><th>局次</th><th>庄家</th>${isJinnang ? '<th>姑苏锦囊</th>' : ''}<th>本局结果与主番</th>${seatHeaders}</tr>
         ${rows}
         <tr style="background:rgba(217,181,108,0.14);border-top:2px solid var(--gold);">
           <td colspan="${colSpan}" style="font-weight:900;color:var(--gold-hi);">${modeMeta.totalLabel}</td>
