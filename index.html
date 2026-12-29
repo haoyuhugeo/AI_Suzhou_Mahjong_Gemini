@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v4.3</title>
+  <title>苏州麻将 v4.4</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -1092,8 +1092,24 @@
     }
     .melds-wrap, .flowers-wrap { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .meld-group {
+      position: relative;
       display: inline-flex; gap: 1px; padding: 2px 3px; border-radius: 6px;
       background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-subtle);
+    }
+    .meld-group[data-mtype="angang"] {
+      background: rgba(8, 36, 30, 0.55);
+      border-color: rgba(231, 192, 103, 0.52);
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.16);
+    }
+    .meld-group[data-mtype="angang"]::after {
+      content: '暗';
+      position: absolute; top: -6px; left: -5px;
+      padding: 0 3px; border-radius: 4px;
+      font-size: 9px; line-height: 13px; font-weight: 900;
+      color: #fef3c7; background: linear-gradient(180deg, #1b5e4b, #0c3329);
+      border: 1px solid rgba(231, 192, 103, 0.7);
+      pointer-events: none; z-index: 2;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
     }
     .hand-row {
       display: flex; align-items: flex-end; justify-content: center; gap: 3.5px;
@@ -4125,7 +4141,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v4.3</span>
+      <span class="brand-tag">v4.4</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -4144,7 +4160,7 @@
         <option value="shiquan">十全烟雨</option>
         <option value="yuyao">御窑金砖</option>
       </select>
-      <select id="topAI" class="sel desk-only" title="AI 强度" onchange="UI.setSetting('aiLevel', this.value)">
+      <select id="topAI" class="sel desk-only" title="AI 强度" onchange="UI.requestChangeAILevel(this.value)">
         <option value="novice">AI:新手</option>
         <option value="easy">AI:休闲</option>
         <option value="normal" selected>AI:进阶</option>
@@ -4341,7 +4357,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v4.3</span>
+      <span class="brand-tag">v4.4</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
@@ -4662,7 +4678,7 @@
       <div class="set-row">
         <span>AI 强度 / 节奏</span>
         <div style="display:flex;gap:6px;">
-          <select id="optAI" class="sel" onchange="UI.setSetting('aiLevel', this.value)">
+          <select id="optAI" class="sel" onchange="UI.requestChangeAILevel(this.value)">
             <option value="novice">新手</option>
             <option value="easy">休闲</option>
             <option value="normal" selected>进阶</option>
@@ -5141,9 +5157,9 @@ function score(tonic=62,bpm=60){
 function leadForBar(bar){
  return bar<=3 || (bar>=19&&bar<=21) || (bar>=27&&bar<=29) ? 'dizi':'erhu';
 }
-// 木鱼：中空木体的短促非整数比共振，配合很短的敲击噪声。
-function woodStrike(out,when,v,R){
- const offset=Math.round(when*SR),freq=720*(1+.035*R()),length=Math.round(.21*SR);
+// 木鱼：中空木体的短促非整数比共振，配合很短的敲击噪声（v4.4 支持高低音基频参数）。
+function woodStrike(out,when,v,R,baseFreq=720){
+ const offset=Math.round(when*SR),freq=(baseFreq||720)*(1+.035*R()),length=Math.round(.21*SR);
  const modes=[1,1.57,2.29,3.41],amp=[.48,.30,.18,.075],decay=[.052,.034,.022,.012];
  const click=band(2700,1.2);
  for(let j=0;j<length&&offset+j<out.length;j++){
@@ -5181,6 +5197,7 @@ function percussionRoom(mono,wide){
 }
 function renderArrangement(opts={},progress=()=>{}){
  const bpm=clamp(Number(opts.bpm)||60,45,120),tonic=clamp(Math.round(Number(opts.tonicMidi)||62),62,65);
+ const djStyle=opts.djStyle||'none';
  const {notes,duration}=score(tonic,bpm),beat=60/bpm,tail=3.8,length=Math.ceil((duration+tail+.16)*SR);
  const balance={erhu:1.50,dizi:.60,xiao:.23,muyu:.34,bianzhong:.16,...opts.mix};
  progress('合成太湖暮色二胡 · 全部唱句');
@@ -5209,9 +5226,21 @@ function renderArrangement(opts={},progress=()=>{}){
  const bellBars=new Set([1,19,27]);
  for(let bar=1;bar<=bars.length;bar++){
   const t=.16+(bar-1)*2*beat;
-  // 木鱼：统一每小节第一拍轻敲一下，大段结尾留白。
-  if(![3,18,21,26,29].includes(bar)){
-   woodStrike(wood,t+.012,.70*(1+.05*rw()),rw);
+  const isRest=[3,18,21,26,29].includes(bar);
+  if(djStyle==='groove'){
+   // v4.4 单机赛事版（方案 C 基准）：540Hz 大木鱼踩强拍 + 960Hz 小木鱼反拍切分 + 每4小节青铜编钟点缀
+   woodStrike(wood,t+.010,.88*(1+.04*rw()),rw,540);
+   woodStrike(wood,t+0.5*beat+.008,.36*(1+.04*rw()),rw,960);
+   woodStrike(wood,t+beat+.010,.66*(1+.04*rw()),rw,740);
+   if(!isRest){
+    woodStrike(wood,t+1.5*beat+.008,.58*(1+.04*rw()),rw,980);
+   }
+   if(bar%4===1&&!bellBars.has(bar))bronzeStrike(bronze,t+.025,tonic,.28,rb);
+  }else{
+   // 原版木鱼：统一每小节第一拍轻敲一下，大段结尾留白。
+   if(!isRest){
+    woodStrike(wood,t+.012,.70*(1+.05*rw()),rw,720);
+   }
   }
   // 编钟：三个器乐段各响一次，统一主音低钟。
   if(bellBars.has(bar))bronzeStrike(bronze,t+.035,tonic-12,.64,rb);
@@ -5243,7 +5272,7 @@ function createPlayer(ctx,opts={}){
  const master=ctx.createGain();master.gain.value=volume;master.connect(opts.destination||ctx.destination);
  const onProgress=msg=>{try{opts.onProgress?.(msg)}catch(_){}};
  function renderAsync(){
-  const args={bpm:opts.bpm,tonicMidi:opts.tonicMidi,mix:opts.mix};
+  const args={bpm:opts.bpm,tonicMidi:opts.tonicMidi,mix:opts.mix,djStyle:opts.djStyle||'none'};
   return new Promise((resolve,reject)=>{
    rejectRender=reject;
    const cleanup=()=>{if(worker){worker.terminate();worker=null}rejectRender=null};
@@ -6045,6 +6074,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       winnerName = '',
       isZimo = false,
       isQianggang = false,
+      isMulti = false,
       maxCount = 2,
       skipGuardMs = 180,
       onDone,
@@ -6089,8 +6119,12 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     let stepStartedAt = 0;
     let finished = false;
 
-    const actionTag = isQianggang ? '抢杠胡' : (isZimo ? '自摸' : '胡哉');
-    const subtitleText = winnerName ? `${winnerName} · ${actionTag}` : actionTag;
+    const actionTag = isQianggang
+      ? (isMulti ? '抢杠多响' : '抢杠胡')
+      : (isZimo ? '自摸' : (isMulti ? '一炮多响' : '胡哉'));
+    const subtitleText = (isQianggang && isMulti)
+      ? (winnerName ? `抢杠多响 · ${winnerName.replace(/\s*·\s*/g, ' / ')}` : '抢杠多响')
+      : (winnerName ? `${winnerName} · ${actionTag}` : actionTag);
 
     const cleanup = (triggerCallback) => {
       if (finished) return;
@@ -6220,7 +6254,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     const isZimo = Boolean(info.ctx && info.ctx.isZimo);
     const isQianggang = Boolean(info.ctx && info.ctx.isQianggang);
     const winSealTxt = isQianggang ? '抢杠' : (isZimo ? '自摸' : '胡');
-    const winTypeTxt = isMulti ? '一炮多响' : (isQianggang ? '抢杠胡' : (isZimo ? '自摸胡' : '点炮胡'));
+    const winTypeTxt = isMulti ? (isQianggang ? '抢杠多响' : '一炮多响') : (isQianggang ? '抢杠胡' : (isZimo ? '自摸胡' : '点炮胡'));
     const stepSec = reducedMotion ? 0.01 : 0.056;
     const finaleGapSec = reducedMotion ? 0.03 : 0.22;
 
@@ -6289,7 +6323,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         .sort((a, c) => (Number(a.flowers) || 0) - (Number(c.flowers) || 0));
 
       const baseFl = (Number(b.hardScore) || 0) + (Number(b.soft) || 0);
-      laneMeta.push({ li, baseFl, curFl: baseFl, stampCount: sortedFans.length });
+      const fanFlowerSum = sortedFans.reduce((s, f) => s + (Number(f.flowers) || 0), 0);
+      laneMeta.push({ li, baseFl, curFl: baseFl, stampCount: sortedFans.length, fanFlowerSum });
 
       let stampSectionHtml = '';
       if (sortedFans.length > 0) {
@@ -6331,7 +6366,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     const b0 = info.breakdowns[0];
     const baseFl0 = laneMeta[0] ? laneMeta[0].baseFl : 0;
     const bannerTitle = isMulti
-      ? `一炮多响 · ${info.breakdowns.length} 家同胡`
+      ? `${isQianggang ? '抢杠多响' : '一炮多响'} · ${info.breakdowns.length} 家同胡`
       : `${Net.getSeatName(b0.wIdx)} · ${winTypeTxt}`;
     const bannerFlHtml = isMulti
       ? ''
@@ -6400,6 +6435,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     // 2. 落牌结束后，依次从小番到大番红底金框敲章 + 实时累计花数跳动
     const maxStampCount = laneMeta.reduce((mx, m) => Math.max(mx, m.stampCount), 0);
+    const maxFanFlowers = laneMeta.reduce((mx, m) => Math.max(mx, m.fanFlowerSum), 0);
     const stampStartMs = reducedMotion ? 100 : Math.round((maxFinaleDelaySec + 0.48) * 1000);
     const stampStepMs = reducedMotion ? 30 : 300;
     const stageEl = overlay.querySelector('#whStage');
@@ -6438,11 +6474,13 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       });
     }
 
-    // 3. 番型敲章全部结束（或平胡落牌结束）后严格停留 2 秒（2000ms）再进入结算页面
+    // 3. v4.4 分级停留：平胡 0ms；有番且单家最高番花 < 10 停留 1000ms；>= 10 停留 2000ms
     const settledMs = maxStampCount > 0
       ? (stampStartMs + (maxStampCount - 1) * stampStepMs + (reducedMotion ? 80 : 340))
       : Math.round((maxFinaleDelaySec + (reducedMotion ? 0.12 : 0.56)) * 1000);
-    const holdAfterDoneMs = reducedMotion ? 450 : 2000;
+    const holdAfterDoneMs = maxStampCount === 0
+      ? 0
+      : (reducedMotion ? 450 : (maxFanFlowers < 10 ? 1000 : 2000));
     timers.push(setTimeout(() => cleanup(true), settledMs + holdAfterDoneMs));
 
     const trySkip = () => {
@@ -6962,7 +7000,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         childEl.style.opacity = '0';
         const isRiverPiece = (type === 'pong' || type === 'minggang') && i === 0 && fromRiver;
         const from = isRiverPiece ? fromRiver : (handPool[Math.min(i, handPool.length - 1)] || this.seatCardRect(gIdx));
-        const isHiddenBack = (type === 'angang' && disp !== 0 && i < 3);
+        const isHiddenBack = (type === 'angang' && i < 3);
         this.flyNode({
           html: isHiddenBack ? '' : getTileSVG(tile, false),
           cls: isHiddenBack ? 'back-fly' : (isRiverPiece ? 'draw-fly' : ''),
@@ -7389,27 +7427,79 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     { id: 3, bgTop: '#a67314', bgBot: '#4a3106' }  // 拙政琥珀（座位 3）
   ];
 
-  function getAvatarSVG(pid, seatIdx = 0) {
+  let __avatarUidSeq = 0;
+
+  function getAvatarSVG(pid, seatIdx = 0, mood = 'normal') {
+    const u = ++__avatarUidSeq;
+    const m = (mood === 'happy' || mood === 'smug' || mood === 'shock' || mood === 'sad') ? mood : 'normal';
     if (pid === 1) {
-      // 虎丘书生：深靛墨夜 + 竹影月轮 + 儒生方巾玉扣 + 折扇
-      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_1" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#2b5482"/><stop offset="100%" stop-color="#10233a"/></radialGradient><linearGradient id="av_rb_1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b6ea5"/><stop offset="100%" stop-color="#1d3b5c"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_1)"/><circle cx="58" cy="20" r="10" fill="#fef3c7" opacity="0.14"/><path d="M10 34 Q18 28 24 31 M12 42 Q19 37 25 40" stroke="#7dd3fc" stroke-width="1.4" stroke-linecap="round" opacity="0.24" fill="none"/><path d="M12 80 Q18 55 40 53 Q62 55 68 80 Z" fill="url(#av_rb_1)"/><path d="M31 54 L40 67 L49 54" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linejoin="round"/><path d="M35 58 L45 72" stroke="#bae6fd" stroke-width="1.6" opacity="0.75"/><g transform="translate(56,64) rotate(-22)"><path d="M0 12 L-11 -6 A14 14 0 0 1 11 -6 Z" fill="#fef3c7" stroke="#d4a74a" stroke-width="1.2"/><path d="M0 12 L-4 -8 M0 12 L4 -8" stroke="#b4832b" stroke-width="0.9" opacity="0.7"/></g><rect x="35" y="45" width="10" height="10" rx="4" fill="#f2d2b0"/><circle cx="40" cy="34" r="15.5" fill="#fae2c6"/><circle cx="24.5" cy="35" r="2.8" fill="#f2d2b0"/><circle cx="55.5" cy="35" r="2.8" fill="#f2d2b0"/><path d="M24 30 Q24 19 40 19 Q56 19 56 30 L54 32 Q53 24 40 24 Q27 24 26 32 Z" fill="#1e293b"/><path d="M23 23 L26 11 Q40 7 54 11 L57 23 Q40 20 23 23 Z" fill="#162133" stroke="#94a3b8" stroke-width="1"/><rect x="37" y="14.5" width="6" height="5.5" rx="1.4" fill="#6ee7b7" stroke="#fde047" stroke-width="1"/><path d="M30 30 Q33.5 28 37 29.8" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><path d="M43 29.8 Q46.5 28 50 30" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><circle cx="33.8" cy="34.5" r="2" fill="#1e293b"/><circle cx="46.2" cy="34.5" r="2" fill="#1e293b"/><circle cx="34.5" cy="33.8" r="0.6" fill="#fff"/><circle cx="46.9" cy="33.8" r="0.6" fill="#fff"/><path d="M35.5 41.5 Q40 44.8 44.5 41.5" fill="none" stroke="#a15242" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+      // 虎丘书生：深靛墨夜 + 竹影月轮 + 儒生方巾玉扣 + 折扇（v4.4 支持 5 种表情）
+      let face = '';
+      if (m === 'happy') {
+        face = `<path d="M29.5 29 Q33.5 26.2 37.2 28.8" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><path d="M42.8 28.8 Q46.5 26.2 50.5 29" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><path d="M30.5 34.8 Q33.8 31.4 37.1 34.8" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/><path d="M42.9 34.8 Q46.2 31.4 49.5 34.8" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/><circle cx="29.5" cy="38.8" r="2.7" fill="#fb7185" opacity="0.45"/><circle cx="50.5" cy="38.8" r="2.7" fill="#fb7185" opacity="0.45"/><path d="M34.5 40.5 Q40 46.8 45.5 40.5 Z" fill="#b94a48" stroke="#8a3332" stroke-width="0.8"/><path d="M36.5 41.2 Q40 43 43.5 41.2" fill="none" stroke="#fff7ed" stroke-width="1.4" stroke-linecap="round"/><path d="M62 15 L63.5 11 L65 15 L69 16.5 L65 18 L63.5 22 L62 18 L58 16.5 Z" fill="#fde047"/>`;
+      } else if (m === 'smug') {
+        face = `<path d="M29.8 30.2 Q33.5 29 37.2 30.5" fill="none" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round"/><path d="M42.6 28.6 Q46.8 25.8 50.6 28.4" fill="none" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round"/><path d="M31 34.4 L36.6 34.4" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round"/><circle cx="33.8" cy="35.3" r="1.5" fill="#1e293b"/><path d="M43.4 34.4 L49 34.4" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round"/><circle cx="46.2" cy="35.3" r="1.5" fill="#1e293b"/><path d="M36 42 Q41.5 44.2 46.5 39.8" fill="none" stroke="#a15242" stroke-width="1.8" stroke-linecap="round"/><path d="M64 26 L65.5 22.5 L67 26 L70.5 27.5 L67 29 L65.5 32.5 L64 29 L60.5 27.5 Z" fill="#6ee7b7"/>`;
+      } else if (m === 'shock') {
+        face = `<path d="M29.5 27.8 Q33.5 25.2 37 27.6" fill="none" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round"/><path d="M43 27.6 Q46.5 25.2 50.5 27.8" fill="none" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round"/><circle cx="33.8" cy="34.2" r="3.2" fill="#fff" stroke="#1e293b" stroke-width="1.3"/><circle cx="46.2" cy="34.2" r="3.2" fill="#fff" stroke="#1e293b" stroke-width="1.3"/><circle cx="33.8" cy="34.4" r="1.3" fill="#1e293b"/><circle cx="46.2" cy="34.4" r="1.3" fill="#1e293b"/><ellipse cx="40" cy="43" rx="3.1" ry="3.8" fill="#7f1d1d" stroke="#1e293b" stroke-width="1"/><path d="M53.5 26 Q56 30.5 53.5 32.5 Q51 30.5 53.5 26 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.7"/>`;
+      } else if (m === 'sad') {
+        face = `<path d="M29.5 31.4 Q33.5 29.8 37.2 28.4" fill="none" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round"/><path d="M42.8 28.4 Q46.5 29.8 50.5 31.4" fill="none" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round"/><circle cx="33.8" cy="35.2" r="1.9" fill="#1e293b"/><circle cx="46.2" cy="35.2" r="1.9" fill="#1e293b"/><path d="M35.5 43.6 Q40 40.4 44.5 43.6" fill="none" stroke="#8a4438" stroke-width="1.8" stroke-linecap="round"/><path d="M26 24 L26 30 M29 23.5 L29 28.5 M32 24 L32 27.5" stroke="#475569" stroke-width="1.2" opacity="0.6" stroke-linecap="round"/>`;
+      } else {
+        face = `<path d="M30 30 Q33.5 28 37 29.8" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><path d="M43 29.8 Q46.5 28 50 30" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><circle cx="33.8" cy="34.5" r="2" fill="#1e293b"/><circle cx="46.2" cy="34.5" r="2" fill="#1e293b"/><circle cx="34.5" cy="33.8" r="0.6" fill="#fff"/><circle cx="46.9" cy="33.8" r="0.6" fill="#fff"/><path d="M35.5 41.5 Q40 44.8 44.5 41.5" fill="none" stroke="#a15242" stroke-width="1.7" stroke-linecap="round"/>`;
+      }
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_1_${u}" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#2b5482"/><stop offset="100%" stop-color="#10233a"/></radialGradient><linearGradient id="av_rb_1_${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b6ea5"/><stop offset="100%" stop-color="#1d3b5c"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_1_${u})"/><circle cx="58" cy="20" r="10" fill="#fef3c7" opacity="0.14"/><path d="M10 34 Q18 28 24 31 M12 42 Q19 37 25 40" stroke="#7dd3fc" stroke-width="1.4" stroke-linecap="round" opacity="0.24" fill="none"/><path d="M12 80 Q18 55 40 53 Q62 55 68 80 Z" fill="url(#av_rb_1_${u})"/><path d="M31 54 L40 67 L49 54" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linejoin="round"/><path d="M35 58 L45 72" stroke="#bae6fd" stroke-width="1.6" opacity="0.75"/><g transform="translate(56,64) rotate(-22)"><path d="M0 12 L-11 -6 A14 14 0 0 1 11 -6 Z" fill="#fef3c7" stroke="#d4a74a" stroke-width="1.2"/><path d="M0 12 L-4 -8 M0 12 L4 -8" stroke="#b4832b" stroke-width="0.9" opacity="0.7"/></g><rect x="35" y="45" width="10" height="10" rx="4" fill="#f2d2b0"/><circle cx="40" cy="34" r="15.5" fill="#fae2c6"/><circle cx="24.5" cy="35" r="2.8" fill="#f2d2b0"/><circle cx="55.5" cy="35" r="2.8" fill="#f2d2b0"/><path d="M24 30 Q24 19 40 19 Q56 19 56 30 L54 32 Q53 24 40 24 Q27 24 26 32 Z" fill="#1e293b"/><path d="M23 23 L26 11 Q40 7 54 11 L57 23 Q40 20 23 23 Z" fill="#162133" stroke="#94a3b8" stroke-width="1"/><rect x="37" y="14.5" width="6" height="5.5" rx="1.4" fill="#6ee7b7" stroke="#fde047" stroke-width="1"/>${face}</svg>`;
     }
     if (pid === 2) {
-      // 姑苏阿婆：藕荷绛紫 + 银发发髻翡翠玉簪 + 金丝圆框眼镜 + 盘扣小袄
-      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_2" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#7c3a6e"/><stop offset="100%" stop-color="#3c1636"/></radialGradient><linearGradient id="av_rb_2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a83b65"/><stop offset="100%" stop-color="#6b1d3d"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_2)"/><circle cx="40" cy="40" r="32" fill="none" stroke="#f5d0fe" stroke-width="1" stroke-dasharray="3 4" opacity="0.22"/><circle cx="40" cy="13.5" r="8.5" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/><line x1="25" y1="14" x2="55" y2="12" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle cx="55.5" cy="12" r="3" fill="#34d399" stroke="#fde047" stroke-width="1"/><path d="M12 80 Q18 55 40 53 Q62 55 68 80 Z" fill="url(#av_rb_2)"/><path d="M31 54 Q40 59 49 54" fill="none" stroke="#fde68a" stroke-width="2.2"/><line x1="40" y1="58" x2="40" y2="79" stroke="#fde68a" stroke-width="1.4" opacity="0.8"/><line x1="36" y1="64" x2="44" y2="64" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><line x1="36" y1="71" x2="44" y2="71" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><rect x="35" y="46" width="10" height="9" rx="4" fill="#f2cfb0"/><circle cx="40" cy="35" r="15.8" fill="#fce4ca"/><path d="M23.5 34 Q23 18 40 18 Q57 18 56.5 34 Q54 25 40 24.5 Q26 25 23.5 34 Z" fill="#e2e8f0"/><circle cx="33.2" cy="35.2" r="5" fill="rgba(255,255,255,0.22)" stroke="#e7c067" stroke-width="1.3"/><circle cx="46.8" cy="35.2" r="5" fill="rgba(255,255,255,0.22)" stroke="#e7c067" stroke-width="1.3"/><line x1="38.2" y1="35.2" x2="41.8" y2="35.2" stroke="#e7c067" stroke-width="1.3"/><path d="M30.4 35.4 Q33.2 32.5 36 35.4" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/><path d="M44 35.4 Q46.8 32.5 49.6 35.4" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/><circle cx="29.5" cy="40.5" r="2.6" fill="#fda4af" opacity="0.45"/><circle cx="50.5" cy="40.5" r="2.6" fill="#fda4af" opacity="0.45"/><path d="M35 42.5 Q40 46.8 45 42.5" fill="none" stroke="#be4b5a" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      // 姑苏阿婆：藕荷绛紫 + 银发发髻翡翠玉簪 + 金丝圆框眼镜 + 盘扣小袄（v4.4 支持 5 种表情）
+      let face = '';
+      if (m === 'happy') {
+        face = `<path d="M29.8 35.6 Q33.2 31.2 36.6 35.6" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/><path d="M43.4 35.6 Q46.8 31.2 50.2 35.6" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/><circle cx="29.2" cy="40.5" r="3.2" fill="#fb7185" opacity="0.58"/><circle cx="50.8" cy="40.5" r="3.2" fill="#fb7185" opacity="0.58"/><path d="M34.2 41.6 Q40 48.2 45.8 41.6 Z" fill="#be4b5a" stroke="#881337" stroke-width="0.8"/><path d="M36.5 42.4 Q40 44.2 43.5 42.4" fill="none" stroke="#fff7ed" stroke-width="1.3" stroke-linecap="round"/><path d="M16 20 L17.5 16 L19 20 L23 21.5 L19 23 L17.5 27 L16 23 L12 21.5 Z" fill="#fde047"/>`;
+      } else if (m === 'smug') {
+        face = `<path d="M30 34.8 Q33.2 33 36.4 35.2" fill="none" stroke="#334155" stroke-width="1.9" stroke-linecap="round"/><path d="M43.6 35.2 Q46.8 33 50 34.8" fill="none" stroke="#334155" stroke-width="1.9" stroke-linecap="round"/><circle cx="33.4" cy="35.8" r="1.2" fill="#334155"/><circle cx="46.6" cy="35.8" r="1.2" fill="#334155"/><circle cx="29.5" cy="40.5" r="2.6" fill="#fda4af" opacity="0.45"/><circle cx="50.5" cy="40.5" r="2.6" fill="#fda4af" opacity="0.45"/><path d="M35.5 43.2 Q41.5 45.4 46.2 40.8" fill="none" stroke="#be4b5a" stroke-width="1.9" stroke-linecap="round"/><path d="M62 24 L63.5 20.5 L65 24 L68.5 25.5 L65 27 L63.5 30.5 L62 27 L58.5 25.5 Z" fill="#f9a8d4"/>`;
+      } else if (m === 'shock') {
+        face = `<circle cx="33.2" cy="35.2" r="2.9" fill="#fff" stroke="#334155" stroke-width="1.2"/><circle cx="46.8" cy="35.2" r="2.9" fill="#fff" stroke="#334155" stroke-width="1.2"/><circle cx="33.2" cy="35.3" r="1.2" fill="#1e293b"/><circle cx="46.8" cy="35.3" r="1.2" fill="#1e293b"/><ellipse cx="40" cy="43.8" rx="3" ry="3.6" fill="#881337" stroke="#334155" stroke-width="0.9"/><path d="M54 27 Q56.4 31.2 54 33.2 Q51.6 31.2 54 27 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.7"/>`;
+      } else if (m === 'sad') {
+        face = `<path d="M29.6 31.4 Q33 30.2 36.2 29.2" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round"/><path d="M43.8 29.2 Q47 30.2 50.4 31.4" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round"/><path d="M30.4 35.8 Q33.2 37.2 36 35.8" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/><path d="M44 35.8 Q46.8 37.2 49.6 35.8" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/><path d="M35.5 44.5 Q40 41.2 44.5 44.5" fill="none" stroke="#9f3a4a" stroke-width="1.8" stroke-linecap="round"/><path d="M25.5 25 L25.5 30 M28.5 24.5 L28.5 29" stroke="#64748b" stroke-width="1.2" opacity="0.6" stroke-linecap="round"/>`;
+      } else {
+        face = `<path d="M30.4 35.4 Q33.2 32.5 36 35.4" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/><path d="M44 35.4 Q46.8 32.5 49.6 35.4" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/><circle cx="29.5" cy="40.5" r="2.6" fill="#fda4af" opacity="0.45"/><circle cx="50.5" cy="40.5" r="2.6" fill="#fda4af" opacity="0.45"/><path d="M35 42.5 Q40 46.8 45 42.5" fill="none" stroke="#be4b5a" stroke-width="1.8" stroke-linecap="round"/>`;
+      }
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_2_${u}" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#7c3a6e"/><stop offset="100%" stop-color="#3c1636"/></radialGradient><linearGradient id="av_rb_2_${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a83b65"/><stop offset="100%" stop-color="#6b1d3d"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_2_${u})"/><circle cx="40" cy="40" r="32" fill="none" stroke="#f5d0fe" stroke-width="1" stroke-dasharray="3 4" opacity="0.22"/><circle cx="40" cy="13.5" r="8.5" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/><line x1="25" y1="14" x2="55" y2="12" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle cx="55.5" cy="12" r="3" fill="#34d399" stroke="#fde047" stroke-width="1"/><path d="M12 80 Q18 55 40 53 Q62 55 68 80 Z" fill="url(#av_rb_2_${u})"/><path d="M31 54 Q40 59 49 54" fill="none" stroke="#fde68a" stroke-width="2.2"/><line x1="40" y1="58" x2="40" y2="79" stroke="#fde68a" stroke-width="1.4" opacity="0.8"/><line x1="36" y1="64" x2="44" y2="64" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><line x1="36" y1="71" x2="44" y2="71" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><rect x="35" y="46" width="10" height="9" rx="4" fill="#f2cfb0"/><circle cx="40" cy="35" r="15.8" fill="#fce4ca"/><path d="M23.5 34 Q23 18 40 18 Q57 18 56.5 34 Q54 25 40 24.5 Q26 25 23.5 34 Z" fill="#e2e8f0"/><circle cx="33.2" cy="35.2" r="5" fill="rgba(255,255,255,0.22)" stroke="#e7c067" stroke-width="1.3"/><circle cx="46.8" cy="35.2" r="5" fill="rgba(255,255,255,0.22)" stroke="#e7c067" stroke-width="1.3"/><line x1="38.2" y1="35.2" x2="41.8" y2="35.2" stroke="#e7c067" stroke-width="1.3"/>${face}</svg>`;
     }
     if (pid === 3) {
-      // 金鸡湖雀圣：赤金奢华夜色 + 利落背头 + 金框墨镜 + 鎏金领结高定西装
-      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_3" cx="50%" cy="24%" r="76%"><stop offset="0%" stop-color="#8b1e24"/><stop offset="100%" stop-color="#29080c"/></radialGradient><linearGradient id="av_st_3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#27272a"/><stop offset="100%" stop-color="#09090b"/></linearGradient><linearGradient id="av_gl_3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/><stop offset="50%" stop-color="#0f172a"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0.45"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_3)"/><path d="M16 18 L18 13 L20 18 L25 20 L20 22 L18 27 L16 22 L11 20 Z" fill="#fde047" opacity="0.45"/><path d="M62 15 L63.5 11.5 L65 15 L68.5 16.5 L65 18 L63.5 21.5 L62 18 L58.5 16.5 Z" fill="#fde047" opacity="0.35"/><path d="M10 80 Q16 54 40 52 Q64 54 70 80 Z" fill="url(#av_st_3)"/><polygon points="33,53 40,70 47,53" fill="#fffbeb"/><polygon points="27,54 33,53 38,68 29,63" fill="#3f3f46" stroke="#e7c067" stroke-width="0.9"/><polygon points="53,54 47,53 42,68 51,63" fill="#3f3f46" stroke="#e7c067" stroke-width="0.9"/><polygon points="34,55 40,58.5 34,62" fill="#f59e0b"/><polygon points="46,55 40,58.5 46,62" fill="#f59e0b"/><circle cx="40" cy="58.5" r="2.1" fill="#fef08a"/><polygon points="54,66 56,63 58,66 56,69" fill="#fde047"/><rect x="35" y="45" width="10" height="9" rx="3" fill="#e9c19c"/><path d="M25 32 C25 20 55 20 55 32 C55 43 48 50 40 50 C32 50 25 43 25 32 Z" fill="#f6d5b4"/><path d="M24 31 Q23 15 40 13 Q57 15 56 31 Q54 22 47 21 Q38 19 26 24 Z" fill="#18181b"/><path d="M30 17 Q41 14 50 18" fill="none" stroke="#71717a" stroke-width="1.4" stroke-linecap="round"/><rect x="27" y="29.5" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3)" stroke="#fde047" stroke-width="1.4"/><rect x="41.5" y="29.5" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3)" stroke="#fde047" stroke-width="1.4"/><line x1="38.5" y1="32.5" x2="41.5" y2="32.5" stroke="#fde047" stroke-width="1.5"/><line x1="29.5" y1="31.5" x2="33" y2="35" stroke="#fff" stroke-width="1.1" opacity="0.55"/><line x1="44" y1="31.5" x2="47.5" y2="35" stroke="#fff" stroke-width="1.1" opacity="0.55"/><path d="M35.5 42.5 Q41 44.8 45.8 41.2" fill="none" stroke="#8a3b2b" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      // 金鸡湖雀圣：赤金奢华夜色 + 利落背头 + 金框墨镜 + 鎏金领结高定西装（v4.4 支持 5 种表情）
+      let face = '';
+      if (m === 'happy') {
+        face = `<rect x="27" y="29" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3_${u})" stroke="#fde047" stroke-width="1.6"/><rect x="41.5" y="29" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3_${u})" stroke="#fde047" stroke-width="1.6"/><line x1="38.5" y1="32" x2="41.5" y2="32" stroke="#fde047" stroke-width="1.6"/><path d="M32.5 30 L33.5 32.5 L36 33 L33.5 33.6 L32.5 36 L31.5 33.6 L29 33 L31.5 32.5 Z" fill="#fef08a"/><path d="M47.5 30 L48.5 32.5 L51 33 L48.5 33.6 L47.5 36 L46.5 33.6 L44 33 L46.5 32.5 Z" fill="#fef08a"/><path d="M34 40.6 Q40 47.4 46.5 40.4 Z" fill="#fffbeb" stroke="#8a3b2b" stroke-width="1.1"/>`;
+      } else if (m === 'smug') {
+        face = `<path d="M27.5 27.6 Q32.8 25.2 38 27.2" fill="none" stroke="#18181b" stroke-width="1.7" stroke-linecap="round"/><path d="M42.2 26.2 Q47.2 23.6 52.5 26.8" fill="none" stroke="#18181b" stroke-width="1.8" stroke-linecap="round"/><rect x="27" y="29.5" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3_${u})" stroke="#fde047" stroke-width="1.4"/><rect x="41.5" y="29.5" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3_${u})" stroke="#fde047" stroke-width="1.4"/><line x1="38.5" y1="32.5" x2="41.5" y2="32.5" stroke="#fde047" stroke-width="1.5"/><line x1="29" y1="31" x2="34.5" y2="36" stroke="#fef08a" stroke-width="1.8" opacity="0.85"/><line x1="43.5" y1="31" x2="49" y2="36" stroke="#fef08a" stroke-width="1.8" opacity="0.85"/><path d="M35.5 42.8 Q42 44.5 47.5 39.2" fill="none" stroke="#8a3b2b" stroke-width="2" stroke-linecap="round"/>`;
+      } else if (m === 'shock') {
+        face = `<circle cx="33" cy="29.8" r="2.7" fill="#fff" stroke="#18181b" stroke-width="1.2"/><circle cx="47" cy="29.8" r="2.7" fill="#fff" stroke="#18181b" stroke-width="1.2"/><circle cx="33" cy="29.8" r="1.1" fill="#18181b"/><circle cx="47" cy="29.8" r="1.1" fill="#18181b"/><g transform="translate(0, 4.2) rotate(3 40 33)"><rect x="27" y="29.5" width="11.5" height="6.8" rx="2.3" fill="url(#av_gl_3_${u})" stroke="#fde047" stroke-width="1.3"/><rect x="41.5" y="29.5" width="11.5" height="6.8" rx="2.3" fill="url(#av_gl_3_${u})" stroke="#fde047" stroke-width="1.3"/><line x1="38.5" y1="32.5" x2="41.5" y2="32.5" stroke="#fde047" stroke-width="1.4"/></g><ellipse cx="40" cy="44.2" rx="3.2" ry="3.4" fill="#7f1d1d" stroke="#18181b" stroke-width="0.9"/><path d="M55 24 Q57.5 28.4 55 30.4 Q52.5 28.4 55 24 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.7"/>`;
+      } else if (m === 'sad') {
+        face = `<path d="M27.5 28.6 Q32.5 27.6 37.5 26.6" fill="none" stroke="#18181b" stroke-width="1.6" stroke-linecap="round"/><path d="M42.5 26.6 Q47.5 27.6 52.5 28.6" fill="none" stroke="#18181b" stroke-width="1.6" stroke-linecap="round"/><rect x="27" y="30" width="11.5" height="7.5" rx="2.5" fill="#1e293b" stroke="#a1a1aa" stroke-width="1.3"/><rect x="41.5" y="30" width="11.5" height="7.5" rx="2.5" fill="#1e293b" stroke="#a1a1aa" stroke-width="1.3"/><line x1="38.5" y1="33" x2="41.5" y2="33" stroke="#a1a1aa" stroke-width="1.4"/><path d="M35.5 44 Q40 40.6 44.5 44" fill="none" stroke="#8a3b2b" stroke-width="1.9" stroke-linecap="round"/><path d="M26 22 L26 27 M29 21.5 L29 26.5" stroke="#52525b" stroke-width="1.3" opacity="0.7" stroke-linecap="round"/>`;
+      } else {
+        face = `<rect x="27" y="29.5" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3_${u})" stroke="#fde047" stroke-width="1.4"/><rect x="41.5" y="29.5" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3_${u})" stroke="#fde047" stroke-width="1.4"/><line x1="38.5" y1="32.5" x2="41.5" y2="32.5" stroke="#fde047" stroke-width="1.5"/><line x1="29.5" y1="31.5" x2="33" y2="35" stroke="#fff" stroke-width="1.1" opacity="0.55"/><line x1="44" y1="31.5" x2="47.5" y2="35" stroke="#fff" stroke-width="1.1" opacity="0.55"/><path d="M35.5 42.5 Q41 44.8 45.8 41.2" fill="none" stroke="#8a3b2b" stroke-width="1.8" stroke-linecap="round"/>`;
+      }
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_3_${u}" cx="50%" cy="24%" r="76%"><stop offset="0%" stop-color="#8b1e24"/><stop offset="100%" stop-color="#29080c"/></radialGradient><linearGradient id="av_st_3_${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#27272a"/><stop offset="100%" stop-color="#09090b"/></linearGradient><linearGradient id="av_gl_3_${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/><stop offset="50%" stop-color="#0f172a"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0.45"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_3_${u})"/><path d="M16 18 L18 13 L20 18 L25 20 L20 22 L18 27 L16 22 L11 20 Z" fill="#fde047" opacity="0.45"/><path d="M62 15 L63.5 11.5 L65 15 L68.5 16.5 L65 18 L63.5 21.5 L62 18 L58.5 16.5 Z" fill="#fde047" opacity="0.35"/><path d="M10 80 Q16 54 40 52 Q64 54 70 80 Z" fill="url(#av_st_3_${u})"/><polygon points="33,53 40,70 47,53" fill="#fffbeb"/><polygon points="27,54 33,53 38,68 29,63" fill="#3f3f46" stroke="#e7c067" stroke-width="0.9"/><polygon points="53,54 47,53 42,68 51,63" fill="#3f3f46" stroke="#e7c067" stroke-width="0.9"/><polygon points="34,55 40,58.5 34,62" fill="#f59e0b"/><polygon points="46,55 40,58.5 46,62" fill="#f59e0b"/><circle cx="40" cy="58.5" r="2.1" fill="#fef08a"/><polygon points="54,66 56,63 58,66 56,69" fill="#fde047"/><rect x="35" y="45" width="10" height="9" rx="3" fill="#e9c19c"/><path d="M25 32 C25 20 55 20 55 32 C55 43 48 50 40 50 C32 50 25 43 25 32 Z" fill="#f6d5b4"/><path d="M24 31 Q23 15 40 13 Q57 15 56 31 Q54 22 47 21 Q38 19 26 24 Z" fill="#18181b"/><path d="M30 17 Q41 14 50 18" fill="none" stroke="#71717a" stroke-width="1.4" stroke-linecap="round"/>${face}</svg>`;
     }
     if (pid === 4) {
-      // 吴中渔夫：太湖苍青水波 + 江南竹编斗笠 + 络腮短须 + 藏青短打白汗巾
-      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_4" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#146c7a"/><stop offset="100%" stop-color="#072832"/></radialGradient><linearGradient id="av_ht_4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3d285"/><stop offset="65%" stop-color="#c9933b"/><stop offset="100%" stop-color="#8c5c19"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_4)"/><path d="M4 58 Q14 53 24 58 T44 58 T64 58 T80 58" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.22"/><path d="M0 68 Q12 63 24 68 T48 68 T72 68" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.16"/><path d="M10 80 Q17 55 40 53 Q63 55 70 80 Z" fill="#1e3a4c"/><path d="M27 55 Q31 67 28 79 L35 79 Q36 66 34 55 Z" fill="#f1f5f9" opacity="0.92"/><path d="M53 55 Q49 67 52 79 L45 79 Q44 66 46 55 Z" fill="#f1f5f9" opacity="0.92"/><path d="M28 38 Q40 56 52 38" fill="none" stroke="#a16207" stroke-width="1.6"/><rect x="35" y="46" width="10" height="9" rx="3" fill="#d49b6a"/><circle cx="40" cy="36" r="14.5" fill="#e5b081"/><path d="M29.5 31.5 Q33.5 29.2 37.2 31.2" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><path d="M42.8 31.2 Q46.5 29.2 50.5 31.5" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><circle cx="33.6" cy="35.5" r="2.1" fill="#1c1917"/><circle cx="46.4" cy="35.5" r="2.1" fill="#1c1917"/><circle cx="34.2" cy="34.8" r="0.65" fill="#fff"/><circle cx="47" cy="34.8" r="0.65" fill="#fff"/><path d="M27 40 Q29 50 40 51.5 Q51 50 53 40 Q49 46 40 46.5 Q31 46 27 40 Z" fill="#292524" opacity="0.88"/><path d="M35 42.5 Q40 46.2 45 42.5 Z" fill="#fff7ed"/><path d="M8 28 Q40 4 72 28 Q40 34 8 28 Z" fill="url(#av_ht_4)" stroke="#713f12" stroke-width="1.4"/><path d="M20 24 Q40 11 60 24" fill="none" stroke="#fef3c7" stroke-width="1" opacity="0.55"/><path d="M28 21 L40 12 L52 21" fill="none" stroke="#92400e" stroke-width="1" opacity="0.45"/><ellipse cx="40" cy="13.5" rx="6" ry="2.6" fill="#a16207"/></svg>`;
+      // 吴中渔夫：太湖苍青水波 + 江南竹编斗笠 + 络腮短须 + 藏青短打白汗巾（v4.4 支持 5 种表情）
+      let face = '';
+      if (m === 'happy') {
+        face = `<path d="M29.5 31 Q33.5 28.4 37.2 30.8" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><path d="M42.8 30.8 Q46.5 28.4 50.5 31" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><path d="M30.4 35.8 Q33.6 32.2 36.8 35.8" fill="none" stroke="#1c1917" stroke-width="2.2" stroke-linecap="round"/><path d="M43.2 35.8 Q46.4 32.2 49.6 35.8" fill="none" stroke="#1c1917" stroke-width="2.2" stroke-linecap="round"/><path d="M27 40 Q29 50 40 51.5 Q51 50 53 40 Q49 46 40 46.5 Q31 46 27 40 Z" fill="#292524" opacity="0.88"/><path d="M33.2 41.6 Q40 48.2 46.8 41.6 Z" fill="#fff7ed" stroke="#7c2d12" stroke-width="0.8"/><path d="M62 36 L63.5 32.5 L65 36 L68.5 37.5 L65 39 L63.5 42.5 L62 39 L58.5 37.5 Z" fill="#fde047"/>`;
+      } else if (m === 'smug') {
+        face = `<path d="M29.5 32.2 Q33.5 31 37.2 32.4" fill="none" stroke="#292524" stroke-width="2.2" stroke-linecap="round"/><path d="M42.8 30.2 Q46.5 27.6 50.5 30.2" fill="none" stroke="#292524" stroke-width="2.2" stroke-linecap="round"/><path d="M30.8 35.6 L36.4 35.6" stroke="#1c1917" stroke-width="2" stroke-linecap="round"/><circle cx="33.8" cy="36.2" r="1.5" fill="#1c1917"/><circle cx="46.4" cy="35.2" r="2.2" fill="#1c1917"/><circle cx="47" cy="34.5" r="0.7" fill="#fff"/><path d="M27 40 Q29 50 40 51.5 Q51 50 53 40 Q49 46 40 46.5 Q31 46 27 40 Z" fill="#292524" opacity="0.88"/><path d="M35.5 43.2 Q41.5 45.8 46.8 41.2 Z" fill="#fff7ed"/>`;
+      } else if (m === 'shock') {
+        face = `<path d="M29.5 29.8 Q33.5 27.5 37.2 29.8" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><path d="M42.8 29.8 Q46.5 27.5 50.5 29.8" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><circle cx="33.6" cy="35.2" r="3.1" fill="#fff" stroke="#1c1917" stroke-width="1.3"/><circle cx="46.4" cy="35.2" r="3.1" fill="#fff" stroke="#1c1917" stroke-width="1.3"/><circle cx="33.6" cy="35.2" r="1.3" fill="#1c1917"/><circle cx="46.4" cy="35.2" r="1.3" fill="#1c1917"/><path d="M27 40 Q29 50 40 51.5 Q51 50 53 40 Q49 46 40 46.5 Q31 46 27 40 Z" fill="#292524" opacity="0.88"/><ellipse cx="40" cy="43.8" rx="3.2" ry="3.3" fill="#7f1d1d" stroke="#fff7ed" stroke-width="0.9"/><path d="M55 31 Q57.5 35.4 55 37.4 Q52.5 35.4 55 31 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.7"/>`;
+      } else if (m === 'sad') {
+        face = `<path d="M29.5 33 Q33.5 31.8 37.2 30.2" fill="none" stroke="#292524" stroke-width="2.2" stroke-linecap="round"/><path d="M42.8 30.2 Q46.5 31.8 50.5 33" fill="none" stroke="#292524" stroke-width="2.2" stroke-linecap="round"/><circle cx="33.6" cy="36.2" r="1.9" fill="#1c1917"/><circle cx="46.4" cy="36.2" r="1.9" fill="#1c1917"/><path d="M27 40 Q29 50 40 51.5 Q51 50 53 40 Q49 46 40 46.5 Q31 46 27 40 Z" fill="#292524" opacity="0.88"/><path d="M35.5 44.8 Q40 41.6 44.5 44.8" fill="none" stroke="#e2e8f0" stroke-width="1.7" stroke-linecap="round"/><path d="M26 30 L26 35 M29 29.5 L29 34" stroke="#475569" stroke-width="1.3" opacity="0.7" stroke-linecap="round"/>`;
+      } else {
+        face = `<path d="M29.5 31.5 Q33.5 29.2 37.2 31.2" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><path d="M42.8 31.2 Q46.5 29.2 50.5 31.5" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><circle cx="33.6" cy="35.5" r="2.1" fill="#1c1917"/><circle cx="46.4" cy="35.5" r="2.1" fill="#1c1917"/><circle cx="34.2" cy="34.8" r="0.65" fill="#fff"/><circle cx="47" cy="34.8" r="0.65" fill="#fff"/><path d="M27 40 Q29 50 40 51.5 Q51 50 53 40 Q49 46 40 46.5 Q31 46 27 40 Z" fill="#292524" opacity="0.88"/><path d="M35 42.5 Q40 46.2 45 42.5 Z" fill="#fff7ed"/>`;
+      }
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_4_${u}" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#146c7a"/><stop offset="100%" stop-color="#072832"/></radialGradient><linearGradient id="av_ht_4_${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3d285"/><stop offset="65%" stop-color="#c9933b"/><stop offset="100%" stop-color="#8c5c19"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_4_${u})"/><path d="M4 58 Q14 53 24 58 T44 58 T64 58 T80 58" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.22"/><path d="M0 68 Q12 63 24 68 T48 68 T72 68" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.16"/><path d="M10 80 Q17 55 40 53 Q63 55 70 80 Z" fill="#1e3a4c"/><path d="M27 55 Q31 67 28 79 L35 79 Q36 66 34 55 Z" fill="#f1f5f9" opacity="0.92"/><path d="M53 55 Q49 67 52 79 L45 79 Q44 66 46 55 Z" fill="#f1f5f9" opacity="0.92"/><path d="M28 38 Q40 56 52 38" fill="none" stroke="#a16207" stroke-width="1.6"/><rect x="35" y="46" width="10" height="9" rx="3" fill="#d49b6a"/><circle cx="40" cy="36" r="14.5" fill="#e5b081"/>${face}<path d="M8 28 Q40 4 72 28 Q40 34 8 28 Z" fill="url(#av_ht_4_${u})" stroke="#713f12" stroke-width="1.4"/><path d="M20 24 Q40 11 60 24" fill="none" stroke="#fef3c7" stroke-width="1" opacity="0.55"/><path d="M28 21 L40 12 L52 21" fill="none" stroke="#92400e" stroke-width="1" opacity="0.45"/><ellipse cx="40" cy="13.5" rx="6" ry="2.6" fill="#a16207"/></svg>`;
     }
-    // 真人玩家通用模板（统一前景人物，按座位序号切换背景色）
+    // 真人玩家通用模板（统一前景人物，按座位序号切换背景色，不应用 AI 表情）
     const tIdx = ((Math.trunc(Number(seatIdx) || 0) % HUMAN_AVATAR_THEMES.length) + HUMAN_AVATAR_THEMES.length) % HUMAN_AVATAR_THEMES.length;
     const th = HUMAN_AVATAR_THEMES[tIdx];
-    return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_hbg_${th.id}" cx="35%" cy="25%" r="78%"><stop offset="0%" stop-color="${th.bgTop}"/><stop offset="100%" stop-color="${th.bgBot}"/></radialGradient></defs><rect width="80" height="80" fill="url(#av_hbg_${th.id})"/><circle cx="40" cy="40" r="33" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.18"/><path d="M13 80 Q19 54 40 52 Q61 54 67 80 Z" fill="#f5efe2"/><path d="M33 52 L40 61 L47 52" fill="none" stroke="#c8a052" stroke-width="2" stroke-linejoin="round"/><line x1="40" y1="61" x2="40" y2="79" stroke="#d4b472" stroke-width="1.3" opacity="0.8"/><circle cx="40" cy="66" r="1.4" fill="#c8a052"/><circle cx="40" cy="72" r="1.4" fill="#c8a052"/><rect x="35.5" y="45" width="9" height="9" rx="4" fill="#f0cca9"/><circle cx="40" cy="34" r="15" fill="#fbe2c7"/><path d="M24.5 33 C24 18 33 13 41 13 C50 13 56.5 19 55.5 33 C53.5 25 48 22 40 22 C32 22 26.5 25 24.5 33 Z" fill="#1f2937"/><path d="M31 18 Q40 15 49 18.5" fill="none" stroke="#475569" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/><path d="M30.5 30 Q33.8 28.4 37 29.8" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round"/><path d="M43 29.8 Q46.2 28.4 49.5 30" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round"/><circle cx="34" cy="34.5" r="2" fill="#1f2937"/><circle cx="46" cy="34.5" r="2" fill="#1f2937"/><circle cx="34.6" cy="33.8" r="0.65" fill="#fff"/><circle cx="46.6" cy="33.8" r="0.65" fill="#fff"/><path d="M35.8 41.2 Q40 44.6 44.2 41.2" fill="none" stroke="#9f4a3c" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+    return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_hbg_${th.id}_${u}" cx="35%" cy="25%" r="78%"><stop offset="0%" stop-color="${th.bgTop}"/><stop offset="100%" stop-color="${th.bgBot}"/></radialGradient></defs><rect width="80" height="80" fill="url(#av_hbg_${th.id}_${u})"/><circle cx="40" cy="40" r="33" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.18"/><path d="M13 80 Q19 54 40 52 Q61 54 67 80 Z" fill="#f5efe2"/><path d="M33 52 L40 61 L47 52" fill="none" stroke="#c8a052" stroke-width="2" stroke-linejoin="round"/><line x1="40" y1="61" x2="40" y2="79" stroke="#d4b472" stroke-width="1.3" opacity="0.8"/><circle cx="40" cy="66" r="1.4" fill="#c8a052"/><circle cx="40" cy="72" r="1.4" fill="#c8a052"/><rect x="35.5" y="45" width="9" height="9" rx="4" fill="#f0cca9"/><circle cx="40" cy="34" r="15" fill="#fbe2c7"/><path d="M24.5 33 C24 18 33 13 41 13 C50 13 56.5 19 55.5 33 C53.5 25 48 22 40 22 C32 22 26.5 25 24.5 33 Z" fill="#1f2937"/><path d="M31 18 Q40 15 49 18.5" fill="none" stroke="#475569" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/><path d="M30.5 30 Q33.8 28.4 37 29.8" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round"/><path d="M43 29.8 Q46.2 28.4 49.5 30" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round"/><circle cx="34" cy="34.5" r="2" fill="#1f2937"/><circle cx="46" cy="34.5" r="2" fill="#1f2937"/><circle cx="34.6" cy="33.8" r="0.65" fill="#fff"/><circle cx="46.6" cy="33.8" r="0.65" fill="#fff"/><path d="M35.8 41.2 Q40 44.6 44.2 41.2" fill="none" stroke="#9f4a3c" stroke-width="1.7" stroke-linecap="round"/></svg>`;
   }
 
   // 红黑立体点数骰子 SVG（1点与4点依传统麻将骰呈朱红色）
@@ -8113,6 +8203,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       return Math.max(0, Math.min(1, (Number(State.settings.bgmVol) || 0) * 1.0));
     },
 
+    getDesiredBgmMode() {
+      const m = (typeof State !== 'undefined' && State) ? State.matchMode : 'classic';
+      return (m === 'tournament' || m === 'elimination' || m === 'jinnang') ? 'series' : 'normal';
+    },
+
     syncBGM() {
       if (this.bgmTimer) {
         clearInterval(this.bgmTimer);
@@ -8131,20 +8226,31 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const ctx = this.ensureCtx();
       if (!ctx) return;
       const vol = this.getBgmGain();
-      if (!this.bgmPlayer || this.bgmCtx !== ctx) {
-        if (this.bgmPlayer) {
-          try { this.bgmPlayer.dispose(); } catch (e) {}
-        }
+      const mode = this.getDesiredBgmMode();
+      if (!this.bgmPlayers) this.bgmPlayers = {};
+      if (this.bgmCtx !== ctx) {
+        Object.values(this.bgmPlayers).forEach(pl => { try { pl.dispose(); } catch (e) {} });
+        this.bgmPlayers = {};
+        this.bgmPlayer = null;
+        this.bgmMode = null;
         this.bgmCtx = ctx;
-        this.bgmPlayer = mod.createPlayer(ctx, {
-          bpm: 60,
-          tonicMidi: 62,
-          volume: vol,
-          loop: true
-        });
-      } else {
-        try { this.bgmPlayer.setVolume(vol); } catch (e) {}
       }
+      if (!this.bgmPlayers[mode]) {
+        const cfg = mode === 'series'
+          ? { bpm: 75, tonicMidi: 62, mix: { muyu: 0.68 }, djStyle: 'groove', volume: vol, loop: true }
+          : { bpm: 60, tonicMidi: 62, mix: { muyu: 0.34 }, djStyle: 'none', volume: vol, loop: true };
+        this.bgmPlayers[mode] = mod.createPlayer(ctx, cfg);
+      }
+      if (this.bgmMode !== mode || this.bgmPlayer !== this.bgmPlayers[mode]) {
+        if (this.bgmPlayer) {
+          try { this.bgmPlayer.stop(); } catch (e) {}
+        }
+        this.bgmPlaySeq++;
+        this.bgmStarting = false;
+        this.bgmPlayer = this.bgmPlayers[mode];
+        this.bgmMode = mode;
+      }
+      try { this.bgmPlayer.setVolume(vol); } catch (e) {}
       if (this.bgmPlayer.playing || this.bgmStarting) return;
       const seq = ++this.bgmPlaySeq;
       this.bgmStarting = true;
@@ -9135,11 +9241,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const hand = p.hand;
       if (!hand || hand.length === 0) return null;
 
-      // 1) 新手级别（强度最低，所有角色均无性格倾向）：一定概率（55%）随机打出一张非百搭手牌
+      // 1) 新手级别（强度最低，所有角色均无性格倾向）：一定概率（40%）随机打出一张非百搭手牌
       if (level === 'novice') {
         const nonWild = hand.filter(t => t !== '百搭');
         const pool = nonWild.length > 0 ? nonWild : hand;
-        if (Math.random() < 0.55) {
+        if (Math.random() < 0.40) {
           return pool[Math.floor(Math.random() * pool.length)];
         }
       }
@@ -11395,6 +11501,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             winnerName: localWinnerName,
             isZimo: !!fx.isZimo,
             isQianggang: !!fx.isQianggang,
+            isMulti: Boolean(fx.isMulti || (Array.isArray(fx.winnerSeats) && fx.winnerSeats.length > 1)),
             onDone: () => {
               if (tok !== State.sessionToken) return;
               playWinHandShowcase(ev.info, {
@@ -11598,6 +11705,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       State.challengeId = null;
       UI.syncModeHighlights();
       if (mode === 'online' && restartNow) {
+        AudioSys.syncBGM();
         UI.closeModal('modeModal');
         UI.openModal('onlineModal');
         Net.updateLobbyUI();
@@ -11802,7 +11910,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       stopJinnangEffect();
       TableFX.clear();
       UI.clearDiscardReminder();
+      UI.clearAllSeatMoods();
       AudioSys.stopVoice();
+      AudioSys.syncBGM();
       AudioSys.scheduleIdleWarmup();
       UI.closeModal('resultModal');
       UI.closeModal('tournamentModal');
@@ -11980,6 +12090,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
 
         if (flCnt > 0) {
+          if (flCnt >= 2) UI.setSeatMood(pIdx, 'smug', 3000);
           UI.setHint(`${Net.getSeatShort(pIdx)} 摸到花牌，补花中...`);
           UI.renderAll();
           const flLine = Net.getSeatProfile(pIdx).lines.flower;
@@ -12426,6 +12537,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       AudioSys.playVoice(pIdx, 'pong');
       UI.showStamp('碰');
       UI.showWave(pIdx, pongLine);
+      UI.setSeatMood(pIdx, 'smug', 3000);
       UI.renderAll();
       TableFX.flyMeld(pIdx, fromIdx, tile, 'pong', meldOrigins);
       if (Net.mode === 'host') {
@@ -12452,6 +12564,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       AudioSys.playVoice(pIdx, 'gang');
       UI.showStamp('杠');
       UI.showWave(pIdx, gangLine);
+      UI.setSeatMood(pIdx, 'smug', 3000);
       UI.renderAll();
       TableFX.flyMeld(pIdx, fromIdx, tile, 'minggang', meldOrigins);
       if (Net.mode === 'host') {
@@ -12475,6 +12588,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       AudioSys.playVoice(pIdx, 'gang');
       UI.showStamp('暗杠');
       UI.showWave(pIdx, gangLine);
+      UI.setSeatMood(pIdx, 'smug', 3000);
       UI.renderAll();
       TableFX.flyMeld(pIdx, null, tile, 'angang', meldOrigins);
       if (Net.mode === 'host') {
@@ -12503,6 +12617,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       AudioSys.playVoice(pIdx, 'gang');
       UI.showStamp('补杠');
       UI.showWave(pIdx, gangLine);
+      UI.setSeatMood(pIdx, 'smug', 3000);
       UI.renderAll();
       TableFX.flyMeld(pIdx, null, tile, 'bugang', meldOrigins);
       if (Net.mode === 'host') {
@@ -12553,7 +12668,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const active = this.activeSeats();
       const isMulti = winners.length > 1;
       const mainWinner = winners[0];
-      const stampWord = ctx.isZimo ? '自摸' : (ctx.isQianggang ? '抢杠' : (isMulti ? '一炮多响' : '胡牌'));
+      const stampWord = ctx.isZimo
+        ? '自摸'
+        : (ctx.isQianggang ? (isMulti ? '抢杠多响' : '抢杠') : (isMulti ? '一炮多响' : '胡牌'));
       const winVoiceKey = ctx.isZimo ? 'zimo' : (ctx.isQianggang ? 'qianggang' : 'hu');
 
       if (!ctx.isZimo && !ctx.isQianggang && loserIdx !== null) {
@@ -12664,7 +12781,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         winnerSeats: [...winners],
         winnerName: fxWinnerName,
         isZimo: !!ctx.isZimo,
-        isQianggang: !!ctx.isQianggang
+        isQianggang: !!ctx.isQianggang,
+        isMulti: !!isMulti
       };
 
       const finalHands = active.map(i => ({
@@ -12680,6 +12798,18 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const tableWinTile = ctx.isZimo
         ? ((breakdowns[0] && breakdowns[0].winTile) || ctx.winTile || null)
         : (ctx.winTile || null);
+      // v4.4 AI 表情联动：胡牌/自摸/抢杠→大喜，被抢杠/大番自摸通吃→震惊，点炮→懊恼
+      const maxWinFanSum = breakdowns.reduce((mx, b) => Math.max(mx, Number(b.fanSum) || 0), 0);
+      for (const w of winners) UI.setSeatMood(w, 'happy', 3800);
+      if (ctx.isQianggang && loserIdx !== null && loserIdx !== undefined) {
+        UI.setSeatMood(loserIdx, 'shock', 3800);
+      } else if (!ctx.isZimo && loserIdx !== null && loserIdx !== undefined) {
+        UI.setSeatMood(loserIdx, 'sad', 3800);
+      } else if (ctx.isZimo && maxWinFanSum >= 10) {
+        for (const o of active) {
+          if (!winners.includes(o)) UI.setSeatMood(o, 'shock', 3800);
+        }
+      }
       UI.renderAll();
       TableFX.flyTableHu(winners, loserIdx, { ...ctx, winTile: tableWinTile }, huOrigins);
       if (Net.mode === 'host') {
@@ -12695,7 +12825,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         });
       }
 
-      // 先完整展示桌面胡牌动态与胡牌印章（1050ms），再播放番型专属动效，播完再展示落牌+敲章（停留2秒），最后进入结算弹窗
+      // 先完整展示桌面胡牌动态与胡牌印章（1050ms），再播放番型专属动效，播完再展示落牌+敲章（按番花分级停留），最后进入结算弹窗
       await sleep(1050);
       if (token !== State.sessionToken) return;
 
@@ -12707,6 +12837,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         winnerName: fxWinnerName,
         isZimo: !!ctx.isZimo,
         isQianggang: !!ctx.isQianggang,
+        isMulti: !!isMulti,
         onDone: () => {
           if (token !== State.sessionToken) return;
           playWinHandShowcase(resPayload, {
@@ -12874,6 +13005,62 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     _avatarBioTimer: null,
     _avatarBioDisp: null,
     _avatarBioBound: false,
+    _seatMoods: {},
+    _seatMoodTimers: {},
+
+    // v4.4 AI 角色表情状态机（仅作用于 4 位 AI 角色，真人玩家始终保持原样）
+    getSeatMood(gIdx) {
+      if (gIdx === null || gIdx === undefined || gIdx < 0) return 'normal';
+      const avId = Net.getSeatAvatarId(gIdx);
+      if (avId < 1 || avId > 4) return 'normal';
+      if (this._seatMoods[gIdx]) return this._seatMoods[gIdx];
+      if (State.matchMode === 'elimination' && State.players[gIdx] && State.players[gIdx].score < 20) {
+        return 'shock';
+      }
+      return 'normal';
+    },
+
+    refreshSeatAvatar(gIdx) {
+      const disp = this.toDisplaySeat(gIdx);
+      if (disp < 0) return;
+      const avEl = document.getElementById('av' + disp);
+      if (!avEl) return;
+      const avId = Net.getSeatAvatarId(gIdx);
+      const mood = this.getSeatMood(gIdx);
+      const key = `${avId}:${gIdx}:${mood}`;
+      if (avEl.dataset.avKey === key) return;
+      avEl.dataset.avKey = key;
+      avEl.innerHTML = getAvatarSVG(avId, gIdx, mood);
+    },
+
+    setSeatMood(gIdx, mood, durMs = 3000) {
+      if (gIdx === null || gIdx === undefined || gIdx < 0) return;
+      const avId = Net.getSeatAvatarId(gIdx);
+      if (avId < 1 || avId > 4) return;
+      if (this._seatMoodTimers[gIdx]) {
+        clearTimeout(this._seatMoodTimers[gIdx]);
+        delete this._seatMoodTimers[gIdx];
+      }
+      if (!mood || mood === 'normal') {
+        delete this._seatMoods[gIdx];
+      } else {
+        this._seatMoods[gIdx] = mood;
+        if (durMs > 0) {
+          this._seatMoodTimers[gIdx] = setTimeout(() => {
+            delete this._seatMoodTimers[gIdx];
+            delete this._seatMoods[gIdx];
+            this.refreshSeatAvatar(gIdx);
+          }, durMs);
+        }
+      }
+      this.refreshSeatAvatar(gIdx);
+    },
+
+    clearAllSeatMoods() {
+      Object.keys(this._seatMoodTimers).forEach(k => clearTimeout(this._seatMoodTimers[k]));
+      this._seatMoodTimers = {};
+      this._seatMoods = {};
+    },
 
     bindAvatarBios() {
       if (this._avatarBioBound) return;
@@ -13341,7 +13528,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const raw = String(text || '');
       let cls = 'stamp-hu';
       let label = raw;
-      if (raw.includes('抢杠')) {
+      if (raw.includes('抢杠多响') || (raw.includes('抢杠') && raw.includes('多响'))) {
+        cls = 'stamp-hu'; label = '抢杠多响';
+      } else if (raw.includes('抢杠')) {
         cls = 'stamp-hu'; label = '抢杠';
       } else if (raw.includes('自摸')) {
         cls = 'stamp-hu'; label = '自摸';
@@ -13487,6 +13676,38 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       await sleep(holdMs);
       if (token !== State.sessionToken) return;
       ov.classList.remove('show');
+    },
+
+    // v4.4 切换 AI 档次确认机制（方案 B：确认后下一手立即生效、不重开当前局，取消还原原档次）
+    requestChangeAILevel(nextLevel) {
+      const prevLevel = State.settings.aiLevel;
+      if (!VALID_AI_LEVELS.has(nextLevel) || nextLevel === prevLevel) {
+        this.syncSettingsUI();
+        return;
+      }
+      if (Net.mode === 'guest') {
+        this.syncSettingsUI();
+        this.showRuleToast('联机对局中 AI 强度由房主控制', 'info', 2200);
+        return;
+      }
+      const names = { novice: '新手', easy: '休闲', normal: '进阶', expert: '高手', hard: '雀神' };
+      const oldLabel = names[prevLevel] || prevLevel;
+      const newLabel = names[nextLevel] || nextLevel;
+      // 先还原下拉框显示，避免点遮罩/ESC 关闭时停留未确认值
+      this.syncSettingsUI();
+      this.openConfirm({
+        title: '确认切换 AI 档次',
+        desc: `确认将 AI 强度从「${oldLabel}」切换为「${newLabel}」吗？确认后将从下一手 AI 决策立即生效，不会重开当前对局。`,
+        okText: '确认切换',
+        cancelText: '取消',
+        onConfirm: () => {
+          this.setSetting('aiLevel', nextLevel);
+          this.showRuleToast(`AI 强度已切换为「${newLabel}」，下一手生效`, 'info', 2400);
+        },
+        onCancel: () => {
+          this.syncSettingsUI();
+        }
+      });
     },
 
     setSetting(k, v) {
@@ -13761,7 +13982,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         const p = State.players[gIdx];
         if (!p) continue;
 
-        document.getElementById('av' + disp).innerHTML = getAvatarSVG(Net.getSeatAvatarId(gIdx), gIdx);
+        this.refreshSeatAvatar(gIdx);
         const pnEl = document.getElementById('pname' + disp);
         if (pnEl) pnEl.textContent = Net.getSeatName(gIdx);
         document.getElementById('wd' + disp).textContent = windChars[gIdx];
@@ -13806,7 +14027,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           const isSameMeld = !!(selectedTile && m.tile === selectedTile);
           const tiles = [];
           for (let k = 0; k < cnt; k++) {
-            if (m.type === 'angang' && disp !== 0 && k < 3) tiles.push(`<div class="tile-back-mini"></div>`);
+            if (m.type === 'angang' && k < 3) tiles.push(`<div class="tile-back-mini"></div>`);
             else tiles.push(`<div class="tile tile-meld ${isSameMeld ? 'same-hl' : ''}">${getTileSVG(m.tile, false)}</div>`);
           }
           return `<div class="meld-group" data-tile="${m.tile}" data-mtype="${m.type}">${tiles.join('')}</div>`;
@@ -13960,7 +14181,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         btns.push(`<button class="btn btn-gold" style="padding:7px 22px;font-size:1.02em;" onclick="Game.nextRoundFromResult()">${nextLabel}</button>`);
         btns.push(`<button class="btn" onclick="UI.openModal('resultModal')">查看结算</button>`);
         if (Game.isSpectating()) {
-          btns.push(`<button class="btn" onclick="Game.openSpectateSetup(State.spectateCount)">更换阵容</button>`);
+          btns.push(`<button class="btn" onclick="Game.openSpectateSetup()">更换阵容</button>`);
         }
       }
       bar.innerHTML = btns.join('');
@@ -13994,7 +14215,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         document.getElementById('resBreakdown').innerHTML = '';
       } else {
         const b0 = info.breakdowns[0];
-        const multiDilingTip = info.isMulti ? `<div style="color:var(--accent-warn);font-weight:900;margin-top:4px;">🎲 发生一炮多响，下一局将自动触发「滴零 ×2」！</div>` : '';
+        const isQianggangMulti = Boolean(info.isMulti && info.ctx && info.ctx.isQianggang);
+        const multiLabel = isQianggangMulti ? '抢杠多响' : '一炮多响';
+        const multiDilingTip = info.isMulti ? `<div style="color:var(--accent-warn);font-weight:900;margin-top:4px;">🎲 发生${multiLabel}，下一局将自动触发「滴零 ×2」！</div>` : '';
         const zimoDesc = active.length === 2
           ? `自摸，由 ${Net.getSeatName(active.find(x => x !== b0.wIdx))} 支付`
           : (active.length === 3 ? '自摸通吃两家' : '自摸通吃三家');
@@ -14007,7 +14230,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           : `${Net.getSeatShort(b0.wIdx)} 赢 +${winDelta}分`;
         let heroCap = '', heroNum = '', heroCls = 'win', heroSub = '';
         if (isSpec) {
-          heroCap = info.isMulti ? '旁观战报 · 一炮多响' : `本局胜者 · ${Net.getSeatShort(b0.wIdx)}`;
+          heroCap = info.isMulti ? `旁观战报 · ${multiLabel}` : `本局胜者 · ${Net.getSeatShort(b0.wIdx)}`;
           heroNum = `+${winDelta}分`;
           heroCls = 'win';
           heroSub = info.isMulti ? winnerSub : info.heroFan;
@@ -14015,7 +14238,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           heroCap = '本局大胜 · 我的赢分';
           heroNum = `+${myDelta}分`;
           heroCls = 'win';
-          heroSub = info.isMulti ? '一炮多响' : info.heroFan;
+          heroSub = info.isMulti ? multiLabel : info.heroFan;
         } else if (myDelta < 0) {
           heroCap = '我的本局盈亏';
           heroNum = `${myDelta}分`;
@@ -14033,9 +14256,16 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           <span class="res-hero-sub">${heroSub}</span>
         </div>`;
 
+        const winMethodDesc = info.ctx.isZimo
+          ? zimoDesc
+          : (info.ctx.isQianggang
+            ? (info.isMulti
+              ? `抢杠多响，由 ${Net.getSeatName(info.loserIdx)} 独付各家三倍`
+              : `抢杠，由 ${Net.getSeatName(info.loserIdx)} 独付三倍`)
+            : `点炮，由 ${Net.getSeatName(info.loserIdx)} 支付`);
         document.getElementById('resArt').innerHTML = `<div class="res-art-wrap">${getFanArtSVG(info.heroFan)}<div class="res-art-info">
           <div style="font-size:1.25em;font-weight:900;color:var(--gold-hi);">${Net.getSeatName(b0.wIdx)} · ${info.heroFan}</div>
-          <div style="font-size:0.9em;color:var(--text-soft);margin-top:4px;">${info.ctx.isZimo ? zimoDesc : (info.ctx.isQianggang ? `抢杠，由 ${Net.getSeatName(info.loserIdx)} 独付三倍` : `点炮，由 ${Net.getSeatName(info.loserIdx)} 支付`)}</div>
+          <div style="font-size:0.9em;color:var(--text-soft);margin-top:4px;">${winMethodDesc}</div>
           ${multiDilingTip}${elimTip}
         </div>${heroHtml}</div>`;
 
