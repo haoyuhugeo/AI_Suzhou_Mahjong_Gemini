@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v4.7</title>
+  <title>苏州麻将 v5.0</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -4680,6 +4680,244 @@
       .w-rule-name { font-size: 12px; }
       .w-rule-sub { font-size: 10.5px; }
     }
+
+    /* ===== v4.8 连胡 / 终结 / 一雪前耻 统一竞技播报 & 徽标 ===== */
+    .streak-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      margin-left: 4px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #b45309, #d97706);
+      color: #fffbeb;
+      border: 1px solid #fde047;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.45);
+      vertical-align: middle;
+      line-height: 1.3;
+    }
+    #honorOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 48%, rgba(0,0,0,0.34), rgba(0,0,0,0.62));
+      cursor: pointer;
+    }
+    #honorOverlay.show { display: flex; }
+    .honor-banner {
+      position: relative;
+      width: min(560px, 92vw);
+      padding: 18px 26px 16px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      overflow: hidden;
+      animation: honorSlam 0.32s cubic-bezier(.18,.92,.28,1.08) forwards;
+    }
+    #honorOverlay.fadeout .honor-banner { animation: honorFade 0.26s ease forwards; }
+    @keyframes honorSlam {
+      0% { transform: scale(1.26) translateY(-10px); opacity: 0; filter: brightness(1.55); }
+      65% { transform: scale(0.97) translateY(0); opacity: 1; filter: brightness(1.08); }
+      100% { transform: scale(1) translateY(0); opacity: 1; filter: brightness(1); }
+    }
+    @keyframes honorFade {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.95) translateY(-8px); opacity: 0; }
+    }
+    .honor-banner::after {
+      content: "";
+      position: absolute; top: 0; left: -60%; width: 45%; height: 100%;
+      background: linear-gradient(105deg, transparent, rgba(255,255,255,0.28), transparent);
+      transform: skewX(-18deg); pointer-events: none;
+      animation: honorSweep 0.7s ease-out 0.12s forwards;
+    }
+    @keyframes honorSweep { 0% { left: -60%; } 100% { left: 135%; } }
+    .honor-banner.theme-streak {
+      background: linear-gradient(100deg, rgba(66,22,8,.96) 0%, rgba(124,45,18,.97) 50%, rgba(56,18,7,.96) 100%);
+      border: 2px solid #fde047;
+      box-shadow: 0 18px 46px rgba(0,0,0,.65), 0 0 34px rgba(245,158,11,.42), inset 0 1px 0 rgba(255,250,210,.5);
+    }
+    .honor-banner.theme-shutdown {
+      background: linear-gradient(100deg, rgba(15,23,42,.96) 0%, rgba(30,58,95,.97) 50%, rgba(15,23,42,.96) 100%);
+      border: 2px solid #7dd3fc;
+      box-shadow: 0 18px 46px rgba(0,0,0,.68), 0 0 34px rgba(56,189,248,.36), inset 0 1px 0 rgba(224,242,254,.4);
+    }
+    .honor-banner.theme-revenge {
+      background: linear-gradient(100deg, rgba(69,10,10,.96) 0%, rgba(153,27,27,.97) 50%, rgba(69,10,10,.96) 100%);
+      border: 2px solid #fca5a5;
+      box-shadow: 0 18px 46px rgba(0,0,0,.68), 0 0 36px rgba(239,68,68,.45), inset 0 1px 0 rgba(254,226,226,.45);
+    }
+    .honor-ribbon-line { position: absolute; left: 14px; right: 14px; height: 1px; background: linear-gradient(90deg, transparent, rgba(253,224,71,.7), transparent); }
+    .honor-ribbon-line.top { top: 6px; }
+    .honor-ribbon-line.bot { bottom: 6px; }
+    .theme-shutdown .honor-ribbon-line { background: linear-gradient(90deg, transparent, rgba(125,211,252,.7), transparent); }
+    .theme-revenge .honor-ribbon-line { background: linear-gradient(90deg, transparent, rgba(252,165,165,.75), transparent); }
+    .honor-av { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 2.5px solid #fde047; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+    .theme-shutdown .honor-av { border-color: #7dd3fc; }
+    .theme-revenge .honor-av { border-color: #fca5a5; }
+    .honor-av.victim { width: 50px; height: 50px; opacity: .9; border-color: rgba(255,255,255,.45); }
+    .honor-center { text-align: center; min-width: 0; }
+    .honor-kicker { font-size: 11px; font-weight: 800; letter-spacing: 3px; color: rgba(254,240,138,.88); margin-bottom: 2px; }
+    .theme-shutdown .honor-kicker { color: #bae6fd; }
+    .theme-revenge .honor-kicker { color: #fecaca; }
+    .honor-title {
+      font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+      font-size: 36px; font-weight: 900; letter-spacing: 5px; padding-left: 5px; line-height: 1.12;
+      background: linear-gradient(180deg, #fffbeb 0%, #fde047 58%, #f59e0b 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 8px rgba(0,0,0,.55));
+    }
+    .theme-shutdown .honor-title { background: linear-gradient(180deg, #f0f9ff 0%, #7dd3fc 58%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .theme-revenge .honor-title { background: linear-gradient(180deg, #fff5f5 0%, #fca5a5 52%, #ef4444 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .honor-desc { margin-top: 5px; font-size: 13.5px; font-weight: 700; color: #fff7ed; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+    .honor-sub-tag { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; background: rgba(239,68,68,.28); border: 1px solid #fca5a5; color: #fee2e2; }
+    .honor-vs { font-size: 13px; font-weight: 900; color: #fca5a5; flex-shrink: 0; }
+
+    /* ===== v4.8 姑苏擂台赛（紫檀鎏金开场/进度条/晋级/姑苏擂主，不改牌桌主题色） ===== */
+    #arenaProgBar {
+      display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 5px 12px;
+      background: linear-gradient(135deg, rgba(46,16,101,.92), rgba(18,7,36,.94));
+      border-bottom: 1.5px solid rgba(192,132,252,.45);
+      font-size: 11.5px; color: #e9d5ff; flex-shrink: 0; z-index: 12;
+    }
+    #arenaProgBar.show { display: flex; }
+    .ap-steps { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .ap-node { display: flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #c4b5fd; }
+    .ap-node.cleared { background: rgba(217,167,74,.16); border-color: rgba(253,224,71,.55); color: #fef08a; }
+    .ap-node.current { background: linear-gradient(135deg, rgba(168,85,247,.38), rgba(88,28,135,.8)); border-color: #fde047; color: #fff; box-shadow: 0 0 10px rgba(168,85,247,.45); }
+    .ap-av { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; border: 1.5px solid rgba(253,224,71,.65); flex-shrink: 0; }
+    .ap-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ap-lock { padding: 2px 8px; border-radius: 999px; background: rgba(168,85,247,.26); border: 1px solid rgba(216,180,254,.5); color: #f3e8ff; font-weight: 800; font-size: 11px; }
+    #arenaDrawModal .modal-box, #arenaResultModal .modal-box {
+      max-width: 720px;
+      background: radial-gradient(ellipse at 50% 18%, #3b1768 0%, #1d0b36 52%, #0a0414 100%);
+      border: 2px solid rgba(192, 132, 252, 0.6);
+      box-shadow: 0 24px 64px rgba(0,0,0,.75), 0 0 40px rgba(168,85,247,.28);
+    }
+    #arenaResultModal.is-fail .modal-box { background: linear-gradient(165deg, rgba(69,10,10,.96), rgba(20,7,14,.98)); border-color: #f87171; }
+    .arena-cer-badge { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 3px; color: #e9d5ff; background: rgba(168,85,247,.22); border: 1px solid rgba(216,180,254,.45); padding: 3px 14px; border-radius: 999px; }
+    .arena-cer-title {
+      font-family: "Songti SC", "STSong", serif; font-size: 34px; font-weight: 900; letter-spacing: 7px; padding-left: 7px; margin-top: 6px;
+      background: linear-gradient(180deg, #faf5ff 0%, #fde047 55%, #c084fc 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .arena-draw-track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; margin: 16px 0; }
+    .arena-draw-slot {
+      border-radius: 13px; padding: 10px 6px; text-align: center;
+      background: rgba(20,8,38,.78); border: 1.5px solid rgba(192,132,252,.25);
+      min-height: 158px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: all .32s cubic-bezier(.2,.9,.3,1.1);
+    }
+    .arena-draw-slot.revealed { border-color: rgba(246,213,132,.72); background: linear-gradient(165deg, rgba(88,28,135,.52), rgba(22,10,42,.92)); transform: translateY(-2px); }
+    .arena-draw-slot.boss.revealed { border-color: #fde047; background: linear-gradient(165deg, rgba(126,34,206,.68), rgba(46,16,101,.95)); box-shadow: 0 0 24px rgba(192,132,252,.45), 0 0 14px rgba(253,224,71,.25); }
+    .arena-slot-av { width: 54px; height: 54px; border-radius: 50%; overflow: hidden; margin: 8px 0 5px; border: 2px solid rgba(253,224,71,.75); background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; font-size: 20px; color: rgba(216,180,254,.55); font-family: "Songti SC", serif; }
+    .arena-slot-diff { margin-top: 4px; font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(168,85,247,.26); border: 1px solid rgba(216,180,254,.4); color: #f3e8ff; }
+    .arena-draw-slot.boss .arena-slot-diff { background: linear-gradient(90deg, #b45309, #d97706); border-color: #fde047; color: #fffbeb; }
+    .arena-crown-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+    .arena-mini-cleared { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 8px; border-radius: 10px; min-width: 78px; background: rgba(255,255,255,.06); border: 1px solid rgba(253,224,71,.42); font-size: 11px; color: #fef08a; }
+    .arena-mini-cleared .av { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; border: 1.5px solid #fde047; }
+    @media (max-width: 640px) {
+      .honor-title { font-size: 26px; letter-spacing: 3px; }
+      .honor-av { width: 50px; height: 50px; }
+      .arena-draw-track { grid-template-columns: repeat(2, 1fr); }
+      .arena-draw-slot.boss { grid-column: span 2; min-height: 128px; }
+    }
+
+    /* ===== v4.9 姑苏双雄赛（碧青鎏金标识色：抽签/顶部阵营计分条/终局典礼，不改牌桌主题色） ===== */
+    .team-role-pill {
+      display: inline-flex; align-items: center; padding: 0 5px; margin-left: 4px;
+      border-radius: 5px; font-size: 10px; font-weight: 900; vertical-align: middle; line-height: 1.45;
+    }
+    .team-role-pill.ally { background: linear-gradient(90deg, #0e7490, #0d9488); color: #ecfeff; border: 1px solid #5eead4; }
+    .team-role-pill.foe { background: linear-gradient(90deg, #9a3412, #c2410c); color: #fff7ed; border: 1px solid #fdba74; }
+    #team2v2Bar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 5px 14px;
+      background: linear-gradient(135deg, rgba(11, 58, 66, 0.94), rgba(6, 30, 38, 0.96));
+      border-bottom: 1.5px solid rgba(45, 212, 191, 0.5);
+      font-size: 12px; color: #ccfbf1; flex-shrink: 0; z-index: 12;
+    }
+    #team2v2Bar.show { display: flex; }
+    .t2-side { display: flex; align-items: center; gap: 8px; }
+    .t2-avs { display: flex; align-items: center; }
+    .t2-av { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; border: 1.5px solid #5eead4; background: #082f39; }
+    .t2-av + .t2-av { margin-left: -6px; }
+    .t2-side.foe .t2-av { border-color: #fdba74; }
+    .t2-score { font-size: 15px; font-weight: 900; color: #fde047; min-width: 40px; }
+    .t2-side.foe .t2-score { color: #fdba74; }
+    .t2-mid { display: flex; align-items: center; gap: 8px; font-weight: 800; color: #99f6e4; }
+    .t2-lead-pill { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 900; background: rgba(20, 184, 166, 0.22); border: 1px solid rgba(94, 234, 212, 0.5); color: #fef08a; }
+    #team2v2DrawModal .modal-box, #team2v2ResultModal .modal-box {
+      max-width: 700px;
+      background: radial-gradient(ellipse at 50% 18%, #0e525d 0%, #092c36 52%, #041319 100%);
+      border: 2px solid rgba(45, 212, 191, 0.62);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 40px rgba(20, 184, 166, 0.26);
+    }
+    #team2v2ResultModal.is-lose .modal-box { background: linear-gradient(165deg, rgba(69, 18, 18, 0.96), rgba(14, 22, 28, 0.98)); border-color: #fb923c; }
+    .t2-cer-badge { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 3px; color: #ccfbf1; background: rgba(20, 184, 166, 0.2); border: 1px solid rgba(94, 234, 212, 0.5); padding: 3px 14px; border-radius: 999px; }
+    .t2-cer-title {
+      font-family: "Songti SC", "STSong", serif; font-size: 34px; font-weight: 900; letter-spacing: 7px; padding-left: 7px; margin-top: 6px;
+      background: linear-gradient(180deg, #f0fdfa 0%, #fde047 56%, #2dd4bf 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .t2-draw-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 16px 0; }
+    .t2-team-card { border-radius: 15px; padding: 14px 12px; background: rgba(6, 26, 33, 0.8); border: 1.5px solid rgba(94, 234, 212, 0.38); }
+    .t2-team-card.foe { border-color: rgba(251, 146, 60, 0.42); background: rgba(34, 18, 12, 0.72); }
+    .t2-pair-row { display: flex; justify-content: center; gap: 14px; margin-top: 10px; }
+    .t2-member { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 82px; }
+    .t2-member-av { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; border: 2px solid #5eead4; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; font-size: 20px; color: rgba(153, 246, 228, 0.55); font-family: "Songti SC", serif; }
+    .t2-team-card.foe .t2-member-av { border-color: #fdba74; }
+    .t2-vs-badge { font-family: "Songti SC", serif; font-size: 26px; font-weight: 900; color: #fde047; text-shadow: 0 2px 12px rgba(253, 224, 71, 0.4); }
+    .t2-res-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; margin-bottom: 10px; background: linear-gradient(135deg, rgba(13, 74, 84, 0.72), rgba(7, 34, 42, 0.86)); border: 1px solid rgba(45, 212, 191, 0.48); font-size: 0.9em; }
+    @media (max-width: 640px) { .t2-draw-grid { grid-template-columns: 1fr; gap: 8px; } .t2-vs-badge { font-size: 18px; } }
+
+    /* ===== v5.0 姑苏克隆赛（烟霞玫金标识色：抽签/顶部进度条/终局典礼，不改牌桌主题色） ===== */
+    #cloneBar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 5px 14px;
+      background: linear-gradient(135deg, rgba(112, 22, 68, 0.93), rgba(45, 9, 28, 0.96));
+      border-bottom: 1.5px solid rgba(244, 114, 182, 0.55);
+      font-size: 12px; color: #fce7f3; flex-shrink: 0; z-index: 12;
+    }
+    #cloneBar.show { display: flex; }
+    .cl-side { display: flex; align-items: center; gap: 8px; }
+    .cl-tri { display: flex; align-items: center; }
+    .cl-av { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; border: 1.5px solid #f472b6; background: #3b0724; }
+    .cl-av + .cl-av { margin-left: -6px; }
+    .cl-pill { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 900; background: rgba(236, 72, 153, 0.24); border: 1px solid rgba(249, 168, 212, 0.55); color: #fef08a; }
+    #cloneDrawModal .modal-box, #cloneResultModal .modal-box {
+      max-width: 680px;
+      background: radial-gradient(ellipse at 50% 18%, #701a4e 0%, #3b0a28 52%, #180411 100%);
+      border: 2px solid rgba(244, 114, 182, 0.65);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 42px rgba(236, 72, 153, 0.28);
+    }
+    .cl-cer-badge { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 3px; color: #fce7f3; background: rgba(236, 72, 153, 0.22); border: 1px solid rgba(249, 168, 212, 0.52); padding: 3px 14px; border-radius: 999px; }
+    .cl-cer-title {
+      font-family: "Songti SC", "STSong", serif; font-size: 34px; font-weight: 900; letter-spacing: 7px; padding-left: 7px; margin-top: 6px;
+      background: linear-gradient(180deg, #fdf2f8 0%, #fde047 55%, #f472b6 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .cl-pool-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 12px; }
+    .cl-pool-item {
+      width: 112px; padding: 10px 8px; border-radius: 13px; text-align: center;
+      background: rgba(34, 6, 22, 0.78); border: 1.5px solid rgba(244, 114, 182, 0.25);
+      opacity: 0.55; transition: all .22s ease;
+    }
+    .cl-pool-item.scanning { opacity: 1; border-color: #f9a8d4; transform: scale(1.04); box-shadow: 0 0 16px rgba(244, 114, 182, 0.45); }
+    .cl-pool-item.picked { opacity: 1; border-color: #fde047; background: linear-gradient(165deg, rgba(157, 23, 77, 0.65), rgba(45, 9, 28, 0.95)); transform: scale(1.08); box-shadow: 0 0 26px rgba(244, 114, 182, 0.55), 0 0 14px rgba(253, 224, 71, 0.35); }
+    .cl-pool-av { width: 54px; height: 54px; margin: 0 auto 6px; border-radius: 50%; overflow: hidden; border: 2px solid rgba(253, 224, 71, 0.75); }
+    .cl-trio-preview { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 14px 0; }
+    .cl-trio-card { padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(249, 168, 212, 0.45); text-align: center; min-width: 112px; }
+    .cl-rank-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 7px; }
+    .cl-rank-row.is-me { border-color: #fde047; background: rgba(236, 72, 153, 0.22); }
   </style>
 </head>
 <body>
@@ -4692,7 +4930,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v4.7</span>
+      <span class="brand-tag">v5.0</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -4731,6 +4969,15 @@
       <button class="btn btn-gold" onclick="Game.requestNewRound()">新局</button>
     </div>
   </header>
+
+  <!-- v4.8 姑苏擂台赛五关进度条（仅擂台模式显示） -->
+  <div id="arenaProgBar"></div>
+
+  <!-- v4.9 姑苏双雄赛顶部阵营计分条（仅双雄赛显示） -->
+  <div id="team2v2Bar"></div>
+
+  <!-- v5.0 姑苏克隆赛顶部进度条（仅克隆赛显示） -->
+  <div id="cloneBar"></div>
 
   <!-- 牌桌区域 -->
   <main class="table-wrap">
@@ -4908,7 +5155,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零</div>
         </div>
       </div>
-      <span class="brand-tag">v4.7</span>
+      <span class="brand-tag">v5.0</span>
     </div>
     <div class="modal-body">
       <!-- 核心二选一：单机 / 联机（默认选中联机） -->
@@ -5040,6 +5287,21 @@
           <div class="opt-card-title">锦囊奇遇赛（8局）</div>
           <div class="opt-card-desc">8 局奇遇，每局开局自选 1 枚姑苏锦囊，收官展示总榜。</div>
         </button>
+        <button type="button" class="opt-card" data-match="arena" onclick="Game.requestSelectMatchMode('arena')">
+          <span class="picked-badge">✓ 当前选中</span>
+          <div class="opt-card-title">姑苏擂台赛（五关）</div>
+          <div class="opt-card-desc">五关双人逐级挑战（新手→雀神），每关 2 局同分加赛，问鼎姑苏擂主。</div>
+        </button>
+        <button type="button" class="opt-card" data-match="team2v2" onclick="Game.requestSelectMatchMode('team2v2')">
+          <span class="picked-badge">✓ 当前选中</span>
+          <div class="opt-card-title">姑苏双雄赛（8局）</div>
+          <div class="opt-card-desc">2v2 阵营对抗，对家为队友、两侧为对手，赛前抽签组队，8 局总分决胜。</div>
+        </button>
+        <button type="button" class="opt-card" data-match="clone" onclick="Game.requestSelectMatchMode('clone')">
+          <span class="picked-badge">✓ 当前选中</span>
+          <div class="opt-card-title">姑苏克隆赛（8局）</div>
+          <div class="opt-card-desc">赛前抽中 1 位角色，其余三座全为该角色克隆体（I / II / III），8 局积分决胜。</div>
+        </button>
       </div>
 
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">三、名局残局挑战</div>
@@ -5065,6 +5327,68 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- v4.8 统一竞技荣誉播报浮层（连胡 / 终结 / 一雪前耻，支持点击或空格跳过） -->
+<div id="honorOverlay" onclick="HonorSys.skip()"></div>
+
+<!-- v4.8 姑苏擂台赛 · 紫檀鎏金赛前抽签弹窗 -->
+<div id="arenaDrawModal" class="modal-mask">
+  <div class="modal-box" style="text-align:center;padding:22px 20px;">
+    <div class="arena-cer-badge">五关双人挑战 · 紫气东来</div>
+    <div class="arena-cer-title">姑苏擂台赛</div>
+    <div id="arenaDrawStatus" style="font-size:0.86em;color:#d8b4fe;margin-top:4px;">正在抽取本场五关守擂阵容...</div>
+    <div id="arenaDrawTrack" class="arena-draw-track"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+      <button type="button" id="arenaDrawSkipBtn" class="btn" onclick="ArenaSys.skipDraw()">⏭ 跳过抽签</button>
+      <button type="button" id="arenaDrawStartBtn" class="btn btn-gold" style="display:none;padding:9px 28px;font-size:1.05em;" onclick="ArenaSys.confirmStart()">确认阵容 · 开启第一关</button>
+    </div>
+  </div>
+</div>
+
+<!-- v4.8 姑苏擂台赛 · 晋级 / 失败 / 姑苏擂主通关典礼弹窗 -->
+<div id="arenaResultModal" class="modal-mask">
+  <div class="modal-box" style="text-align:center;padding:22px 20px;" id="arenaResultBody"></div>
+</div>
+
+<!-- v4.9 姑苏双雄赛 · 碧青鎏金赛前抽签弹窗 -->
+<div id="team2v2DrawModal" class="modal-mask">
+  <div class="modal-box" style="text-align:center;padding:22px 20px;">
+    <div class="t2-cer-badge">8 局双雄对抗 · 碧水青锋</div>
+    <div class="t2-cer-title">姑苏双雄赛</div>
+    <div id="team2v2DrawStatus" style="font-size:0.86em;color:#99f6e4;margin-top:4px;">正在抽取你的对家队友与两侧劲敌…</div>
+    <div id="team2v2DrawGrid" class="t2-draw-grid"></div>
+    <div id="team2v2BenchNote" style="font-size:0.78em;color:#94a3b8;margin-bottom:10px;"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4px;">
+      <button type="button" id="team2v2DrawSkipBtn" class="btn" onclick="Team2v2Sys.skipDraw()">⏭ 跳过抽签</button>
+      <button type="button" id="team2v2DrawStartBtn" class="btn btn-gold" style="display:none;padding:9px 28px;font-size:1.05em;" onclick="Team2v2Sys.confirmStart()">确认阵营 · 开启第 1 局</button>
+    </div>
+  </div>
+</div>
+
+<!-- v4.9 姑苏双雄赛 · 8 局终局颁奖典礼弹窗 -->
+<div id="team2v2ResultModal" class="modal-mask">
+  <div class="modal-box" style="text-align:center;padding:22px 20px;" id="team2v2ResultBody"></div>
+</div>
+
+<!-- v5.0 姑苏克隆赛 · 烟霞玫金赛前抽签弹窗 -->
+<div id="cloneDrawModal" class="modal-mask">
+  <div class="modal-box" style="text-align:center;padding:22px 20px;">
+    <div class="cl-cer-badge">8 局三影同桌 · 幻影分身</div>
+    <div class="cl-cer-title">姑苏克隆赛</div>
+    <div id="cloneDrawStatus" style="font-size:0.86em;color:#fbcfe8;margin-top:4px;">正在从四位姑苏名家中抽取本场克隆对手…</div>
+    <div id="cloneDrawPool" class="cl-pool-row"></div>
+    <div id="cloneDrawTrio" class="cl-trio-preview"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+      <button type="button" id="cloneDrawSkipBtn" class="btn" onclick="CloneSys.skipDraw()">⏭ 跳过抽签</button>
+      <button type="button" id="cloneDrawStartBtn" class="btn btn-gold" style="display:none;padding:9px 28px;font-size:1.05em;" onclick="CloneSys.confirmStart()">确认阵容 · 开启第 1 局</button>
+    </div>
+  </div>
+</div>
+
+<!-- v5.0 姑苏克隆赛 · 8 局终局颁奖典礼弹窗 -->
+<div id="cloneResultModal" class="modal-mask">
+  <div class="modal-box" style="text-align:center;padding:22px 20px;" id="cloneResultBody"></div>
 </div>
 
 <!-- 规则说明弹窗（完整沿用指定规则文案） -->
@@ -6015,7 +6339,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     { id: 1, name: '虎丘书生', short: '书生', tag: '攻守均衡', bio: '虎丘塔下折扇书生，满腹姑苏典故，打牌进退有度、攻守均衡。', pitch: 0.65, rate: 0.80, woodFreq: 1980, speakTile: s => `出，${s}`, lines: { pong: '妙哉，碰！', gang: '锦上添花，杠！', flower: '添花一朵', hu: '承让承让！', zimo: '自摸，幸甚！' } },
     { id: 2, name: '姑苏阿婆', short: '阿婆', tag: '稳健防守', bio: '平江路老茶客，评弹苏绣样样精通，看河极稳，绝不轻放生张！', pitch: 1.85, rate: 0.72, woodFreq: 1320, speakTile: s => `${s}咯`, lines: { pong: '碰呀', gang: '杠上开花啰', flower: '补花吉利', hu: '阿婆胡咯', zimo: '自摸啦' } },
     { id: 3, name: '金鸡湖雀圣', short: '雀圣', tag: '专攻大番', bio: '金鸡湖畔豪气牌霸，眼高于顶，专冲清一色七对等大番通吃全场！', pitch: 0.25, rate: 1.38, woodFreq: 1020, speakTile: s => `${s}！`, lines: { pong: '碰，拿下', gang: '杠，痛快', flower: '再添一花', hu: '弗好意思，我胡哉', zimo: '自摸通吃' } },
-    { id: 4, name: '吴中渔夫', short: '渔夫', tag: '嗜碰速攻', bio: '太湖烟波里的老船公，熟悉风浪水性，最爱撒网快攻、碰风杠花，风浪越大鱼越贵！', pitch: 0.46, rate: 0.96, woodFreq: 860, speakTile: s => `抛张${s}`, lines: { pong: '收网，碰！', gang: '起大货，杠！', flower: '捞朵花啰', hu: '满舱上岸，胡哉', zimo: '一网打尽，自摸' } }
+    { id: 4, name: '吴中渔夫', short: '渔夫', tag: '嗜碰速攻', bio: '太湖烟波里的老船公，熟悉风浪水性，最爱撒网快攻、碰风杠花，风浪越大鱼越贵！', pitch: 0.46, rate: 0.96, woodFreq: 860, speakTile: s => `抛张${s}`, lines: { pong: '收网，碰！', gang: '起大货，杠！', flower: '捞朵花啰', hu: '满舱上岸，胡哉', zimo: '一网打尽，自摸' } },
+    { id: 5, name: '相城老农', short: '老农', tag: '擂台首关 · 淳朴新手', bio: '相城田间走出的老实牌友，戴一顶圆顶宽檐草帽，打牌随和敦厚，专在姑苏擂台第一关迎客。', pitch: 0.78, rate: 0.88, woodFreq: 1180, speakTile: s => s, lines: { pong: '碰', gang: '杠', flower: '补花', hu: '胡了', zimo: '自摸' } }
   ];
   const ONLINE_HUMAN_BIO = { tag: '真人牌友', bio: '同桌连线的姑苏真人牌友，手气深不可测，出牌且看今朝见高下！' };
 
@@ -7606,14 +7931,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     })();
 
     const overlay = document.getElementById('rankBattleOverlay');
-    if (!overlay || !Game.isSeriesMode() || !Array.isArray(prevScores) || !Array.isArray(nextScores)) {
+    if (!overlay || (!Game.isSeriesMode() && State.matchMode !== 'clone') || !Array.isArray(prevScores) || !Array.isArray(nextScores)) {
       safeDoneOnce();
       return;
     }
 
     const isElim = State.matchMode === 'elimination';
     const isFirstRound = State.roundNum <= 1;
-    const isLastRound = Game.isSeriesFinished();
+    const isLastRound = Game.isSeriesFinished() || (State.matchMode === 'clone' && typeof CloneSys !== 'undefined' && CloneSys.isFinished());
     const prevRanks = computeTiedRanks(prevScores);
     const nextRanks = computeTiedRanks(nextScores);
     const pPrevR = prevRanks[0];
@@ -8916,6 +9241,22 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }
       return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_4_${u}" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#146c7a"/><stop offset="100%" stop-color="#072832"/></radialGradient><linearGradient id="av_ht_4_${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3d285"/><stop offset="65%" stop-color="#c9933b"/><stop offset="100%" stop-color="#8c5c19"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_4_${u})"/><path d="M4 58 Q14 53 24 58 T44 58 T64 58 T80 58" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.22"/><path d="M0 68 Q12 63 24 68 T48 68 T72 68" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.16"/><path d="M10 80 Q17 55 40 53 Q63 55 70 80 Z" fill="#1e3a4c"/><path d="M27 55 Q31 67 28 79 L35 79 Q36 66 34 55 Z" fill="#f1f5f9" opacity="0.92"/><path d="M53 55 Q49 67 52 79 L45 79 Q44 66 46 55 Z" fill="#f1f5f9" opacity="0.92"/><path d="M28 38 Q40 56 52 38" fill="none" stroke="#a16207" stroke-width="1.6"/><rect x="35" y="46" width="10" height="9" rx="3" fill="#d49b6a"/><circle cx="40" cy="36" r="14.5" fill="#e5b081"/>${face}<path d="M8 28 Q40 4 72 28 Q40 34 8 28 Z" fill="url(#av_ht_4_${u})" stroke="#713f12" stroke-width="1.4"/><path d="M20 24 Q40 11 60 24" fill="none" stroke="#fef3c7" stroke-width="1" opacity="0.55"/><path d="M28 21 L40 12 L52 21" fill="none" stroke="#92400e" stroke-width="1" opacity="0.45"/><ellipse cx="40" cy="13.5" rx="6" ry="2.6" fill="#a16207"/></svg>`;
     }
+    if (pid === 5) {
+      // v4.8 原创角色：相城老农（姑苏擂台首关新手 · 江南田园青绿 + 圆顶宽檐草帽红带 + 粗布麻衣 + 5 种表情）
+      let face = '';
+      if (m === 'happy') {
+        face = `<path d="M29.5 31.8 Q33.2 29.2 36.8 31.4" fill="none" stroke="#4b3621" stroke-width="1.7" stroke-linecap="round"/><path d="M43.2 31.4 Q46.8 29.2 50.5 31.8" fill="none" stroke="#4b3621" stroke-width="1.7" stroke-linecap="round"/><path d="M30.2 36.2 Q33.5 32.4 36.8 36.2" fill="none" stroke="#2c1e12" stroke-width="2" stroke-linecap="round"/><path d="M43.2 36.2 Q46.5 32.4 49.8 36.2" fill="none" stroke="#2c1e12" stroke-width="2" stroke-linecap="round"/><circle cx="29.4" cy="40.6" r="3" fill="#f87171" opacity="0.45"/><circle cx="50.6" cy="40.6" r="3" fill="#f87171" opacity="0.45"/><path d="M33.8 42.2 Q40 48.6 46.2 42.2 Z" fill="#b45309" stroke="#78350f" stroke-width="0.8"/><path d="M36 42.8 Q40 44.6 44 42.8" fill="none" stroke="#fffbeb" stroke-width="1.5" stroke-linecap="round"/>`;
+      } else if (m === 'smug') {
+        face = `<path d="M29.5 32.5 Q33.2 31.2 36.8 32.5" fill="none" stroke="#4b3621" stroke-width="1.8" stroke-linecap="round"/><path d="M43.2 30.8 Q46.8 28.4 50.5 30.8" fill="none" stroke="#4b3621" stroke-width="1.8" stroke-linecap="round"/><path d="M30.5 36.2 Q33.5 34.4 36.5 36.2" fill="none" stroke="#2c1e12" stroke-width="1.9" stroke-linecap="round"/><circle cx="46.4" cy="35.8" r="1.9" fill="#2c1e12"/><path d="M35.5 43.2 Q41.5 45.4 46.2 40.8" fill="none" stroke="#7c2d12" stroke-width="1.9" stroke-linecap="round"/>`;
+      } else if (m === 'shock') {
+        face = `<path d="M29.5 30.2 Q33.2 28 36.8 30" fill="none" stroke="#4b3621" stroke-width="1.7" stroke-linecap="round"/><path d="M43.2 30 Q46.8 28 50.5 30.2" fill="none" stroke="#4b3621" stroke-width="1.7" stroke-linecap="round"/><circle cx="33.5" cy="35.8" r="3" fill="#fff" stroke="#2c1e12" stroke-width="1.3"/><circle cx="46.5" cy="35.8" r="3" fill="#fff" stroke="#2c1e12" stroke-width="1.3"/><circle cx="33.5" cy="35.8" r="1.2" fill="#2c1e12"/><circle cx="46.5" cy="35.8" r="1.2" fill="#2c1e12"/><ellipse cx="40" cy="44" rx="3" ry="3.4" fill="#7f1d1d" stroke="#2c1e12" stroke-width="0.9"/><path d="M54 31 Q56.2 35 54 37 Q51.8 35 54 31 Z" fill="#38bdf8"/>`;
+      } else if (m === 'sad') {
+        face = `<path d="M29.5 33.4 Q33.2 32 36.8 30.8" fill="none" stroke="#4b3621" stroke-width="1.7" stroke-linecap="round"/><path d="M43.2 30.8 Q46.8 32 50.5 33.4" fill="none" stroke="#4b3621" stroke-width="1.7" stroke-linecap="round"/><circle cx="33.5" cy="36.6" r="1.8" fill="#2c1e12"/><circle cx="46.5" cy="36.6" r="1.8" fill="#2c1e12"/><path d="M35.5 44.8 Q40 41.8 44.5 44.8" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>`;
+      } else {
+        face = `<path d="M29.8 32.2 Q33.2 30.4 36.6 32" fill="none" stroke="#4b3621" stroke-width="1.6" stroke-linecap="round"/><path d="M43.4 32 Q46.8 30.4 50.2 32.2" fill="none" stroke="#4b3621" stroke-width="1.6" stroke-linecap="round"/><path d="M30.6 36.2 Q33.5 33.6 36.4 36.2" fill="none" stroke="#2c1e12" stroke-width="1.9" stroke-linecap="round"/><path d="M43.6 36.2 Q46.5 33.6 49.4 36.2" fill="none" stroke="#2c1e12" stroke-width="1.9" stroke-linecap="round"/><circle cx="29.6" cy="40.6" r="2.5" fill="#fb923c" opacity="0.38"/><circle cx="50.4" cy="40.6" r="2.5" fill="#fb923c" opacity="0.38"/><path d="M35 42.6 Q40 46.8 45 42.6" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>`;
+      }
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_5_${u}" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#658332"/><stop offset="100%" stop-color="#263712"/></radialGradient><linearGradient id="av_ht_5_${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="60%" stop-color="#d9a441"/><stop offset="100%" stop-color="#a16207"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_5_${u})"/><path d="M6 62 Q22 54 40 58 T76 56" fill="none" stroke="#bef264" stroke-width="1.4" opacity="0.22"/><path d="M10 80 Q17 55 40 53 Q63 55 70 80 Z" fill="#6b5b3e"/><path d="M31 54 L42 66 L42 79" fill="none" stroke="#e7dcc4" stroke-width="2.2" stroke-linecap="round"/><path d="M49 54 L42 62" fill="none" stroke="#e7dcc4" stroke-width="2.2" stroke-linecap="round"/><line x1="42" y1="68" x2="47" y2="68" stroke="#e7dcc4" stroke-width="1.7" stroke-linecap="round"/><line x1="42" y1="74" x2="47" y2="74" stroke="#e7dcc4" stroke-width="1.7" stroke-linecap="round"/><path d="M23 56 Q27 68 25 79 L31 79 Q32 67 29 55 Z" fill="#fef3c7" opacity="0.88"/><rect x="35" y="46" width="10" height="9" rx="3.5" fill="#d9a473"/><circle cx="40" cy="36.5" r="14.8" fill="#eab98a"/><circle cx="25.2" cy="37.5" r="2.6" fill="#d9a473"/><circle cx="54.8" cy="37.5" r="2.6" fill="#d9a473"/><path d="M26 30 Q29 24 40 24 Q51 24 54 30" fill="#64748b"/>${face}<path d="M36 47 Q40 49.5 44 47" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="40" cy="24.5" rx="31" ry="6.2" fill="url(#av_ht_5_${u})" stroke="#854d0e" stroke-width="1.3"/><path d="M22 24 C22 10 58 10 58 24 Z" fill="url(#av_ht_5_${u})" stroke="#854d0e" stroke-width="1.3"/><path d="M22.5 22.8 Q40 26.2 57.5 22.8" fill="none" stroke="#b91c1c" stroke-width="2.6"/><path d="M27 17 Q40 13 53 17" fill="none" stroke="#fef9c3" stroke-width="1" opacity="0.6"/></svg>`;
+    }
     // 真人玩家通用模板（统一前景人物，按座位序号切换背景色，不应用 AI 表情）
     const tIdx = ((Math.trunc(Number(seatIdx) || 0) % HUMAN_AVATAR_THEMES.length) + HUMAN_AVATAR_THEMES.length) % HUMAN_AVATAR_THEMES.length;
     const th = HUMAN_AVATAR_THEMES[tIdx];
@@ -9074,6 +9415,12 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         if (typeof State !== 'undefined' && State.matchMode === 'spectate' && Array.isArray(State.spectateSeats)) {
           const sp = Number(State.spectateSeats[norm]);
           if (sp >= 1 && sp <= 4) return VOICE_ROLES[sp] || 'p1';
+        }
+        // 姑苏双雄赛 / 姑苏擂台赛 / 姑苏克隆赛：按抽签角色 ID 映射对应语音包
+        if (typeof State !== 'undefined' && (State.matchMode === 'team2v2' || State.matchMode === 'arena' || State.matchMode === 'clone') && typeof Net !== 'undefined' && Net.getSeatProfileId) {
+          const pid = Number(Net.getSeatProfileId(norm));
+          if (pid >= 1 && pid <= 4) return VOICE_ROLES[pid] || 'p1';
+          if (pid === 5) return 'p1';
         }
         return VOICE_ROLES[norm] || 'p0';
       }
@@ -9692,7 +10039,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     getDesiredBgmMode() {
       const m = (typeof State !== 'undefined' && State) ? State.matchMode : 'classic';
-      return (m === 'tournament' || m === 'elimination' || m === 'jinnang') ? 'series' : 'normal';
+      return (m === 'tournament' || m === 'elimination' || m === 'jinnang' || m === 'arena' || m === 'team2v2' || m === 'clone') ? 'series' : 'normal';
     },
 
     syncBGM() {
@@ -10328,14 +10675,29 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       rushGod:  { waitTileMult: 320, waitTypeBonus: 44, waitFanMult: 0.0, ukeireMult: 140, pongUkeireMult: 62, windPairBonus: 82, windTripBonus: 105, easyRonBonus: 55 }
     },
 
+    // v4.8/v5.0 姑苏擂台赛 & 姑苏克隆赛独立 AI 难度控制（不修改玩家全局偏好，退出赛事自动恢复）
+    getEffectiveLevel(pIdx) {
+      if (typeof State !== 'undefined') {
+        if (State.matchMode === 'arena' && State.arena && typeof ARENA_STAGES !== 'undefined') {
+          const st = ARENA_STAGES[State.arena.stage];
+          if (st && st.diffKey) return st.diffKey;
+        }
+        if (State.matchMode === 'clone' && State.clone && State.clone.seatLevels && pIdx !== undefined && pIdx !== null) {
+          const lv = State.clone.seatLevels[pIdx];
+          if (lv) return lv;
+        }
+      }
+      return State.settings.aiLevel;
+    },
+
     // 按实际角色身份返回性格倾向（新手级别所有 AI 均无特定倾向）
-    getPersona(pIdx, level = State.settings.aiLevel) {
+    getPersona(pIdx, level = this.getEffectiveLevel(pIdx)) {
       if (level === 'novice') return 'balanced';
       const profId = (typeof Net !== 'undefined' && Net.getSeatProfileId) ? Net.getSeatProfileId(pIdx) : pIdx;
       if (profId === 2) return 'defense'; // 姑苏阿婆：防守倾向
       if (profId === 3) return 'bigfan';  // 金鸡湖雀圣：大番规划倾向
       if (profId === 4) return 'rush';    // 吴中渔夫：嗜碰速攻倾向
-      return 'balanced';                  // 虎丘书生（及军师/默认）：无特定倾向
+      return 'balanced';                  // 虎丘书生（及相城老农/军师/默认）：无特定倾向
     },
 
     // 仅基于桌面公开可见信息评估牌河安全度与他家进攻威胁度（0~2）
@@ -10732,7 +11094,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       return topSet;
     },
 
-    chooseDiscard(pIdx, level = State.settings.aiLevel) {
+    chooseDiscard(pIdx, level = this.getEffectiveLevel(pIdx)) {
       const p = State.players[pIdx];
       const hand = p.hand;
       if (!hand || hand.length === 0) return null;
@@ -10920,7 +11282,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const p = State.players[pIdx];
       if (p.passedPong.has(tile) || tile === '百搭') return false;
       if (p.hand.filter(c => c === tile).length < 2) return false;
-      const lv = State.settings.aiLevel;
+      const lv = this.getEffectiveLevel(pIdx);
 
       // 新手级别：无特定倾向，低效随机碰牌
       if (lv === 'novice') {
@@ -11057,6 +11419,17 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     { id: 'shiquan',   name: '十全烟雨', sub: '藕荷银丝', swatch: 'linear-gradient(135deg, #463259, #1a1124)', border: '#cbbdd9' },
     { id: 'yuyao',     name: '御窑金砖', sub: '炭黑鎏金', swatch: 'linear-gradient(135deg, #2c2a27, #0d0c0b)', border: '#d8af5a' }
   ];
+  const ARENA_ROUNDS_PER_STAGE = 2;
+  const TEAM2V2_TOTAL_ROUNDS = 8;
+  const CLONE_TOTAL_ROUNDS = 8;
+  const CLONE_ROMAN = ['', 'I', 'II', 'III'];
+  const ARENA_STAGES = [
+    { stage: 1, title: '初入牌坛', diff: '新手', diffKey: 'novice', clearTitle: '初露锋芒' },
+    { stage: 2, title: '小试牛刀', diff: '休闲', diffKey: 'easy',   clearTitle: '小有所成' },
+    { stage: 3, title: '渐入佳境', diff: '进阶', diffKey: 'normal', clearTitle: '崭露头角' },
+    { stage: 4, title: '棋逢对手', diff: '高手', diffKey: 'expert', clearTitle: '过关斩将' },
+    { stage: 5, title: '巅峰决战', diff: '雀神', diffKey: 'hard',   clearTitle: '问鼎姑苏' }
+  ];
   const ONLINE_EMOJIS = ['👍', '😂', '😭', '🔥', '😎', '😱', '👏', '🙏', '🎉', '😤'];
   const State = {
     sessionToken: 0,
@@ -11080,6 +11453,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     prevMultiHu: false,
     tournamentHistory: [],
     seriesStats: null,
+    honors: { streaks: [0, 0, 0, 0], lastDianpaoPairs: [] },
+    arena: { stage: 0, stageRound: 1, lineup: [5, 1, 2, 3, 4], stageResults: [], maxStreak: 0, revengeCount: 0, drawn: false },
+    team2v2: { ally: 2, foes: [1, 3], bench: 4, drawn: false },
+    clone: { charId: 2, baseLevel: 'normal', seatLevels: { 1: 'easy', 2: 'normal', 3: 'expert' }, drawn: false },
     roundLog: null,
     roundReviewCache: null,
     deck: [],
@@ -11349,6 +11726,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           const sp = Number(State.spectateSeats[idx]);
           return (sp >= 1 && sp <= 4) ? sp : ((idx >= 1 && idx <= 3) ? idx : 4);
         }
+        if (State.matchMode === 'arena' && idx === 2 && State.arena && Array.isArray(State.arena.lineup)) {
+          const ap = Number(State.arena.lineup[State.arena.stage]);
+          return (ap >= 1 && ap <= 5) ? ap : 5;
+        }
+        if (State.matchMode === 'team2v2' && State.team2v2) {
+          if (idx === 0) return 0;
+          if (idx === 2) return State.team2v2.ally || 2;
+          if (idx === 1) return (State.team2v2.foes && State.team2v2.foes[0]) || 1;
+          if (idx === 3) return (State.team2v2.foes && State.team2v2.foes[1]) || 3;
+        }
+        if (State.matchMode === 'clone' && State.clone) {
+          return idx === 0 ? 0 : (State.clone.charId || 2);
+        }
         return idx;
       }
       const s = this.seats[idx];
@@ -11397,7 +11787,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     getSeatRealName(idx) {
       if (this.mode === 'offline') {
         const pid = this.getSeatProfileId(idx);
-        return (PROFILES[pid] && PROFILES[pid].name) || PROFILES[idx].name;
+        const base = (PROFILES[pid] && PROFILES[pid].name) || PROFILES[idx].name;
+        if (State.matchMode === 'clone' && idx >= 1 && idx <= 3) return `${base}${CLONE_ROMAN[idx]}`;
+        return base;
       }
       const s = this.seats[idx];
       if (!s) return PROFILES[idx].name;
@@ -11413,7 +11805,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     getSeatShort(idx) {
       if (this.mode === 'offline') {
         const pid = this.getSeatProfileId(idx);
-        return (PROFILES[pid] && PROFILES[pid].short) || PROFILES[idx].short;
+        const base = (PROFILES[pid] && PROFILES[pid].short) || PROFILES[idx].short;
+        if (State.matchMode === 'clone' && idx >= 1 && idx <= 3) return `${base}${CLONE_ROMAN[idx]}`;
+        return base;
       }
       if (idx === this.mySeat) return '我';
       const s = this.seats[idx];
@@ -13003,6 +13397,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         if (ev.info) {
           if (Array.isArray(ev.info.onlineHistory)) State.tournamentHistory = ev.info.onlineHistory;
           if (ev.info.onlineRoundNum) State.roundNum = ev.info.onlineRoundNum;
+          if (Array.isArray(ev.info.honorsStreaks)) HonorSys.syncStreaks(ev.info.honorsStreaks);
         }
         if (ev.info && !ev.info.huangzhuang && ev.info.fanFx) {
           const fx = ev.info.fanFx;
@@ -13010,26 +13405,30 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             ? fx.winnerSeats.map(w => Net.getSeatName(w)).join(' · ')
             : (fx.winnerName || '');
           const tok = State.sessionToken;
-          playFanEffects(fx.fans, {
-            winnerName: localWinnerName,
-            isZimo: !!fx.isZimo,
-            isQianggang: !!fx.isQianggang,
-            isMulti: Boolean(fx.isMulti || (Array.isArray(fx.winnerSeats) && fx.winnerSeats.length > 1)),
-            onDone: () => {
-              if (tok !== State.sessionToken) return;
-              playChipTransfer(ev.info, {
-                onDone: () => {
-                  if (tok !== State.sessionToken) return;
-                  playWinHandShowcase(ev.info, {
-                    onDone: () => {
-                      if (tok !== State.sessionToken) return;
-                      UI.showResultModal(ev.info);
-                    }
-                  });
-                }
-              });
-            }
-          });
+          const runAfterHonor = () => {
+            if (tok !== State.sessionToken) return;
+            playFanEffects(fx.fans, {
+              winnerName: localWinnerName,
+              isZimo: !!fx.isZimo,
+              isQianggang: !!fx.isQianggang,
+              isMulti: Boolean(fx.isMulti || (Array.isArray(fx.winnerSeats) && fx.winnerSeats.length > 1)),
+              onDone: () => {
+                if (tok !== State.sessionToken) return;
+                playChipTransfer(ev.info, {
+                  onDone: () => {
+                    if (tok !== State.sessionToken) return;
+                    playWinHandShowcase(ev.info, {
+                      onDone: () => {
+                        if (tok !== State.sessionToken) return;
+                        UI.showResultModal(ev.info);
+                      }
+                    });
+                  }
+                });
+              }
+            });
+          };
+          HonorSys.playEvent(ev.info.honorEvent, runAfterHonor);
         } else {
           UI.showResultModal(ev.info);
         }
@@ -13110,7 +13509,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     activeSeats() {
-      if (State.matchMode === 'duel') return [0, 2];
+      if (State.matchMode === 'duel' || State.matchMode === 'arena') return [0, 2];
       if (State.matchMode === 'online') return Net.getActiveSeatIndices(Net.playerCount);
       if (State.matchMode === 'spectate') return Net.getActiveSeatIndices(State.spectateCount || 4);
       return [0, 1, 2, 3];
@@ -13209,7 +13608,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         duel: '双人休闲局',
         tournament: '东风争霸赛（4局）',
         elimination: '筹码淘汰赛（100分起）',
-        jinnang: '锦囊奇遇赛（8局）'
+        jinnang: '锦囊奇遇赛（8局）',
+        arena: '姑苏擂台赛（五关）',
+        team2v2: '姑苏双雄赛（8局）',
+        clone: '姑苏克隆赛（8局）'
       };
       const label = matchNames[mode] || mode;
       const desc = mode === 'online'
@@ -13225,10 +13627,26 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     selectMatchMode(mode, restartNow) {
+      if (mode === 'arena' && restartNow) {
+        ArenaSys.startNewArena();
+        return;
+      }
+      if (mode === 'team2v2' && restartNow) {
+        Team2v2Sys.startNewMatch();
+        return;
+      }
+      if (mode === 'clone' && restartNow) {
+        CloneSys.startNewMatch();
+        return;
+      }
       if (mode !== 'online' && Net.isOnline()) Net.leaveRoom(false);
       State.matchMode = mode;
       State.challengeId = null;
       UI.syncModeHighlights();
+      UI.syncSettingsUI();
+      if (typeof ArenaSys !== 'undefined') ArenaSys.renderProgressBar();
+      if (typeof Team2v2Sys !== 'undefined') Team2v2Sys.renderBar();
+      if (typeof CloneSys !== 'undefined') CloneSys.renderBar();
       if (mode === 'online' && restartNow) {
         AudioSys.syncBGM();
         UI.closeModal('modeModal');
@@ -13437,6 +13855,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       stopChipTransfer();
       stopRankBattle();
       stopAwardCeremony();
+      if (typeof HonorSys !== 'undefined') {
+        HonorSys.skip();
+        if (resetScores && State.matchMode !== 'arena') HonorSys.reset();
+        else HonorSys.renderStreakBadges();
+      }
+      if (typeof ArenaSys !== 'undefined') ArenaSys.renderProgressBar();
+      if (typeof Team2v2Sys !== 'undefined') Team2v2Sys.renderBar();
+      if (typeof CloneSys !== 'undefined') CloneSys.renderBar();
       if (typeof ReviewSys !== 'undefined' && ReviewSys.resetForNewRound) ReviewSys.resetForNewRound();
       TableFX.clear();
       UI.clearDiscardReminder();
@@ -14491,7 +14917,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         });
       }
 
-      // v4.6 完整时序：桌面胡牌(1050ms) → 番型动效 → 筹码转移 → 落牌敲章 → 单机赛事积分争夺 → 结算弹窗
+      // v4.8 完整时序：桌面胡牌(1050ms) → 竞技荣誉播报(连胡/终结/一雪前耻) → 番型动效 → 筹码转移 → 落牌敲章 → 单机赛事积分争夺 → 结算弹窗
+      const honorEvent = HonorSys.evaluateWin(winners, ctx, loserIdx);
+      resPayload.honorEvent = honorEvent;
+      resPayload.honorsStreaks = [...State.honors.streaks];
+      if (typeof ArenaSys !== 'undefined') ArenaSys.renderProgressBar();
+      if (typeof Team2v2Sys !== 'undefined') Team2v2Sys.renderBar();
+      if (typeof CloneSys !== 'undefined') CloneSys.renderBar();
+
       await sleep(1050);
       if (token !== State.sessionToken) return;
 
@@ -14501,8 +14934,15 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
       const showNextAfterShowcase = () => {
         if (token !== State.sessionToken) return;
-        if (this.isSeriesMode()) {
+        if (this.isSeriesMode() || State.matchMode === 'clone') {
           playRankBattle(prevScores, finalScores, delta, {
+            onDone: () => {
+              if (token !== State.sessionToken) return;
+              UI.showResultModal(resPayload);
+            }
+          });
+        } else if (State.matchMode === 'team2v2') {
+          Team2v2Sys.playTeamScoreBattle(prevScores, finalScores, delta, {
             onDone: () => {
               if (token !== State.sessionToken) return;
               UI.showResultModal(resPayload);
@@ -14513,20 +14953,23 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
       };
 
-      playFanEffects(winningFans, {
-        winnerName: fxWinnerName,
-        isZimo: !!ctx.isZimo,
-        isQianggang: !!ctx.isQianggang,
-        isMulti: !!isMulti,
-        onDone: () => {
-          if (token !== State.sessionToken) return;
-          playChipTransfer(resPayload, {
-            onDone: () => {
-              if (token !== State.sessionToken) return;
-              playWinHandShowcase(resPayload, { onDone: showNextAfterShowcase });
-            }
-          });
-        }
+      HonorSys.playEvent(honorEvent, () => {
+        if (token !== State.sessionToken) return;
+        playFanEffects(winningFans, {
+          winnerName: fxWinnerName,
+          isZimo: !!ctx.isZimo,
+          isQianggang: !!ctx.isQianggang,
+          isMulti: !!isMulti,
+          onDone: () => {
+            if (token !== State.sessionToken) return;
+            playChipTransfer(resPayload, {
+              onDone: () => {
+                if (token !== State.sessionToken) return;
+                playWinHandShowcase(resPayload, { onDone: showNextAfterShowcase });
+              }
+            });
+          }
+        });
       });
     },
 
@@ -14540,6 +14983,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       State.prevHuangzhuang = true;
       State.prevMultiHu = false;
       State.nextDealer = active[Math.floor(Math.random() * active.length)];
+      HonorSys.onHuangzhuang();
       if (!this.isSpectating()) {
         State.stats.games++;
         saveStorage();
@@ -14582,10 +15026,13 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             }))
           }
         : {};
-      const resPayload = { stampWord: '荒庄（下局滴零 ×2）', huangzhuang: true, delta: [0, 0, 0, 0], breakdowns: [], heroFan: '平胡', finalHands, godEval, ...onlineMeta };
+      const resPayload = { stampWord: '荒庄（下局滴零 ×2）', huangzhuang: true, delta: [0, 0, 0, 0], breakdowns: [], heroFan: '平胡', finalHands, godEval, honorsStreaks: [0, 0, 0, 0], ...onlineMeta };
       this.logRoundEvent({ type: 'huangzhuang', wall: State.deck.length });
       UI.showStamp('荒庄');
       UI.renderAll();
+      if (typeof ArenaSys !== 'undefined') ArenaSys.renderProgressBar();
+      if (typeof Team2v2Sys !== 'undefined') Team2v2Sys.renderBar();
+      if (typeof CloneSys !== 'undefined') CloneSys.renderBar();
       if (Net.mode === 'host') {
         Net.broadcastEvent({ kind: 'stamp', text: '荒庄', sfx: 'act' });
         Net.broadcastEvent({ kind: 'result', info: resPayload });
@@ -14594,6 +15041,30 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     nextRoundFromResult() {
+      // v5.0 姑苏克隆赛：8 局结束进入总榜并揭晓三位克隆体隐藏难度
+      if (State.matchMode === 'clone' && CloneSys.isFinished()) {
+        UI.closeModal('resultModal');
+        CloneSys.showFinalCeremony();
+        return;
+      }
+      // v4.9 姑苏双雄赛：8 局结束进入阵营终局颁奖典礼
+      if (State.matchMode === 'team2v2' && Team2v2Sys.isFinished()) {
+        UI.closeModal('resultModal');
+        Team2v2Sys.showFinalCeremony();
+        return;
+      }
+      // v4.8 姑苏擂台赛：每关 2 局，同分加赛 1 局直至分出胜负
+      if (State.matchMode === 'arena' && State.arena) {
+        if (ArenaSys.isStageDecided()) {
+          UI.closeModal('resultModal');
+          ArenaSys.showStageOutcome();
+          return;
+        }
+        State.arena.stageRound++;
+        ArenaSys.renderProgressBar();
+        this.startNewRound(false);
+        return;
+      }
       // v4.5 联机每 4 局里程碑：房主与客机均可点击查看全员前 X 局总分榜
       if (this.isOnlineMilestone()) {
         UI.closeModal('resultModal');
@@ -14721,11 +15192,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     _seatMoods: {},
     _seatMoodTimers: {},
 
-    // v4.4 AI 角色表情状态机（仅作用于 4 位 AI 角色，真人玩家始终保持原样）
+    // v4.4/v4.8 AI 角色表情状态机（作用于全部 5 位 AI 角色，真人玩家始终保持原样）
     getSeatMood(gIdx) {
       if (gIdx === null || gIdx === undefined || gIdx < 0) return 'normal';
       const avId = Net.getSeatAvatarId(gIdx);
-      if (avId < 1 || avId > 4) return 'normal';
+      if (avId < 1 || avId > 5) return 'normal';
       if (this._seatMoods[gIdx]) return this._seatMoods[gIdx];
       if (State.matchMode === 'elimination' && State.players[gIdx] && State.players[gIdx].score < 20) {
         return 'shock';
@@ -14749,7 +15220,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     setSeatMood(gIdx, mood, durMs = 3000) {
       if (gIdx === null || gIdx === undefined || gIdx < 0) return;
       const avId = Net.getSeatAvatarId(gIdx);
-      if (avId < 1 || avId > 4) return;
+      if (avId < 1 || avId > 5) return;
       if (this._seatMoodTimers[gIdx]) {
         clearTimeout(this._seatMoodTimers[gIdx]);
         delete this._seatMoodTimers[gIdx];
@@ -14816,12 +15287,18 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const gIdx = this.fromDisplaySeat(disp);
       if (gIdx < 0) return;
 
-      const isOtherHuman = Net.isOnline() && disp !== 0 && Net.isSeatHuman(gIdx);
+      const onlineSeat = Net.isOnline() ? (Net.seats && Net.seats[gIdx]) : null;
+      const isOtherHumanSeat = !!(Net.isOnline() && disp !== 0 && onlineSeat && onlineSeat.isHuman);
+      const isDisconnectedHuman = isOtherHumanSeat && !onlineSeat.connected;
       const profId = (disp === 0 && !Game.isSpectating()) ? 0 : Net.getSeatProfileId(gIdx);
       const prof = PROFILES[profId] || PROFILES[0];
       const name = Net.getSeatName(gIdx) || prof.name;
-      const tag = isOtherHuman ? ONLINE_HUMAN_BIO.tag : (prof.tag || '姑苏牌手');
-      const bio = isOtherHuman ? ONLINE_HUMAN_BIO.bio : (prof.bio || '');
+      const tag = isDisconnectedHuman
+        ? '真人牌友（掉线托管中）'
+        : (isOtherHumanSeat ? ONLINE_HUMAN_BIO.tag : (prof.tag || '姑苏牌手'));
+      const bio = isDisconnectedHuman
+        ? '该真人牌友暂时掉线，当前由 AI 暂代托管出牌，待重连后即可继续接管本局。'
+        : (isOtherHumanSeat ? ONLINE_HUMAN_BIO.bio : (prof.bio || ''));
 
       const nameEl = document.getElementById('avatarBioName');
       const tagEl = document.getElementById('avatarBioTag');
@@ -15350,9 +15827,15 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           ? `锦囊奇遇赛 · 第 ${State.roundNum}/8 局`
           : (State.matchMode === 'elimination'
             ? `筹码淘汰赛 · 第 ${State.roundNum} 局`
-            : (State.matchMode === 'duel'
-              ? `双人休闲局 · 第 ${State.roundNum} 局`
-              : (State.matchMode === 'online' ? `联机对战局 · 第 ${State.roundNum} 局` : `第 ${State.roundNum} 局`))));
+            : (State.matchMode === 'arena' && State.arena
+              ? `姑苏擂台赛 · 第 ${State.arena.stage + 1} 关 · 第 ${State.arena.stageRound} 局`
+              : (State.matchMode === 'team2v2'
+                ? `姑苏双雄赛 · 第 ${State.roundNum}/${TEAM2V2_TOTAL_ROUNDS} 局`
+                : (State.matchMode === 'clone'
+                  ? `姑苏克隆赛 · 第 ${State.roundNum}/${CLONE_TOTAL_ROUNDS} 局`
+                  : (State.matchMode === 'duel'
+                    ? `双人休闲局 · 第 ${State.roundNum} 局`
+                    : (State.matchMode === 'online' ? `联机对战局 · 第 ${State.roundNum} 局` : `第 ${State.roundNum} 局`)))))));
       title.textContent = `${modeTag} · 掷骰开局`;
       sub.textContent = '骰子滚动中...';
       dlBanner.classList.remove('show');
@@ -15558,10 +16041,25 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       });
 
       if (!['slow', 'normal', 'fast'].includes(s.rhythm)) s.rhythm = 'normal';
+      const isArena = State.matchMode === 'arena';
+      const isClone = State.matchMode === 'clone';
+      const lockAi = isArena || isClone;
+      const effAi = (typeof AI !== 'undefined' && AI.getEffectiveLevel) ? AI.getEffectiveLevel() : s.aiLevel;
       document.getElementById('topRuleMode').value = s.ruleMode;
-      document.getElementById('topAI').value = s.aiLevel;
+      const topAiEl = document.getElementById('topAI');
+      const optAiEl = document.getElementById('optAI');
+      if (topAiEl) {
+        topAiEl.value = effAi;
+        topAiEl.disabled = lockAi;
+        topAiEl.title = isArena
+          ? '姑苏擂台赛期间由当前关卡固定难度，退出后恢复原设置'
+          : (isClone ? '姑苏克隆赛期间三位克隆体使用隐藏三档难度，终局揭晓' : '切换 AI 档次');
+      }
+      if (optAiEl) {
+        optAiEl.value = effAi;
+        optAiEl.disabled = lockAi;
+      }
       document.getElementById('topRhythm').value = s.rhythm;
-      document.getElementById('optAI').value = s.aiLevel;
       document.getElementById('optRhythm').value = s.rhythm;
       document.getElementById('optScale').value = s.uiScale || 'auto';
       document.getElementById('optPlayMode').value = s.playMode;
@@ -15682,13 +16180,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           ? `锦囊奇遇赛 · 第 ${State.roundNum} / 8 局`
           : (State.matchMode === 'elimination'
             ? `筹码淘汰赛 · 第 ${State.roundNum} 局`
-            : (State.matchMode === 'duel'
-              ? `双人休闲局 · 第 ${State.roundNum} 局`
-              : (State.matchMode === 'online'
-                ? `联机对战局（${activeSeats.length}人） · 第 ${State.roundNum} 局`
-                : (State.matchMode === 'spectate'
-                  ? `旁观${activeSeats.length}人局 · 第 ${State.roundNum} 局`
-                  : `第 ${State.roundNum} 局`)))));
+            : (State.matchMode === 'arena' && State.arena
+              ? `姑苏擂台赛 · 第 ${State.arena.stage + 1} 关 · 第 ${State.arena.stageRound}/${ARENA_ROUNDS_PER_STAGE} 局`
+              : (State.matchMode === 'team2v2'
+                ? `姑苏双雄赛 · 第 ${State.roundNum} / ${TEAM2V2_TOTAL_ROUNDS} 局`
+                : (State.matchMode === 'clone'
+                  ? `姑苏克隆赛 · 第 ${State.roundNum} / ${CLONE_TOTAL_ROUNDS} 局`
+                  : (State.matchMode === 'duel'
+                    ? `双人休闲局 · 第 ${State.roundNum} 局`
+                    : (State.matchMode === 'online'
+                      ? `联机对战局（${activeSeats.length}人） · 第 ${State.roundNum} 局`
+                      : (State.matchMode === 'spectate'
+                        ? `旁观${activeSeats.length}人局 · 第 ${State.roundNum} 局`
+                        : `第 ${State.roundNum} 局`))))))));
 
       const mySeat = Net.mySeat;
       const windChars = ['南', '东', '北', '西'];
@@ -16006,7 +16510,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }
 
       const isSpecMode = Game.isSpectating();
+      const isT2 = State.matchMode === 'team2v2';
       const scoreColTitle = State.matchMode === 'elimination' ? '剩余筹码' : '累计总分';
+      const t2SummaryRow = isT2 ? (() => {
+        const sc = Team2v2Sys.getTeamScores();
+        const fmt = v => (v > 0 ? '+' + v : String(v));
+        return `<tr style="background:rgba(13,74,84,0.45);border-top:1.5px solid rgba(45,212,191,0.5);">
+          <td colspan="4" style="text-align:center;font-weight:900;color:#ccfbf1;padding:7px 8px;">
+            我方双雄总分：<span style="color:#fde047;">${fmt(sc.allyTotal)}</span>
+            <span style="margin:0 12px;color:rgba(255,255,255,.35);">VS</span>
+            敌方双雄总分：<span style="color:#fdba74;">${fmt(sc.foeTotal)}</span>
+          </td>
+        </tr>`;
+      })() : '';
       document.getElementById('resTable').innerHTML = `
         <tr><th>玩家</th><th>本局盈亏</th><th>${scoreColTitle}</th><th>硬花</th></tr>
         ${active.map(i => {
@@ -16014,14 +16530,15 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           const isMe = !isSpecMode && i === mySeat;
           const dispName = Net.getSeatName(i);
           const meTag = (isMe && Net.isOnline() && dispName !== '我') ? '<span class="res-me-tag">我</span>' : '';
+          const teamTag = isT2 ? `<span class="team-role-pill ${(i === 0 || i === 2) ? 'ally' : 'foe'}">${(i === 0 || i === 2) ? '友' : '敌'}</span>` : '';
           return `
           <tr class="${isMe ? 'res-row-me' : ''}">
-            <td>${dispName}${meTag}${State.dealer === i ? ' (庄)' : ''}${State.matchMode === 'elimination' && p.score < 0 ? '<span class="elim-tag">出局</span>' : ''}</td>
+            <td>${dispName}${meTag}${teamTag}${State.dealer === i ? ' (庄)' : ''}${State.matchMode === 'elimination' && p.score < 0 ? '<span class="elim-tag">出局</span>' : ''}</td>
             <td class="res-delta-cell ${info.delta[i] > 0 ? 'score-pos' : (info.delta[i] < 0 ? 'score-neg' : '')}">${info.delta[i] > 0 ? '+' + info.delta[i] : info.delta[i]}</td>
             <td><b>${p.score}</b></td>
             <td>${p.flowers.length}</td>
           </tr>`;
-        }).join('')}`;
+        }).join('')}${t2SummaryRow}`;
 
       const handEntries = (Array.isArray(info.finalHands) && info.finalHands.length > 0)
         ? info.finalHands
@@ -16046,7 +16563,25 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }).join('');
 
       let nextLabel = Net.mode === 'guest' ? '等待房主开启下一局' : (isSpecMode ? '下一局旁观' : '开始下一局');
-      if (Game.isOnlineMilestone()) {
+      if (State.matchMode === 'clone') {
+        nextLabel = CloneSys.isFinished()
+          ? '🎭 揭晓真身 · 克隆赛总榜'
+          : `开始第 ${State.roundNum + 1}/${CLONE_TOTAL_ROUNDS} 局`;
+      } else if (isT2) {
+        nextLabel = Team2v2Sys.isFinished()
+          ? '🏆 查看双雄赛终局战报'
+          : `开始第 ${State.roundNum + 1}/${TEAM2V2_TOTAL_ROUNDS} 局`;
+      } else if (State.matchMode === 'arena' && State.arena) {
+        if (ArenaSys.isStageDecided()) {
+          nextLabel = State.arena.stage >= 4 && State.players[0].score > State.players[2].score
+            ? '👑 加冕姑苏擂主'
+            : '⚔ 查看本关赛果';
+        } else if (ArenaSys.isStageTied()) {
+          nextLabel = '⚡ 同分加赛一局';
+        } else {
+          nextLabel = `开始第 ${State.arena.stageRound + 1}/${ARENA_ROUNDS_PER_STAGE} 局`;
+        }
+      } else if (Game.isOnlineMilestone()) {
         nextLabel = `🏆 查看前 ${State.roundNum} 局总分榜`;
       } else if (Game.isSeriesFinished()) {
         if (State.matchMode === 'tournament') nextLabel = '🏆 查看争霸赛总榜';
@@ -16364,6 +16899,1293 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   /* =========================================================================
    * 十二、v4.6 单局深度复盘系统（按需计算 · 上帝视角A走势估算 · 雀神出牌对照）
    * ========================================================================= */
+  /* =========================================================================
+   * 十一之二、v4.8 连续胡牌、连胡终结与「一雪前耻」统一竞技播报系统（HonorSys）
+   * ========================================================================= */
+  const HonorSys = {
+    STREAK_TITLES: {
+      2: '梅开二度', 3: '三元及第', 4: '四喜临门', 5: '五子登科',
+      6: '六六大顺', 7: '七星高照', 8: '八面威风', 9: '九天揽月', 10: '十战十捷'
+    },
+    _timers: [],
+    _onDone: null,
+
+    getStreakTitle(n) {
+      if (n >= 10) return '十战十捷';
+      return this.STREAK_TITLES[n] || '';
+    },
+
+    getShutdownTitle(n) {
+      if (n >= 10) return '王者陨落';
+      if (n >= 8) return '力挽狂澜';
+      if (n >= 6) return '神话终结';
+      if (n >= 4) return '锋芒受挫';
+      return '戛然而止';
+    },
+
+    reset() {
+      State.honors = { streaks: [0, 0, 0, 0], lastDianpaoPairs: [] };
+      this.renderStreakBadges();
+    },
+
+    onHuangzhuang() {
+      State.honors.streaks = [0, 0, 0, 0];
+      State.honors.lastDianpaoPairs = [];
+      this.renderStreakBadges();
+    },
+
+    syncStreaks(streaks) {
+      if (Array.isArray(streaks) && streaks.length === 4) {
+        State.honors.streaks = streaks.map(v => Math.max(0, Number(v) || 0));
+      }
+      this.renderStreakBadges();
+    },
+
+    evaluateWin(winners, ctx, loserIdx) {
+      const prevStreaks = [...(State.honors.streaks || [0, 0, 0, 0])];
+      const prevPairs = [...(State.honors.lastDianpaoPairs || [])];
+      const winSet = new Set(winners || []);
+
+      // 1) 更新连胡次数（赢家 +1，未胡归零）
+      const nextStreaks = [0, 0, 0, 0];
+      for (let i = 0; i < 4; i++) {
+        nextStreaks[i] = winSet.has(i) ? (prevStreaks[i] + 1) : 0;
+      }
+      State.honors.streaks = nextStreaks;
+
+      if (State.matchMode === 'arena' && State.arena && nextStreaks[0] > (State.arena.maxStreak || 0)) {
+        State.arena.maxStreak = nextStreaks[0];
+      }
+
+      // 2) 记录本局直接点炮关系（仅限点炮胡，自摸/抢杠不计入复仇）
+      const isDirectDianpao = !ctx.isZimo && !ctx.isQianggang && loserIdx !== null && loserIdx !== undefined && loserIdx >= 0;
+      State.honors.lastDianpaoPairs = isDirectDianpao
+        ? winners.map(w => ({ winner: w, loser: loserIdx }))
+        : [];
+
+      // 3) 检查连胡（>=2，多响取连胡最高者）
+      let bestStreak = null;
+      for (const w of winners) {
+        if (nextStreaks[w] >= 2 && (!bestStreak || nextStreaks[w] > bestStreak.count)) {
+          bestStreak = { seat: w, count: nextStreaks[w] };
+        }
+      }
+
+      // 4) 检查连胡终结（上局 >=2 连胡者本局未胡，取原连胡最高者）
+      let bestShutdown = null;
+      for (let i = 0; i < 4; i++) {
+        if (!winSet.has(i) && prevStreaks[i] >= 2) {
+          if (!bestShutdown || prevStreaks[i] > bestShutdown.endedCount) {
+            const directKiller = isDirectDianpao && loserIdx === i;
+            bestShutdown = {
+              victimSeat: i,
+              killerSeat: winners[0],
+              endedCount: prevStreaks[i],
+              directRon: directKiller
+            };
+          }
+        }
+      }
+
+      // 5) 检查「一雪前耻」（相邻两局直接反向点炮）
+      let bestRevenge = null;
+      if (isDirectDianpao && prevPairs.length) {
+        for (const w of winners) {
+          if (prevPairs.some(p => p.winner === loserIdx && p.loser === w)) {
+            bestRevenge = { avengerSeat: w, victimSeat: loserIdx };
+            if (State.matchMode === 'arena' && State.arena && w === 0) {
+              State.arena.revengeCount = (State.arena.revengeCount || 0) + 1;
+            }
+            break;
+          }
+        }
+      }
+
+      this.renderStreakBadges();
+
+      // 6) 组合为单次统一播报事件（注意：逻辑上连胡与终结不会同时成立，仅可能出现连胡+复仇或终结+复仇）
+      if (bestStreak) {
+        return {
+          kind: 'streak',
+          actorSeat: bestStreak.seat,
+          count: bestStreak.count,
+          title: this.getStreakTitle(bestStreak.count),
+          revenge: bestRevenge
+        };
+      }
+      if (bestShutdown) {
+        return {
+          kind: 'shutdown',
+          actorSeat: bestShutdown.killerSeat,
+          victimSeat: bestShutdown.victimSeat,
+          endedCount: bestShutdown.endedCount,
+          directRon: bestShutdown.directRon,
+          title: this.getShutdownTitle(bestShutdown.endedCount),
+          revenge: bestRevenge
+        };
+      }
+      if (bestRevenge) {
+        return {
+          kind: 'revenge',
+          actorSeat: bestRevenge.avengerSeat,
+          victimSeat: bestRevenge.victimSeat,
+          title: '一雪前耻'
+        };
+      }
+      return null;
+    },
+
+    _playSfx(kind) {
+      if (!State.settings.sfx) return;
+      try {
+        const ctx = AudioSys.ensureCtx ? AudioSys.ensureCtx() : AudioSys.ctx;
+        if (!ctx) return;
+        const vol = Math.max(0.04, Math.min(0.22, (Number(State.settings.sfxVol) || 0.8) * 0.16));
+        const tone = (freq, dur, type, v, delay) => {
+          const t = ctx.currentTime + delay;
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(v, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + dur + 0.03);
+        };
+        if (kind === 'shutdown') {
+          tone(130.8, 0.45, 'sine', vol * 1.3, 0);
+          tone(659.25, 0.24, 'triangle', vol * 0.85, 0.04);
+          tone(440, 0.42, 'triangle', vol, 0.13);
+        } else if (kind === 'revenge') {
+          tone(220, 0.3, 'sawtooth', vol * 0.5, 0);
+          tone(587.33, 0.24, 'triangle', vol, 0.04);
+          tone(880, 0.45, 'triangle', vol * 1.1, 0.11);
+          tone(1174.66, 0.48, 'sine', vol * 0.75, 0.17);
+        } else {
+          tone(196, 0.32, 'sawtooth', vol * 0.45, 0);
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.38, 'triangle', vol, i * 0.06));
+        }
+      } catch (_) {}
+    },
+
+    playEvent(ev, onDone) {
+      if (!ev) { if (onDone) onDone(); return; }
+      const ov = document.getElementById('honorOverlay');
+      if (!ov) { if (onDone) onDone(); return; }
+      this._clearTimers();
+      let finished = false;
+      const doneOnce = () => {
+        if (finished) return;
+        finished = true;
+        this._clearTimers();
+        this._onDone = null;
+        ov.classList.remove('show', 'fadeout');
+        ov.innerHTML = '';
+        if (onDone) onDone();
+      };
+      this._onDone = doneOnce;
+
+      const actorName = Net.getSeatName(ev.actorSeat);
+      const actorAv = getAvatarSVG(Net.getSeatAvatarId(ev.actorSeat), ev.actorSeat, ev.kind === 'streak' ? 'happy' : 'smug');
+      let theme = 'theme-streak', kicker = '连胜捷报', desc = '', victimAv = '', subTag = '';
+
+      if (ev.kind === 'streak') {
+        theme = 'theme-streak';
+        kicker = ev.revenge ? '双重荣耀' : '连胜捷报';
+        desc = `${actorName}连续 ${ev.count} 次胡牌`;
+        if (ev.revenge) {
+          const vName = Net.getSeatName(ev.revenge.victimSeat);
+          const vShort = Net.getSeatShort(ev.revenge.victimSeat);
+          subTag = `✦ 一雪前耻 · 上局被${vName}点炮胡，本局点炮胡${vShort}`;
+          victimAv = getAvatarSVG(Net.getSeatAvatarId(ev.revenge.victimSeat), ev.revenge.victimSeat, 'shock');
+        }
+      } else if (ev.kind === 'shutdown') {
+        theme = 'theme-shutdown';
+        kicker = ev.revenge ? '双重荣耀' : '连胡终结';
+        const vName = Net.getSeatName(ev.victimSeat);
+        desc = ev.directRon
+          ? `${actorName}直接点胡，终结了${vName}的 ${ev.endedCount} 连胡`
+          : `${vName}的 ${ev.endedCount} 连胡被${actorName}终结`;
+        victimAv = getAvatarSVG(Net.getSeatAvatarId(ev.victimSeat), ev.victimSeat, 'shock');
+        if (ev.revenge) {
+          const rShort = Net.getSeatShort(ev.revenge.victimSeat);
+          subTag = `✦ 一雪前耻 · 上局被${Net.getSeatName(ev.revenge.victimSeat)}点炮胡，本局点炮胡${rShort}`;
+        }
+      } else if (ev.kind === 'revenge') {
+        theme = 'theme-revenge';
+        kicker = '快意恩仇';
+        const vName = Net.getSeatName(ev.victimSeat);
+        const vShort = Net.getSeatShort(ev.victimSeat);
+        desc = `${actorName}上局被${vName}点炮胡，本局点炮胡${vShort}`;
+        victimAv = getAvatarSVG(Net.getSeatAvatarId(ev.victimSeat), ev.victimSeat, 'shock');
+      }
+
+      ov.innerHTML = `
+        <div class="honor-banner ${theme}">
+          <div class="honor-ribbon-line top"></div>
+          <div class="honor-ribbon-line bot"></div>
+          <div class="honor-av">${actorAv}</div>
+          <div class="honor-center">
+            <div class="honor-kicker">${kicker}</div>
+            <div class="honor-title">${ev.title}</div>
+            <div class="honor-desc">${desc}</div>
+            ${subTag ? `<div class="honor-sub-tag">${subTag}</div>` : ''}
+          </div>
+          ${victimAv ? `<div class="honor-vs">VS</div><div class="honor-av victim">${victimAv}</div>` : ''}
+        </div>
+      `;
+      ov.classList.remove('fadeout');
+      ov.classList.add('show');
+      this._playSfx(ev.kind);
+
+      const dur = subTag ? 1650 : 1380;
+      this._timers.push(setTimeout(() => ov.classList.add('fadeout'), dur - 260));
+      this._timers.push(setTimeout(doneOnce, dur));
+    },
+
+    skip() {
+      if (this._onDone) this._onDone();
+    },
+
+    _clearTimers() {
+      this._timers.forEach(clearTimeout);
+      this._timers = [];
+    },
+
+    renderStreakBadges() {
+      const streaks = (State.honors && State.honors.streaks) || [0, 0, 0, 0];
+      for (let disp = 0; disp < 4; disp++) {
+        const card = document.getElementById('card' + disp);
+        if (!card) continue;
+        const pname = card.querySelector('.pname');
+        if (!pname) continue;
+        let pill = document.getElementById('sk' + disp);
+        const gIdx = UI.fromDisplaySeat(disp);
+        const cnt = (gIdx >= 0 && gIdx < 4) ? (streaks[gIdx] || 0) : 0;
+        if (cnt >= 2) {
+          if (!pill) {
+            pill = document.createElement('span');
+            pill.id = 'sk' + disp;
+            pill.className = 'streak-pill';
+            pname.appendChild(pill);
+          }
+          pill.textContent = `${cnt}连胡`;
+          pill.style.display = 'inline-flex';
+        } else if (pill) {
+          pill.style.display = 'none';
+        }
+      }
+    }
+  };
+
+  /* =========================================================================
+   * 十一之三、v4.8 姑苏擂台赛五关挑战系统（ArenaSys）
+   * ========================================================================= */
+  const ArenaSys = {
+    _drawTimers: [],
+
+    _shuffleOpponents() {
+      const pool = [1, 2, 3, 4];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return [5, ...pool]; // 第 1 关固定相城老农(5)，第 2~5 关随机不重复分配四位正式角色
+    },
+
+    startNewArena() {
+      if (Net.isOnline()) Net.leaveRoom(false);
+      State.matchMode = 'arena';
+      State.challengeId = null;
+      State.arena = {
+        stage: 0,
+        stageRound: 1,
+        lineup: this._shuffleOpponents(),
+        stageResults: [],
+        maxStreak: 0,
+        revengeCount: 0,
+        drawn: true
+      };
+      HonorSys.reset();
+      UI.syncModeHighlights();
+      UI.syncSettingsUI();
+      UI.closeModal('modeModal');
+      UI.closeModal('welcomeModal');
+      UI.closeModal('arenaResultModal');
+      this.openDrawCeremony();
+    },
+
+    _renderDrawTrack(revealedCount) {
+      const track = document.getElementById('arenaDrawTrack');
+      if (!track) return;
+      const lineup = State.arena.lineup || [5, 1, 2, 3, 4];
+      track.innerHTML = ARENA_STAGES.map((st, idx) => {
+        const isRev = idx < revealedCount;
+        const pid = lineup[idx];
+        const prof = PROFILES[pid] || PROFILES[5];
+        return `
+          <div class="arena-draw-slot ${isRev ? 'revealed' : ''} ${idx === 4 ? 'boss' : ''}">
+            <div style="font-size:11px;font-weight:800;color:#c084fc;">第 ${st.stage} 关</div>
+            <div style="font-size:12.5px;font-weight:900;color:var(--gold-hi);margin-top:2px;">${st.title}</div>
+            <div class="arena-slot-diff">${st.diff}</div>
+            <div class="arena-slot-av">${isRev ? getAvatarSVG(pid, 2, idx === 4 ? 'smug' : 'normal') : '签'}</div>
+            <div style="font-size:12.5px;font-weight:800;color:#fff;">${isRev ? prof.name : '待揭晓'}</div>
+            <div style="font-size:10.5px;color:#c4b5fd;margin-top:2px;">${idx === 0 ? '固定守擂' : (isRev ? prof.tag : '玉签抽取中')}</div>
+          </div>
+        `;
+      }).join('');
+    },
+
+    openDrawCeremony() {
+      this._clearDrawTimers();
+      UI.openModal('arenaDrawModal');
+      const statusEl = document.getElementById('arenaDrawStatus');
+      const skipBtn = document.getElementById('arenaDrawSkipBtn');
+      const startBtn = document.getElementById('arenaDrawStartBtn');
+      if (skipBtn) skipBtn.style.display = 'inline-block';
+      if (startBtn) startBtn.style.display = 'none';
+      if (statusEl) statusEl.textContent = '玉签落筒，正在为您一次性抽取五关守擂阵容…';
+      this._renderDrawTrack(0);
+
+      const lineup = State.arena.lineup;
+      [1, 2, 3, 4, 5].forEach((cnt, i) => {
+        const delay = i === 0 ? 350 : (i === 4 ? 350 + i * 500 + 240 : 350 + i * 500);
+        this._drawTimers.push(setTimeout(() => {
+          this._renderDrawTrack(cnt);
+          if (cnt === 5) {
+            if (AudioSys.sfxBell) AudioSys.sfxBell();
+            if (statusEl) statusEl.textContent = `五关阵容已锁定！终极雀神守擂者：${PROFILES[lineup[4]].name}`;
+            if (skipBtn) skipBtn.style.display = 'none';
+            if (startBtn) startBtn.style.display = 'inline-block';
+          } else {
+            HonorSys._playSfx('streak');
+            if (cnt === 1 && statusEl) statusEl.textContent = '第一关固定守擂者「相城老农」率先亮相！';
+            else if (statusEl) statusEl.textContent = `第 ${cnt} 关揭晓：${PROFILES[lineup[cnt - 1]].name}（${ARENA_STAGES[cnt - 1].diff}）`;
+          }
+        }, delay));
+      });
+    },
+
+    skipDraw() {
+      this._clearDrawTimers();
+      this._renderDrawTrack(5);
+      const lineup = State.arena.lineup;
+      const statusEl = document.getElementById('arenaDrawStatus');
+      const skipBtn = document.getElementById('arenaDrawSkipBtn');
+      const startBtn = document.getElementById('arenaDrawStartBtn');
+      if (statusEl) statusEl.textContent = `五关阵容已锁定！终极雀神守擂者：${PROFILES[lineup[4]].name}`;
+      if (skipBtn) skipBtn.style.display = 'none';
+      if (startBtn) startBtn.style.display = 'inline-block';
+    },
+
+    confirmStart() {
+      this._clearDrawTimers();
+      UI.closeModal('arenaDrawModal');
+      State.arena.stage = 0;
+      State.arena.stageRound = 1;
+      UI.syncSettingsUI();
+      this.renderProgressBar();
+      Game.startNewRound(true);
+    },
+
+    _clearDrawTimers() {
+      this._drawTimers.forEach(clearTimeout);
+      this._drawTimers = [];
+    },
+
+    renderProgressBar() {
+      const bar = document.getElementById('arenaProgBar');
+      if (!bar) return;
+      if (State.matchMode !== 'arena' || !State.arena) {
+        bar.classList.remove('show');
+        bar.innerHTML = '';
+        return;
+      }
+      const ar = State.arena;
+      const st = ARENA_STAGES[ar.stage] || ARENA_STAGES[0];
+      const mySc = (State.players[0] && State.players[0].score) || 0;
+      const oppSc = (State.players[2] && State.players[2].score) || 0;
+      const roundLabel = ar.stageRound > ARENA_ROUNDS_PER_STAGE
+        ? `加赛第 ${ar.stageRound} 局`
+        : `第 ${ar.stageRound}/${ARENA_ROUNDS_PER_STAGE} 局`;
+      bar.innerHTML = `
+        <div class="ap-steps">
+          ${ARENA_STAGES.map((s, idx) => {
+            const pid = ar.lineup[idx] || 5;
+            const prof = PROFILES[pid] || PROFILES[5];
+            const cls = idx < ar.stage ? 'cleared' : (idx === ar.stage ? 'current' : '');
+            const mark = idx < ar.stage ? '✓' : (idx === ar.stage ? '⚔' : '');
+            return `
+              <div class="ap-node ${cls}">
+                <div class="ap-av">${getAvatarSVG(pid, 2, 'normal')}</div>
+                <div>
+                  <div style="font-weight:800;line-height:1.15;">${mark} ${prof.short}</div>
+                  <div style="font-size:10px;opacity:.82;">${s.diff}</div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="ap-meta">
+          <span>第 ${st.stage} 关「${st.title}」· <b>${roundLabel}</b> · 我 <b style="color:#fde047;">${mySc}</b> : 对手 <b>${oppSc}</b></span>
+          <span class="ap-lock">🔒 本关固定：${st.diff}</span>
+        </div>
+      `;
+      bar.classList.add('show');
+    },
+
+    isStageDecided() {
+      if (State.matchMode !== 'arena' || !State.arena) return false;
+      if (State.arena.stageRound < ARENA_ROUNDS_PER_STAGE) return false;
+      const mySc = (State.players[0] && State.players[0].score) || 0;
+      const oppSc = (State.players[2] && State.players[2].score) || 0;
+      return mySc !== oppSc;
+    },
+
+    isStageTied() {
+      if (State.matchMode !== 'arena' || !State.arena) return false;
+      if (State.arena.stageRound < ARENA_ROUNDS_PER_STAGE) return false;
+      const mySc = (State.players[0] && State.players[0].score) || 0;
+      const oppSc = (State.players[2] && State.players[2].score) || 0;
+      return mySc === oppSc;
+    },
+
+    showStageOutcome() {
+      const ar = State.arena;
+      const st = ARENA_STAGES[ar.stage];
+      const oppId = ar.lineup[ar.stage];
+      const opp = PROFILES[oppId] || PROFILES[5];
+      const mySc = (State.players[0] && State.players[0].score) || 0;
+      const oppSc = (State.players[2] && State.players[2].score) || 0;
+      const won = mySc > oppSc;
+
+      const modal = document.getElementById('arenaResultModal');
+      const body = document.getElementById('arenaResultBody');
+      if (!modal || !body) return;
+      modal.classList.toggle('is-fail', !won);
+
+      if (won) {
+        ar.stageResults[ar.stage] = { stage: st.stage, oppId, myScore: mySc, oppScore: oppSc };
+        if (ar.stage >= 4) {
+          // 第五关通关：终局「姑苏擂主」典礼
+          if (AudioSys.sfxBell) AudioSys.sfxBell();
+          ParticleFX.burst(110);
+          const hlParts = [
+            `五关全胜`,
+            ar.maxStreak >= 2 ? `最高连胡 ${ar.maxStreak} 次（${HonorSys.getStreakTitle(ar.maxStreak)}）` : null,
+            ar.revengeCount > 0 ? `触发「一雪前耻」${ar.revengeCount} 次` : null
+          ].filter(Boolean).join(' · ');
+          body.innerHTML = `
+            <div class="arena-cer-badge">五关全胜 · 问鼎姑苏</div>
+            <div class="arena-cer-title" style="font-size:36px;">👑 姑苏擂主</div>
+            <div style="margin:12px auto 6px;width:82px;height:82px;border-radius:50%;overflow:hidden;border:3px solid #fde047;box-shadow:0 0 28px rgba(253,224,71,.5);">${getAvatarSVG(0, 0)}</div>
+            <div style="font-size:0.95em;color:#fef08a;font-weight:900;">恭喜你连克五关群雄，荣膺本届姑苏擂台赛总擂主！</div>
+            <div class="arena-crown-row">
+              ${ARENA_STAGES.map((s, i) => {
+                const pid = ar.lineup[i];
+                const sr = ar.stageResults[i];
+                return `
+                  <div class="arena-mini-cleared">
+                    <div class="av">${getAvatarSVG(pid, 2, 'sad')}</div>
+                    <div style="font-weight:800;">✓ ${PROFILES[pid].short}</div>
+                    <div style="opacity:.82;font-size:10px;">${s.diff}${sr ? ` (${sr.myScore}:${sr.oppScore})` : ''}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div style="font-size:0.82em;color:#d8b4fe;margin-bottom:16px;">${hlParts}</div>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-gold" onclick="ArenaSys.startNewArena()">重新抽签挑战</button>
+              <button type="button" class="btn" onclick="ArenaSys.exitToFree()">返回自由经典局</button>
+            </div>
+          `;
+        } else {
+          // 前四关统一晋级演出
+          HonorSys._playSfx('streak');
+          ParticleFX.burst(60);
+          const nextSt = ARENA_STAGES[ar.stage + 1];
+          const nextOpp = PROFILES[ar.lineup[ar.stage + 1]];
+          body.innerHTML = `
+            <div class="arena-cer-badge">第 ${st.stage} 关「${st.title}」挑战成功</div>
+            <div class="arena-cer-title">${st.clearTitle}</div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:24px;margin:16px 0;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+                <div style="width:62px;height:62px;border-radius:50%;overflow:hidden;border:2.5px solid #fde047;">${getAvatarSVG(0, 0)}</div>
+                <div style="font-size:12.5px;font-weight:800;">我</div>
+                <div style="font-size:20px;font-weight:900;color:#fde047;">${mySc > 0 ? '+' + mySc : mySc}</div>
+              </div>
+              <div style="font-size:18px;font-weight:900;color:#c084fc;">胜</div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+                <div style="width:62px;height:62px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.35);">${getAvatarSVG(oppId, 2, 'sad')}</div>
+                <div style="font-size:12.5px;color:#d8b4fe;">${opp.name} · ${st.diff}</div>
+                <div style="font-size:20px;font-weight:900;color:#94a3b8;">${oppSc > 0 ? '+' + oppSc : oppSc}</div>
+              </div>
+            </div>
+            <div style="font-size:0.88em;color:#e9d5ff;margin-bottom:16px;">
+              下一关即将迎战：<b style="color:#fde047;">${nextOpp.name}（${nextSt.diff} · ${nextSt.title}）</b>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-gold" style="padding:9px 26px;" onclick="ArenaSys.advanceStage()">迎战第 ${nextSt.stage} 关 ▸</button>
+              <button type="button" class="btn" onclick="ArenaSys.exitToFree()">退出擂台</button>
+            </div>
+          `;
+        }
+      } else {
+        // 挑战失败
+        HonorSys._playSfx('shutdown');
+        body.innerHTML = `
+          <div class="arena-cer-badge" style="color:#fecaca;border-color:#f87171;background:rgba(239,68,68,.2);">第 ${st.stage} 关「${st.title}」惜败</div>
+          <div class="arena-cer-title" style="background:linear-gradient(180deg,#fff5f5,#fca5a5);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">功亏一篑</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:24px;margin:16px 0;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <div style="width:62px;height:62px;border-radius:50%;overflow:hidden;border:2.5px solid #f87171;">${getAvatarSVG(0, 0)}</div>
+              <div style="font-size:12.5px;">我</div>
+              <div style="font-size:20px;font-weight:900;color:#fca5a5;">${mySc > 0 ? '+' + mySc : mySc}</div>
+            </div>
+            <div style="font-size:16px;font-weight:900;color:#fca5a5;">负</div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <div style="width:62px;height:62px;border-radius:50%;overflow:hidden;border:2.5px solid #fde047;">${getAvatarSVG(oppId, 2, 'smug')}</div>
+              <div style="font-size:12.5px;color:#fde047;">${opp.name} · ${st.diff}</div>
+              <div style="font-size:20px;font-weight:900;color:#fde047;">${oppSc > 0 ? '+' + oppSc : oppSc}</div>
+            </div>
+          </div>
+          <div style="font-size:0.84em;color:#fecaca;margin-bottom:16px;">重试当前关将保持对手「${opp.name}（${st.diff}）」不变，比分与局数归零重赛。</div>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold" onclick="ArenaSys.retryStage()">重试本关</button>
+            <button type="button" class="btn" onclick="ArenaSys.startNewArena()">重新抽签开赛</button>
+            <button type="button" class="btn" onclick="ArenaSys.exitToFree()">退出擂台</button>
+          </div>
+        `;
+      }
+      UI.openModal('arenaResultModal');
+    },
+
+    advanceStage() {
+      UI.closeModal('arenaResultModal');
+      State.arena.stage = Math.min(4, State.arena.stage + 1);
+      State.arena.stageRound = 1;
+      UI.syncSettingsUI();
+      this.renderProgressBar();
+      Game.startNewRound(true);
+    },
+
+    retryStage() {
+      UI.closeModal('arenaResultModal');
+      State.arena.stageRound = 1;
+      UI.syncSettingsUI();
+      this.renderProgressBar();
+      Game.startNewRound(true);
+    },
+
+    exitToFree() {
+      UI.closeModal('arenaResultModal');
+      State.matchMode = 'classic';
+      UI.syncModeHighlights();
+      UI.syncSettingsUI();
+      this.renderProgressBar();
+      Game.startNewRound(true);
+    }
+  };
+
+  /* =========================================================================
+   * 十一之四、v4.9 姑苏双雄赛（2v2 阵营对抗 · 8 局 · 碧青鎏金标识色）
+   * ========================================================================= */
+  const Team2v2Sys = {
+    _drawTimers: [],
+
+    _drawRoster() {
+      const pool = [1, 2, 3, 4];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      // 1 名为我方队友（落座北位 2），从其余 3 人中取 2 名为对手（落座东位 1、西位 3），剩余 1 人本场轮空
+      return { ally: pool[0], foes: [pool[1], pool[2]], bench: pool[3], drawn: true };
+    },
+
+    startNewMatch() {
+      if (Net.isOnline()) Net.leaveRoom(false);
+      State.matchMode = 'team2v2';
+      State.challengeId = null;
+      State.team2v2 = this._drawRoster();
+      HonorSys.reset();
+      UI.syncModeHighlights();
+      UI.syncSettingsUI();
+      if (typeof ArenaSys !== 'undefined') ArenaSys.renderProgressBar();
+      UI.closeModal('modeModal');
+      UI.closeModal('welcomeModal');
+      UI.closeModal('team2v2ResultModal');
+      this.openDrawCeremony();
+    },
+
+    _renderDrawGrid(step) {
+      const grid = document.getElementById('team2v2DrawGrid');
+      const benchEl = document.getElementById('team2v2BenchNote');
+      if (!grid) return;
+      const t = State.team2v2;
+      const allyProf = PROFILES[t.ally] || PROFILES[2];
+      const foe1Prof = PROFILES[t.foes[0]] || PROFILES[1];
+      const foe2Prof = PROFILES[t.foes[1]] || PROFILES[3];
+      const benchProf = PROFILES[t.bench] || PROFILES[4];
+
+      const allyRev = step >= 1;
+      const foe1Rev = step >= 2;
+      const foe2Rev = step >= 3;
+
+      grid.innerHTML = `
+        <div class="t2-team-card">
+          <div style="font-size:12px;font-weight:900;color:#5eead4;letter-spacing:1px;">我方阵营 · 青锋双雄（南 / 北对家）</div>
+          <div class="t2-pair-row">
+            <div class="t2-member">
+              <div class="t2-member-av">${getAvatarSVG(0, 0)}</div>
+              <div style="font-size:12.5px;font-weight:800;color:#fff;">我（南）</div>
+              <div style="font-size:10.5px;color:#5eead4;">主将</div>
+            </div>
+            <div class="t2-member">
+              <div class="t2-member-av">${allyRev ? getAvatarSVG(t.ally, 2, 'happy') : '签'}</div>
+              <div style="font-size:12.5px;font-weight:800;color:#fff;">${allyRev ? allyProf.name + '（北）' : '抽取中'}</div>
+              <div style="font-size:10.5px;color:#5eead4;">${allyRev ? allyProf.tag : '对家队友'}</div>
+            </div>
+          </div>
+        </div>
+        <div class="t2-vs-badge">VS</div>
+        <div class="t2-team-card foe">
+          <div style="font-size:12px;font-weight:900;color:#fdba74;letter-spacing:1px;">敌方阵营 · 劲敌双雄（东 / 西两侧）</div>
+          <div class="t2-pair-row">
+            <div class="t2-member">
+              <div class="t2-member-av">${foe1Rev ? getAvatarSVG(t.foes[0], 1, 'smug') : '签'}</div>
+              <div style="font-size:12.5px;font-weight:800;color:#fff;">${foe1Rev ? foe1Prof.name + '（东）' : '抽取中'}</div>
+              <div style="font-size:10.5px;color:#fdba74;">${foe1Rev ? foe1Prof.tag : '下家对手'}</div>
+            </div>
+            <div class="t2-member">
+              <div class="t2-member-av">${foe2Rev ? getAvatarSVG(t.foes[1], 3, 'smug') : '签'}</div>
+              <div style="font-size:12.5px;font-weight:800;color:#fff;">${foe2Rev ? foe2Prof.name + '（西）' : '抽取中'}</div>
+              <div style="font-size:10.5px;color:#fdba74;">${foe2Rev ? foe2Prof.tag : '上家对手'}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      if (benchEl) {
+        benchEl.textContent = foe2Rev ? `本场轮空观战：${benchProf.name}（${benchProf.tag}）` : '';
+      }
+    },
+
+    openDrawCeremony() {
+      this._clearDrawTimers();
+      UI.openModal('team2v2DrawModal');
+      const statusEl = document.getElementById('team2v2DrawStatus');
+      const skipBtn = document.getElementById('team2v2DrawSkipBtn');
+      const startBtn = document.getElementById('team2v2DrawStartBtn');
+      if (skipBtn) skipBtn.style.display = 'inline-block';
+      if (startBtn) startBtn.style.display = 'none';
+      if (statusEl) statusEl.textContent = '玉签摇动，正在抽取你的对家队友与两侧劲敌…';
+      this._renderDrawGrid(0);
+
+      const t = State.team2v2;
+      const steps = [
+        { s: 1, delay: 420, msg: `队友揭晓：${PROFILES[t.ally].name} 与你结为「青锋双雄」（坐北对家）！` },
+        { s: 2, delay: 1050, msg: `敌方东位揭晓：${PROFILES[t.foes[0]].name} 迎战！` },
+        { s: 3, delay: 1680, msg: `阵营已锁定！我方（我 + ${PROFILES[t.ally].short}）VS 敌方（${PROFILES[t.foes[0]].short} + ${PROFILES[t.foes[1]].short}），8 局总分决胜！` }
+      ];
+      steps.forEach(st => {
+        this._drawTimers.push(setTimeout(() => {
+          this._renderDrawGrid(st.s);
+          if (statusEl) statusEl.textContent = st.msg;
+          if (st.s === 3) {
+            if (AudioSys.sfxBell) AudioSys.sfxBell();
+            if (skipBtn) skipBtn.style.display = 'none';
+            if (startBtn) startBtn.style.display = 'inline-block';
+          } else {
+            HonorSys._playSfx('streak');
+          }
+        }, st.delay));
+      });
+    },
+
+    skipDraw() {
+      this._clearDrawTimers();
+      this._renderDrawGrid(3);
+      const t = State.team2v2;
+      const statusEl = document.getElementById('team2v2DrawStatus');
+      const skipBtn = document.getElementById('team2v2DrawSkipBtn');
+      const startBtn = document.getElementById('team2v2DrawStartBtn');
+      if (statusEl) statusEl.textContent = `阵营已锁定！我方（我 + ${PROFILES[t.ally].short}）VS 敌方（${PROFILES[t.foes[0]].short} + ${PROFILES[t.foes[1]].short}），8 局总分决胜！`;
+      if (skipBtn) skipBtn.style.display = 'none';
+      if (startBtn) startBtn.style.display = 'inline-block';
+    },
+
+    confirmStart() {
+      this._clearDrawTimers();
+      UI.closeModal('team2v2DrawModal');
+      this.renderBar();
+      Game.startNewRound(true);
+    },
+
+    _clearDrawTimers() {
+      this._drawTimers.forEach(clearTimeout);
+      this._drawTimers = [];
+    },
+
+    getTeamScores() {
+      const s = i => (State.players[i] ? (State.players[i].score || 0) : 0);
+      return {
+        allyTotal: s(0) + s(2),
+        foeTotal: s(1) + s(3),
+        s0: s(0), s2: s(2), s1: s(1), s3: s(3)
+      };
+    },
+
+    renderBar() {
+      const bar = document.getElementById('team2v2Bar');
+      const isT2 = State.matchMode === 'team2v2' && State.team2v2;
+      // 同步牌桌头像旁的「友 / 敌」小标
+      for (let disp = 0; disp < 4; disp++) {
+        const card = document.getElementById('card' + disp);
+        if (!card) continue;
+        const pname = card.querySelector('.pname');
+        if (!pname) continue;
+        let pill = document.getElementById('t2pill' + disp);
+        if (isT2) {
+          const isAlly = disp === 0 || disp === 2;
+          if (!pill) {
+            pill = document.createElement('span');
+            pill.id = 't2pill' + disp;
+            pname.appendChild(pill);
+          }
+          pill.className = 'team-role-pill ' + (isAlly ? 'ally' : 'foe');
+          pill.textContent = isAlly ? '友' : '敌';
+          pill.style.display = 'inline-flex';
+        } else if (pill) {
+          pill.style.display = 'none';
+        }
+      }
+      if (!bar) return;
+      if (!isT2) {
+        bar.classList.remove('show');
+        bar.innerHTML = '';
+        return;
+      }
+      const t = State.team2v2;
+      const sc = this.getTeamScores();
+      const diff = sc.allyTotal - sc.foeTotal;
+      const leadTxt = diff > 0 ? `我方领先 +${diff}` : (diff < 0 ? `敌方领先 +${-diff}` : '双方平手');
+      const allyShort = (PROFILES[t.ally] && PROFILES[t.ally].short) || '队友';
+      const foe1Short = (PROFILES[t.foes[0]] && PROFILES[t.foes[0]].short) || '东';
+      const foe2Short = (PROFILES[t.foes[1]] && PROFILES[t.foes[1]].short) || '西';
+      bar.innerHTML = `
+        <div class="t2-side ally">
+          <div class="t2-avs">
+            <div class="t2-av">${getAvatarSVG(0, 0)}</div>
+            <div class="t2-av">${getAvatarSVG(t.ally, 2)}</div>
+          </div>
+          <span>我方（我+${allyShort}）</span>
+          <span class="t2-score">${sc.allyTotal > 0 ? '+' + sc.allyTotal : sc.allyTotal}</span>
+        </div>
+        <div class="t2-mid">
+          <span>姑苏双雄赛 · 第 ${Math.min(State.roundNum, TEAM2V2_TOTAL_ROUNDS)}/${TEAM2V2_TOTAL_ROUNDS} 局</span>
+          <span class="t2-lead-pill">${leadTxt}</span>
+        </div>
+        <div class="t2-side foe">
+          <span class="t2-score">${sc.foeTotal > 0 ? '+' + sc.foeTotal : sc.foeTotal}</span>
+          <span>敌方（${foe1Short}+${foe2Short}）</span>
+          <div class="t2-avs">
+            <div class="t2-av">${getAvatarSVG(t.foes[0], 1)}</div>
+            <div class="t2-av">${getAvatarSVG(t.foes[1], 3)}</div>
+          </div>
+        </div>
+      `;
+      bar.classList.add('show');
+    },
+
+    isFinished() {
+      return State.matchMode === 'team2v2' && State.roundNum >= TEAM2V2_TOTAL_ROUNDS;
+    },
+
+    showFinalCeremony() {
+      const modal = document.getElementById('team2v2ResultModal');
+      const body = document.getElementById('team2v2ResultBody');
+      if (!modal || !body) return;
+      const t = State.team2v2;
+      const sc = this.getTeamScores();
+      const win = sc.allyTotal > sc.foeTotal;
+      const tie = sc.allyTotal === sc.foeTotal;
+      modal.classList.toggle('is-lose', !win && !tie);
+
+      if (win) {
+        if (AudioSys.sfxBell) AudioSys.sfxBell();
+        ParticleFX.burst(110);
+      } else if (tie) {
+        HonorSys._playSfx('streak');
+      } else {
+        HonorSys._playSfx('shutdown');
+      }
+
+      const badge = win ? '8 局收官 · 青锋告捷' : (tie ? '8 局收官 · 平分秋色' : '8 局收官 · 惜败收场');
+      const title = win ? '🏆 双雄夺魁' : (tie ? '势均力敌' : '棋逢对手');
+      const allyProf = PROFILES[t.ally] || PROFILES[2];
+      const foe1Prof = PROFILES[t.foes[0]] || PROFILES[1];
+      const foe2Prof = PROFILES[t.foes[1]] || PROFILES[3];
+      const fmt = v => (v > 0 ? '+' + v : String(v));
+
+      body.innerHTML = `
+        <div class="t2-cer-badge">${badge}</div>
+        <div class="t2-cer-title" style="${!win && !tie ? 'background:linear-gradient(180deg,#fff7ed,#fb923c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;' : ''}">${title}</div>
+        <div style="font-size:0.9em;color:#ccfbf1;margin-top:6px;">
+          ${win ? `恭喜你与 ${allyProf.name} 默契配合，以阵营总分 ${fmt(sc.allyTotal)} 力克劲敌！`
+            : (tie ? `双方八局战成 ${fmt(sc.allyTotal)} : ${fmt(sc.foeTotal)} 平局，难分伯仲！`
+            : `我方阵营总分 ${fmt(sc.allyTotal)}，略逊于敌方 ${fmt(sc.foeTotal)}，来日再战！`)}
+        </div>
+        <div class="t2-draw-grid" style="margin:18px 0;">
+          <div class="t2-team-card">
+            <div style="font-size:12px;font-weight:900;color:#5eead4;">我方 · 青锋双雄</div>
+            <div style="font-size:28px;font-weight:900;color:#fde047;margin:4px 0;">${fmt(sc.allyTotal)} 分</div>
+            <div class="t2-pair-row">
+              <div class="t2-member">
+                <div class="t2-member-av">${getAvatarSVG(0, 0)}</div>
+                <div style="font-size:12px;font-weight:800;">我</div>
+                <div style="font-size:12px;color:#fde047;font-weight:800;">${fmt(sc.s0)}</div>
+              </div>
+              <div class="t2-member">
+                <div class="t2-member-av">${getAvatarSVG(t.ally, 2, win ? 'happy' : 'sad')}</div>
+                <div style="font-size:12px;font-weight:800;">${allyProf.name}</div>
+                <div style="font-size:12px;color:#fde047;font-weight:800;">${fmt(sc.s2)}</div>
+              </div>
+            </div>
+          </div>
+          <div class="t2-vs-badge">${win ? '胜' : (tie ? '平' : '负')}</div>
+          <div class="t2-team-card foe">
+            <div style="font-size:12px;font-weight:900;color:#fdba74;">敌方 · 劲敌双雄</div>
+            <div style="font-size:28px;font-weight:900;color:#fdba74;margin:4px 0;">${fmt(sc.foeTotal)} 分</div>
+            <div class="t2-pair-row">
+              <div class="t2-member">
+                <div class="t2-member-av">${getAvatarSVG(t.foes[0], 1, win ? 'sad' : 'smug')}</div>
+                <div style="font-size:12px;font-weight:800;">${foe1Prof.name}</div>
+                <div style="font-size:12px;color:#fdba74;font-weight:800;">${fmt(sc.s1)}</div>
+              </div>
+              <div class="t2-member">
+                <div class="t2-member-av">${getAvatarSVG(t.foes[1], 3, win ? 'sad' : 'smug')}</div>
+                <div style="font-size:12px;font-weight:800;">${foe2Prof.name}</div>
+                <div style="font-size:12px;color:#fdba74;font-weight:800;">${fmt(sc.s3)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-gold" onclick="Team2v2Sys.startNewMatch()">重新抽签再战</button>
+          <button type="button" class="btn" onclick="Team2v2Sys.exitToFree()">返回自由经典局</button>
+        </div>
+      `;
+      UI.openModal('team2v2ResultModal');
+    },
+
+    exitToFree() {
+      UI.closeModal('team2v2ResultModal');
+      State.matchMode = 'classic';
+      UI.syncModeHighlights();
+      UI.syncSettingsUI();
+      this.renderBar();
+      Game.startNewRound(true);
+    },
+
+    // v5.0 姑苏双雄赛每局结束 2 队合计分数变化争夺动画（仅展示两队合计分数，支持点击/空格跳过）
+    playTeamScoreBattle(prevScores, nextScores, delta, options = {}) {
+      const { skipGuardMs = 200, onDone } = options;
+      stopRankBattle();
+      const safeDoneOnce = (() => {
+        let called = false;
+        return () => { if (!called) { called = true; if (typeof onDone === 'function') onDone(); } };
+      })();
+      const overlay = document.getElementById('rankBattleOverlay');
+      if (!overlay || State.matchMode !== 'team2v2' || !Array.isArray(prevScores) || !Array.isArray(nextScores)) {
+        safeDoneOnce();
+        return;
+      }
+
+      const prevAlly = (prevScores[0] || 0) + (prevScores[2] || 0);
+      const prevFoe  = (prevScores[1] || 0) + (prevScores[3] || 0);
+      const nextAlly = (nextScores[0] || 0) + (nextScores[2] || 0);
+      const nextFoe  = (nextScores[1] || 0) + (nextScores[3] || 0);
+      const allyDelta = (delta[0] || 0) + (delta[2] || 0);
+      const foeDelta  = (delta[1] || 0) + (delta[3] || 0);
+      const prevDiff = prevAlly - prevFoe;
+      const nextDiff = nextAlly - nextFoe;
+      const isFirst = State.roundNum <= 1;
+      const isLast = this.isFinished();
+
+      let title = '稳居上风', sub = '', theme = 'gold', dur = 1250;
+      const fmt = v => (v > 0 ? '+' + v : String(v));
+      if (isFirst) {
+        title = nextDiff > 0 ? '首局告捷' : (nextDiff < 0 ? '首局受挫' : '首局平分');
+        theme = nextDiff >= 0 ? 'gold' : 'warn';
+        sub = `首局战罢 · 我方 ${fmt(nextAlly)} 分 VS 敌方 ${fmt(nextFoe)} 分`;
+        dur = 1250;
+      } else if (isLast && nextDiff > 0 && prevDiff <= 0) {
+        title = '终局逆袭'; theme = 'epic'; dur = 1950;
+        sub = `决胜局反超 ${nextDiff} 分，青锋双雄问鼎冠军！`;
+      } else if (isLast && nextDiff > 0) {
+        title = '双雄夺魁'; theme = 'gold'; dur = 1700;
+        sub = `守住优势以 ${fmt(nextAlly)} : ${fmt(nextFoe)} 笑傲全场！`;
+      } else if (isLast && nextDiff < 0) {
+        title = '惜败收官'; theme = 'down'; dur = 1550;
+        sub = `最终阵营总分 ${fmt(nextAlly)} : ${fmt(nextFoe)}，棋差一招`;
+      } else if (prevDiff <= 0 && nextDiff > 0) {
+        title = '阵营反超'; theme = 'epic'; dur = 1650;
+        sub = `本局净胜 ${fmt(allyDelta - foeDelta)} 分，我方强势反超登顶！`;
+      } else if (prevDiff >= 0 && nextDiff < 0) {
+        title = '榜首易主'; theme = 'down'; dur = 1500;
+        sub = `敌方本局发力，我方暂落后 ${-nextDiff} 分`;
+      } else if (nextDiff > 0 && nextDiff > prevDiff) {
+        title = '扩大优势'; theme = 'gold'; dur = 1250;
+        sub = `我方领先优势扩大至 +${nextDiff} 分`;
+      } else if (nextDiff > 0 && nextDiff < prevDiff) {
+        title = '优势收窄'; theme = 'warn'; dur = 1250;
+        sub = `敌方紧追不舍，我方仍领先 +${nextDiff} 分`;
+      } else if (nextDiff < 0 && nextDiff > prevDiff) {
+        title = '奋起直追'; theme = 'up'; dur = 1250;
+        sub = `差距缩小至 ${-nextDiff} 分，翻盘在望！`;
+      } else if (nextDiff < 0 && nextDiff < prevDiff) {
+        title = '仍需一搏'; theme = 'down'; dur = 1150;
+        sub = `当前落后敌方 ${-nextDiff} 分`;
+      } else {
+        title = nextDiff === 0 ? '势均力敌' : '稳步前行';
+        theme = 'gold'; dur = 950;
+        sub = `我方 ${fmt(nextAlly)} 分 VS 敌方 ${fmt(nextFoe)} 分`;
+      }
+
+      const t = State.team2v2;
+      const allyShort = (PROFILES[t.ally] && PROFILES[t.ally].short) || '队友';
+      const foe1Short = (PROFILES[t.foes[0]] && PROFILES[t.foes[0]].short) || '东';
+      const foe2Short = (PROFILES[t.foes[1]] && PROFILES[t.foes[1]].short) || '西';
+      const prevAllyTop = prevDiff >= 0;
+      const nextAllyTop = nextDiff >= 0;
+      const rowY = idx => idx * 78;
+
+      overlay.className = `rank-ov theme-${theme} show`;
+      overlay.setAttribute('aria-hidden', 'false');
+      overlay.innerHTML = `
+        <div class="rank-ov-card" style="max-width:500px;">
+          <div class="rank-ov-title">${title}</div>
+          <div class="rank-ov-sub">${sub}</div>
+          <div class="rank-ov-track" style="height:152px;">
+            <div class="rank-ov-row is-me" id="t2BattleAlly" style="transform:translateY(${rowY(prevAllyTop ? 0 : 1)}px);height:66px;border-color:#5eead4;">
+              <div class="rank-ov-num">${prevAllyTop ? '1' : '2'}</div>
+              <div class="t2-avs">
+                <div class="t2-av" style="width:36px;height:36px;">${getAvatarSVG(0, 0)}</div>
+                <div class="t2-av" style="width:36px;height:36px;">${getAvatarSVG(t.ally, 2, allyDelta > 0 ? 'happy' : 'normal')}</div>
+              </div>
+              <div class="rank-ov-name" style="margin-left:6px;">我方双雄（我+${allyShort}）</div>
+              <div class="rank-ov-delta ${allyDelta > 0 ? 'pos' : (allyDelta < 0 ? 'neg' : '')}">${allyDelta ? fmt(allyDelta) : '±0'}</div>
+              <div class="rank-ov-score">${fmt(nextAlly)}</div>
+            </div>
+            <div class="rank-ov-row" id="t2BattleFoe" style="transform:translateY(${rowY(prevAllyTop ? 1 : 0)}px);height:66px;border-color:rgba(251,146,60,0.45);">
+              <div class="rank-ov-num">${prevAllyTop ? '2' : '1'}</div>
+              <div class="t2-avs">
+                <div class="t2-av" style="width:36px;height:36px;border-color:#fdba74;">${getAvatarSVG(t.foes[0], 1, foeDelta > 0 ? 'smug' : 'normal')}</div>
+                <div class="t2-av" style="width:36px;height:36px;border-color:#fdba74;">${getAvatarSVG(t.foes[1], 3, foeDelta > 0 ? 'smug' : 'normal')}</div>
+              </div>
+              <div class="rank-ov-name" style="margin-left:6px;">敌方双雄（${foe1Short}+${foe2Short}）</div>
+              <div class="rank-ov-delta ${foeDelta > 0 ? 'pos' : (foeDelta < 0 ? 'neg' : '')}">${foeDelta ? fmt(foeDelta) : '±0'}</div>
+              <div class="rank-ov-score" style="color:#fdba74;">${fmt(nextFoe)}</div>
+            </div>
+          </div>
+          <div class="rank-ov-skip">点击或按空格跳过</div>
+        </div>
+      `;
+
+      if (theme === 'epic') { HonorSys._playSfx('streak'); ParticleFX.burst(75); }
+      else if (theme === 'down') HonorSys._playSfx('shutdown');
+      else HonorSys._playSfx('streak');
+
+      const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const timers = [];
+      let finished = false;
+      const cleanup = (triggerCb) => {
+        if (finished) return;
+        finished = true;
+        timers.forEach(clearTimeout);
+        overlay.className = 'rank-ov';
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.innerHTML = '';
+        overlay.onclick = null;
+        document.removeEventListener('keydown', onKey);
+        if (__rankBattleCleanup === cleanup) __rankBattleCleanup = null;
+        if (triggerCb) safeDoneOnce();
+      };
+      const trySkip = () => {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (now - startedAt < skipGuardMs) return;
+        cleanup(true);
+      };
+      const onKey = (e) => {
+        if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); trySkip(); }
+      };
+      __rankBattleCleanup = cleanup;
+      overlay.onclick = trySkip;
+      document.addEventListener('keydown', onKey);
+
+      timers.push(setTimeout(() => {
+        const aEl = document.getElementById('t2BattleAlly');
+        const fEl = document.getElementById('t2BattleFoe');
+        if (aEl) {
+          aEl.style.transform = `translateY(${rowY(nextAllyTop ? 0 : 1)}px)`;
+          const n = aEl.querySelector('.rank-ov-num');
+          if (n) n.textContent = nextDiff === 0 ? '1' : (nextAllyTop ? '1' : '2');
+        }
+        if (fEl) {
+          fEl.style.transform = `translateY(${rowY(nextAllyTop ? 1 : 0)}px)`;
+          const n = fEl.querySelector('.rank-ov-num');
+          if (n) n.textContent = nextDiff === 0 ? '1' : (nextAllyTop ? '2' : '1');
+        }
+      }, 280));
+      timers.push(setTimeout(() => cleanup(true), dur));
+    }
+  };
+
+  /* =========================================================================
+   * 十一之五、v5.0 姑苏克隆赛（8 局 · 隐藏三档 AI 难度 · 烟霞玫金标识色）
+   * ========================================================================= */
+  const CloneSys = {
+    _drawTimers: [],
+    LEVEL_ORDER: ['novice', 'easy', 'normal', 'expert', 'hard'],
+    LEVEL_NAMES: { novice: '新手', easy: '休闲', normal: '进阶', expert: '高手', hard: '雀神' },
+
+    _buildHiddenLevels(baseLv) {
+      const idx = this.LEVEL_ORDER.indexOf(baseLv);
+      let trio;
+      if (idx <= 0) trio = ['novice', 'novice', 'easy'];
+      else if (idx >= 4) trio = ['hard', 'hard', 'expert'];
+      else trio = [this.LEVEL_ORDER[idx - 1], this.LEVEL_ORDER[idx], this.LEVEL_ORDER[idx + 1]];
+      for (let i = trio.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [trio[i], trio[j]] = [trio[j], trio[i]];
+      }
+      return { 1: trio[0], 2: trio[1], 3: trio[2] };
+    },
+
+    _poolDesc(baseLv) {
+      const idx = this.LEVEL_ORDER.indexOf(baseLv);
+      if (idx <= 0) return '2 名新手 + 1 名休闲';
+      if (idx >= 4) return '2 名雀神 + 1 名高手';
+      return `${this.LEVEL_NAMES[this.LEVEL_ORDER[idx - 1]]} / ${this.LEVEL_NAMES[this.LEVEL_ORDER[idx]]} / ${this.LEVEL_NAMES[this.LEVEL_ORDER[idx + 1]]} 各 1 名`;
+    },
+
+    startNewMatch() {
+      if (Net.isOnline()) Net.leaveRoom(false);
+      const baseLv = State.settings.aiLevel || 'normal';
+      const charId = 1 + Math.floor(Math.random() * 4);
+      State.matchMode = 'clone';
+      State.challengeId = null;
+      State.clone = {
+        charId,
+        baseLevel: baseLv,
+        seatLevels: this._buildHiddenLevels(baseLv),
+        drawn: true
+      };
+      HonorSys.reset();
+      UI.syncModeHighlights();
+      UI.syncSettingsUI();
+      if (typeof ArenaSys !== 'undefined') ArenaSys.renderProgressBar();
+      if (typeof Team2v2Sys !== 'undefined') Team2v2Sys.renderBar();
+      UI.closeModal('modeModal');
+      UI.closeModal('welcomeModal');
+      UI.closeModal('cloneResultModal');
+      this.openDrawCeremony();
+    },
+
+    _renderPool(scanId, lockedId) {
+      const box = document.getElementById('cloneDrawPool');
+      if (!box) return;
+      box.innerHTML = [1, 2, 3, 4].map(id => {
+        const p = PROFILES[id];
+        const cls = lockedId === id ? 'picked' : (scanId === id ? 'scanning' : '');
+        return `
+          <div class="cl-pool-item ${cls}">
+            <div class="cl-pool-av">${getAvatarSVG(id, id, lockedId === id ? 'smug' : 'normal')}</div>
+            <div style="font-size:12.5px;font-weight:800;color:#fff;">${p.name}</div>
+            <div style="font-size:10.5px;color:#f9a8d4;margin-top:2px;">${p.tag}</div>
+          </div>
+        `;
+      }).join('');
+    },
+
+    _renderTrio(revealed) {
+      const box = document.getElementById('cloneDrawTrio');
+      if (!box) return;
+      if (!revealed) { box.innerHTML = ''; return; }
+      const cid = State.clone.charId;
+      const p = PROFILES[cid] || PROFILES[2];
+      const seats = [{ seat: 1, wind: '东', r: 'I' }, { seat: 2, wind: '北', r: 'II' }, { seat: 3, wind: '西', r: 'III' }];
+      box.innerHTML = `
+        <div style="width:100%;font-size:12px;color:#fde047;font-weight:800;margin-bottom:4px;">
+          🎭 隐藏难度池（${this._poolDesc(State.clone.baseLevel)}）已随机注入三位克隆体，终局揭晓真身！
+        </div>
+        ${seats.map(s => `
+          <div class="cl-trio-card">
+            <div style="width:46px;height:46px;margin:0 auto 5px;border-radius:50%;overflow:hidden;border:2px solid #f472b6;">${getAvatarSVG(cid, s.seat, 'smug')}</div>
+            <div style="font-size:13px;font-weight:900;color:#fff;">${p.name}${s.r}</div>
+            <div style="font-size:11px;color:#f9a8d4;margin-top:2px;">${s.wind}位 · 难度：???</div>
+          </div>
+        `).join('')}
+      `;
+    },
+
+    openDrawCeremony() {
+      this._clearDrawTimers();
+      UI.openModal('cloneDrawModal');
+      const statusEl = document.getElementById('cloneDrawStatus');
+      const skipBtn = document.getElementById('cloneDrawSkipBtn');
+      const startBtn = document.getElementById('cloneDrawStartBtn');
+      if (skipBtn) skipBtn.style.display = 'inline-block';
+      if (startBtn) startBtn.style.display = 'none';
+      if (statusEl) statusEl.textContent = '玉签轮转，正在抽取本场克隆对手与隐藏三档难度…';
+      this._renderTrio(false);
+
+      const seq = [1, 2, 3, 4, 1, 2, 3, 4];
+      seq.forEach((id, i) => {
+        this._drawTimers.push(setTimeout(() => {
+          this._renderPool(id, 0);
+          HonorSys._playSfx('streak');
+        }, 140 + i * 160));
+      });
+      this._drawTimers.push(setTimeout(() => {
+        this._finishDrawVisual();
+      }, 140 + seq.length * 160 + 180));
+    },
+
+    _finishDrawVisual() {
+      const cid = State.clone.charId;
+      const p = PROFILES[cid] || PROFILES[2];
+      this._renderPool(0, cid);
+      this._renderTrio(true);
+      if (AudioSys.sfxBell) AudioSys.sfxBell();
+      const statusEl = document.getElementById('cloneDrawStatus');
+      const skipBtn = document.getElementById('cloneDrawSkipBtn');
+      const startBtn = document.getElementById('cloneDrawStartBtn');
+      if (statusEl) statusEl.textContent = `抽签锁定！你将独战 ${p.name}I、${p.name}II、${p.name}III（8 局积分决胜）`;
+      if (skipBtn) skipBtn.style.display = 'none';
+      if (startBtn) startBtn.style.display = 'inline-block';
+    },
+
+    skipDraw() {
+      this._clearDrawTimers();
+      this._finishDrawVisual();
+    },
+
+    confirmStart() {
+      this._clearDrawTimers();
+      UI.closeModal('cloneDrawModal');
+      this.renderBar();
+      Game.startNewRound(true);
+    },
+
+    _clearDrawTimers() {
+      this._drawTimers.forEach(clearTimeout);
+      this._drawTimers = [];
+    },
+
+    renderBar() {
+      const bar = document.getElementById('cloneBar');
+      if (!bar) return;
+      if (State.matchMode !== 'clone' || !State.clone) {
+        bar.classList.remove('show');
+        bar.innerHTML = '';
+        return;
+      }
+      const cid = State.clone.charId;
+      const p = PROFILES[cid] || PROFILES[2];
+      const scores = [0, 1, 2, 3].map(i => (State.players[i] ? (State.players[i].score || 0) : 0));
+      const ranks = computeTiedRanks(scores);
+      const mySc = scores[0];
+      bar.innerHTML = `
+        <div class="cl-side">
+          <div class="cl-tri">
+            <div class="cl-av">${getAvatarSVG(cid, 1)}</div>
+            <div class="cl-av">${getAvatarSVG(cid, 2)}</div>
+            <div class="cl-av">${getAvatarSVG(cid, 3)}</div>
+          </div>
+          <span><b>${p.name}军团</b>（I · II · III · 隐藏三档）</span>
+        </div>
+        <div style="font-weight:800;color:#fbcfe8;">姑苏克隆赛 · 第 ${Math.min(State.roundNum, CLONE_TOTAL_ROUNDS)}/${CLONE_TOTAL_ROUNDS} 局</div>
+        <div class="cl-side">
+          <span class="cl-pill">我：第 ${ranks[0]} 名 · ${mySc > 0 ? '+' + mySc : mySc} 分</span>
+        </div>
+      `;
+      bar.classList.add('show');
+    },
+
+    isFinished() {
+      return State.matchMode === 'clone' && State.roundNum >= CLONE_TOTAL_ROUNDS;
+    },
+
+    showFinalCeremony() {
+      const modal = document.getElementById('cloneResultModal');
+      const body = document.getElementById('cloneResultBody');
+      if (!modal || !body) return;
+      const cid = State.clone.charId;
+      const p = PROFILES[cid] || PROFILES[2];
+      const scores = [0, 1, 2, 3].map(i => (State.players[i] ? (State.players[i].score || 0) : 0));
+      const ranks = computeTiedRanks(scores);
+      const rows = [0, 1, 2, 3].map(i => ({
+        id: i,
+        rank: ranks[i],
+        score: scores[i],
+        name: Net.getSeatRealName(i),
+        avId: Net.getSeatAvatarId(i),
+        hiddenLv: i === 0 ? null : (State.clone.seatLevels[i] || State.clone.baseLevel)
+      })).sort((a, b) => a.rank - b.rank || a.id - b.id);
+
+      const myRank = ranks[0];
+      const win = myRank === 1;
+      if (win) {
+        if (AudioSys.sfxBell) AudioSys.sfxBell();
+        ParticleFX.burst(110);
+      } else {
+        HonorSys._playSfx('shutdown');
+      }
+      const fmt = v => (v > 0 ? '+' + v : String(v));
+      const medals = { 1: '🥇', 2: '🥈', 3: '🥉', 4: '4' };
+
+      body.innerHTML = `
+        <div class="cl-cer-badge">8 局收官 · 真身揭晓</div>
+        <div class="cl-cer-title">${win ? '👑 独战三影 · 夺冠' : `第 ${myRank} 名收官`}</div>
+        <div style="font-size:0.88em;color:#fbcfe8;margin:6px 0 14px;">
+          ${win ? `你力压三位「${p.name}」克隆体登顶总榜，以下揭晓三位克隆体的真实隐藏难度！`
+            : `8 局克隆赛战罢，以下为你揭晓三位「${p.name}」克隆体的真实隐藏难度！`}
+        </div>
+        <div style="text-align:left;margin-bottom:16px;">
+          ${rows.map(r => `
+            <div class="cl-rank-row ${r.id === 0 ? 'is-me' : ''}">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font-size:18px;font-weight:900;width:26px;text-align:center;">${medals[r.rank] || r.rank}</span>
+                <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid ${r.id === 0 ? '#fde047' : '#f472b6'};">${getAvatarSVG(r.avId, r.id, r.rank === 1 ? 'happy' : 'normal')}</div>
+                <div>
+                  <div style="font-weight:900;color:#fff;">${r.name}${r.id === 0 ? ' <span style="font-size:10.5px;padding:1px 6px;border-radius:999px;background:#fde047;color:#1a1204;margin-left:4px;">我</span>' : ''}</div>
+                  <div style="font-size:11.5px;color:${r.id === 0 ? '#fef08a' : '#f9a8d4'};">
+                    ${r.id === 0 ? `基准档次：${this.LEVEL_NAMES[State.clone.baseLevel] || '进阶'}` : `🎭 真实隐藏难度：<b>${this.LEVEL_NAMES[r.hiddenLv] || r.hiddenLv}</b>`}
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:18px;font-weight:900;color:${r.score >= 0 ? '#fde047' : '#fca5a5'};">${fmt(r.score)} 分</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-gold" onclick="CloneSys.startNewMatch()">重新抽签克隆赛</button>
+          <button type="button" class="btn" onclick="CloneSys.exitToFree()">返回自由经典局</button>
+        </div>
+      `;
+      UI.openModal('cloneResultModal');
+    },
+
+    exitToFree() {
+      UI.closeModal('cloneResultModal');
+      State.matchMode = 'classic';
+      UI.syncModeHighlights();
+      UI.syncSettingsUI();
+      this.renderBar();
+      Game.startNewRound(true);
+    }
+  };
+
   const ReviewSys = {
     _worker: null,
     _autoTimer: null,
@@ -17368,6 +19190,31 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   window.AudioSys = AudioSys;
   window.Net = Net;
   window.ReviewSys = ReviewSys;
+  window.HonorSys = HonorSys;
+  window.ArenaSys = ArenaSys;
+  window.Team2v2Sys = Team2v2Sys;
+  window.CloneSys = CloneSys;
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      const hov = document.getElementById('honorOverlay');
+      if (hov && hov.classList.contains('show')) { e.preventDefault(); HonorSys.skip(); return; }
+      const adm = document.getElementById('arenaDrawModal');
+      if (adm && adm.classList.contains('open')) {
+        const sb = document.getElementById('arenaDrawSkipBtn');
+        if (sb && sb.style.display !== 'none') { e.preventDefault(); ArenaSys.skipDraw(); return; }
+      }
+      const tdm = document.getElementById('team2v2DrawModal');
+      if (tdm && tdm.classList.contains('open')) {
+        const sb2 = document.getElementById('team2v2DrawSkipBtn');
+        if (sb2 && sb2.style.display !== 'none') { e.preventDefault(); Team2v2Sys.skipDraw(); return; }
+      }
+      const cdm = document.getElementById('cloneDrawModal');
+      if (cdm && cdm.classList.contains('open')) {
+        const sb3 = document.getElementById('cloneDrawSkipBtn');
+        if (sb3 && sb3.style.display !== 'none') { e.preventDefault(); CloneSys.skipDraw(); }
+      }
+    }
+  });
   window.TableFX = TableFX;
 
   // v3.9 微信移动端强制横屏 + 按屏幕尺寸闭环锁死字体（无过度缩小）+ 导航栏/表单横屏下拉控制器
