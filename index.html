@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v4.0</title>
+  <title>苏州麻将 v4.3</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -4125,11 +4125,11 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v4.0</span>
+      <span class="brand-tag">v4.3</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
-      <select id="topRuleMode" class="sel" title="切换规则模式" onchange="Game.switchRuleMode(this.value, true)">
+      <select id="topRuleMode" class="sel" title="切换规则模式" onchange="Game.requestSwitchRuleMode(this.value)">
         <option value="classic">经典模式</option>
         <option value="expanded">拓番模式</option>
         <option value="baida">百搭模式</option>
@@ -4161,7 +4161,7 @@
       <button class="btn desk-only" onclick="UI.openModal('rulesModal')">规则</button>
       <button class="btn" onclick="UI.toggleTracker()">记牌</button>
       <button class="btn" onclick="UI.openModal('settingsModal')">⚙ 设置</button>
-      <button class="btn btn-gold" onclick="Game.startNewRound(false)">新局</button>
+      <button class="btn btn-gold" onclick="Game.requestNewRound()">新局</button>
     </div>
   </header>
 
@@ -4341,12 +4341,12 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零 · 过胡过碰过圈</div>
         </div>
       </div>
-      <span class="brand-tag">v4.0</span>
+      <span class="brand-tag">v4.3</span>
     </div>
     <div class="modal-body">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);">
         <button class="btn btn-gold" style="padding:10px 34px;font-size:1.12em;" onclick="Game.startFromWelcome()">开始对局（开启语音）</button>
-        <button class="btn" onclick="UI.closeModal('welcomeModal');UI.openModal('modeModal');">名局残局挑战</button>
+        <button class="btn" onclick="UI.closeModal('welcomeModal');UI.openModal('modeModal');">残局 / 旁观</button>
         <button class="btn" onclick="UI.openModal('rulesModal')">查看规则</button>
       </div>
 
@@ -4410,27 +4410,27 @@
   </div>
 </div>
 
-<!-- 模式与残局弹窗 -->
+<!-- 模式与残局弹窗（v4.2：新增第四大类「旁观牌局」） -->
 <div id="modeModal" class="modal-mask" onclick="if(event.target===this)UI.closeModal('modeModal')">
   <div class="modal-box" style="max-width:740px;">
     <div class="modal-hdr">
-      <div class="modal-title">模式与残局选择</div>
+      <div class="modal-title">模式、残局与旁观选择</div>
       <button class="btn" onclick="UI.closeModal('modeModal')">关闭</button>
     </div>
     <div class="modal-body">
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">一、规则模式</div>
       <div class="card-grid-3" style="margin-bottom:14px;">
-        <button type="button" class="opt-card" data-rule="classic" onclick="Game.switchRuleMode('classic', true)">
+        <button type="button" class="opt-card" data-rule="classic" onclick="Game.requestSwitchRuleMode('classic')">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">经典模式</div>
           <div class="opt-card-desc">基础 11 项传统番型，28 张花牌。</div>
         </button>
-        <button type="button" class="opt-card" data-rule="expanded" onclick="Game.switchRuleMode('expanded', true)">
+        <button type="button" class="opt-card" data-rule="expanded" onclick="Game.requestSwitchRuleMode('expanded')">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">拓番模式</div>
           <div class="opt-card-desc">启用 12–17 拓展番型（龙、风、花中三元）。</div>
         </button>
-        <button type="button" class="opt-card" data-rule="baida" onclick="Game.switchRuleMode('baida', true)">
+        <button type="button" class="opt-card" data-rule="baida" onclick="Game.requestSwitchRuleMode('baida')">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">百搭模式</div>
           <div class="opt-card-desc">4 张百搭入正牌作万能牌，含拓番与无百搭 +5 花。</div>
@@ -4439,32 +4439,32 @@
 
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">二、对局赛制</div>
       <div class="card-grid-3" style="margin-bottom:14px;">
-        <button type="button" class="opt-card" data-match="classic" onclick="Game.selectMatchMode('classic', true)">
-          <span class="picked-badge">✓ 当前选中</span>
-          <div class="opt-card-title">自由经典局</div>
-          <div class="opt-card-desc">无限局数，自由连庄与滴零。</div>
-        </button>
-        <button type="button" class="opt-card" data-match="online" onclick="Game.selectMatchMode('online', true)">
+        <button type="button" class="opt-card" data-match="online" onclick="Game.requestSelectMatchMode('online')">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">联机对战局</div>
           <div class="opt-card-desc">房间号一键联机，支持 2~4 真人同桌 + AI 补位。</div>
         </button>
-        <button type="button" class="opt-card" data-match="duel" onclick="Game.selectMatchMode('duel', true)">
+        <button type="button" class="opt-card" data-match="classic" onclick="Game.requestSelectMatchMode('classic')">
+          <span class="picked-badge">✓ 当前选中</span>
+          <div class="opt-card-title">自由经典局</div>
+          <div class="opt-card-desc">无限局数，自由连庄与滴零。</div>
+        </button>
+        <button type="button" class="opt-card" data-match="duel" onclick="Game.requestSelectMatchMode('duel')">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">双人休闲局</div>
           <div class="opt-card-desc">与姑苏阿婆双人对弈，其余与自由经典局一致。</div>
         </button>
-        <button type="button" class="opt-card" data-match="tournament" onclick="Game.selectMatchMode('tournament', true)">
+        <button type="button" class="opt-card" data-match="tournament" onclick="Game.requestSelectMatchMode('tournament')">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">东风争霸赛（4局）</div>
           <div class="opt-card-desc">四局计分决胜，收官自动弹出终局总榜。</div>
         </button>
-        <button type="button" class="opt-card" data-match="elimination" onclick="Game.selectMatchMode('elimination', true)">
+        <button type="button" class="opt-card" data-match="elimination" onclick="Game.requestSelectMatchMode('elimination')">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">筹码淘汰赛（100分起）</div>
           <div class="opt-card-desc">每人 100 分起手，任意一家跌破 0 分即终局并展示总榜。</div>
         </button>
-        <button type="button" class="opt-card" data-match="jinnang" onclick="Game.selectMatchMode('jinnang', true)">
+        <button type="button" class="opt-card" data-match="jinnang" onclick="Game.requestSelectMatchMode('jinnang')">
           <span class="picked-badge">✓ 当前选中</span>
           <div class="opt-card-title">锦囊奇遇赛（8局）</div>
           <div class="opt-card-desc">8 局奇遇，每局开局自选 1 枚姑苏锦囊，收官展示总榜。</div>
@@ -4472,7 +4472,26 @@
       </div>
 
       <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">三、名局残局挑战</div>
-      <div id="challengeGrid" class="card-grid-2"></div>
+      <div id="challengeGrid" class="card-grid-2" style="margin-bottom:14px;"></div>
+
+      <div style="font-weight:900;color:var(--gold-hi);margin-bottom:6px;">四、旁观牌局（纯 AI 巅峰对弈）</div>
+      <div class="card-grid-3">
+        <button type="button" class="opt-card" data-spectate="2" onclick="Game.openSpectateSetup(2)">
+          <span class="picked-badge">✓ 旁观中</span>
+          <div class="opt-card-title">旁观双人局</div>
+          <div class="opt-card-desc">自选 2 位 AI 面对面对弈，全程围观神仙打架。</div>
+        </button>
+        <button type="button" class="opt-card" data-spectate="3" onclick="Game.openSpectateSetup(3)">
+          <span class="picked-badge">✓ 旁观中</span>
+          <div class="opt-card-title">旁观三人局</div>
+          <div class="opt-card-desc">自选 3 位 AI 与落座方位，看三强各显神通。</div>
+        </button>
+        <button type="button" class="opt-card" data-spectate="4" onclick="Game.openSpectateSetup(4)">
+          <span class="picked-badge">✓ 旁观中</span>
+          <div class="opt-card-title">旁观四人局</div>
+          <div class="opt-card-desc">四位姑苏 AI 全员上桌，自由排座观战四方角逐。</div>
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -4548,7 +4567,7 @@
   </div>
 </div>
 
-<!-- 图鉴弹窗（含番型图鉴 / 书生说文保 / 阿婆话非遗 / 雀圣看苏州 4 标签页） -->
+<!-- 图鉴弹窗（含番型图鉴 / 书生说文保 / 阿婆话非遗 / 雀圣看苏州 / 渔夫聊风物 5 标签页） -->
 <div id="codexModal" class="modal-mask" onclick="if(event.target===this)UI.closeModal('codexModal')">
   <div class="modal-box" style="max-width:860px;">
     <div class="modal-hdr">
@@ -4560,10 +4579,59 @@
       <button type="button" class="codex-tab" data-ctab="wenbao" onclick="UI.switchCodexTab('wenbao')">📜 书生说文保</button>
       <button type="button" class="codex-tab" data-ctab="feiyi" onclick="UI.switchCodexTab('feiyi')">🧵 阿婆话非遗</button>
       <button type="button" class="codex-tab" data-ctab="suzhou" onclick="UI.switchCodexTab('suzhou')">🏙️ 雀圣看苏州</button>
+      <button type="button" class="codex-tab" data-ctab="fengwu" onclick="UI.switchCodexTab('fengwu')">🎣 渔夫聊风物</button>
     </div>
     <div class="modal-body" id="codexBody">
       <div id="codexGrid" class="codex-grid"></div>
       <div class="author-footer">作者：haoyuhugeo &amp; Gemini 4 Neon</div>
+    </div>
+  </div>
+</div>
+
+<!-- v4.1 通用二次确认弹窗（切换模式 / 右上角新局防误触确认） -->
+<div id="confirmModal" class="modal-mask" style="z-index:150;" onclick="if(event.target===this)UI.resolveConfirm(false)">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-hdr">
+      <div id="confirmTitle" class="modal-title">确认操作</div>
+      <button class="btn" onclick="UI.resolveConfirm(false)">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div id="confirmDesc" style="font-size:0.96em;line-height:1.65;color:var(--text-strong);margin-bottom:16px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+        <button id="confirmCancelBtn" class="btn" style="padding:7px 20px;" onclick="UI.resolveConfirm(false)">取消</button>
+        <button id="confirmOkBtn" class="btn btn-gold" style="padding:7px 22px;" onclick="UI.resolveConfirm(true)">确认</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v4.2 旁观牌局阵容与座次配置弹窗 -->
+<div id="spectateModal" class="modal-mask" style="z-index:145;" onclick="if(event.target===this)UI.closeModal('spectateModal')">
+  <div class="modal-box" style="max-width:600px;">
+    <div class="modal-hdr">
+      <div>
+        <div id="specTitle" class="modal-title">旁观牌局 · 排座选将</div>
+        <div id="specSub" style="font-size:0.78em;color:var(--muted);">选择参战 AI 与各自落座方位，同桌角色自动去重</div>
+      </div>
+      <button class="btn" onclick="UI.closeModal('spectateModal')">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="specCountBtns">
+          <button type="button" class="btn ol-count-btn" data-scount="2" onclick="Game.setSpectateDraftCount(2)">旁观双人局</button>
+          <button type="button" class="btn ol-count-btn" data-scount="3" onclick="Game.setSpectateDraftCount(3)">旁观三人局</button>
+          <button type="button" class="btn ol-count-btn" data-scount="4" onclick="Game.setSpectateDraftCount(4)">旁观四人局</button>
+        </div>
+        <button type="button" class="btn" onclick="Game.randomizeSpectateDraft()">🎲 随机排座</button>
+      </div>
+      <div id="specSeatGrid" class="seat-slot-grid" style="margin-bottom:14px;"></div>
+      <div style="font-size:0.8em;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+        提示：开始旁观后将全程由所选 AI 自动对弈（南位手牌明牌可见），点击「开始旁观」将结束当前对局并开启全新旁观赛局。
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn" style="padding:7px 20px;" onclick="UI.closeModal('spectateModal')">取消</button>
+        <button type="button" class="btn btn-gold" style="padding:7px 26px;font-size:1.02em;" onclick="Game.confirmStartSpectate()">🎬 开始旁观</button>
+      </div>
     </div>
   </div>
 </div>
@@ -4644,8 +4712,8 @@
       </div>
       <div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <span>四角色差异化语音试听</span>
-          <button class="btn btn-gold" onclick="AudioSys.testFourVoices()">🔊 测试四角色语音</button>
+          <span>五角色差异化语音试听</span>
+          <button class="btn btn-gold" onclick="AudioSys.testFourVoices()">🔊 测试五角色语音</button>
         </div>
         <div id="voiceDiag" style="font-size:0.78em;color:var(--muted);line-height:1.45;"></div>
       </div>
@@ -4654,7 +4722,7 @@
           <span>导入原版 R 工程本地 MP3 语音包（可选）</span>
           <label class="btn" style="cursor:pointer;">选择 MP3 文件<input type="file" multiple accept="audio/*" style="display:none;" onchange="AudioSys.importLocalMP3(this.files)" /></label>
         </div>
-        <div id="mp3Status" style="font-size:0.78em;color:var(--muted);">已内置四角色预置 MP3 语音包（./audio/p0~p3/），也可手动导入本地文件覆盖</div>
+        <div id="mp3Status" style="font-size:0.78em;color:var(--muted);">已内置五角色预置 MP3 语音包（./audio/p0~p4/），也可手动导入本地文件覆盖</div>
       </div>
       <div class="set-row" style="justify-content:space-between;flex-wrap:wrap;">
         <span>战绩：对局 <b id="stGames">0</b> · 胡牌 <b id="stWins">0</b> · 最高单局 <b id="stMax">0</b> 分</span>
@@ -4798,7 +4866,7 @@
         </div>
         <div class="ol-row">
           <span style="min-width:66px;color:var(--gold-hi);font-weight:800;">我的昵称</span>
-          <input id="olNick" class="ol-input" type="text" maxlength="10" value="" placeholder="留空自动分配（房主：吴中渔夫 / 好友：相城老农、平江茶客、金阊商贾）" />
+          <input id="olNick" class="ol-input" type="text" maxlength="10" value="" placeholder="留空自动分配（房主：相城老农 / 好友：沧浪散人、平江掌柜、金阊商贾）" />
         </div>
         <div class="ol-row">
           <span style="min-width:66px;color:var(--gold-hi);font-weight:800;">创建房间</span>
@@ -5297,7 +5365,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     { id: 0, name: '我', short: '我', tag: '姑苏牌手', bio: '姑苏牌坛新秀，熟谙三摸四铳，稳中藏锋，今朝势要赢通全场！', pitch: 1.18, rate: 1.08, woodFreq: 1680, speakTile: s => s, lines: { pong: '碰！', gang: '杠！', flower: '补花', hu: '胡了！', zimo: '自摸！' } },
     { id: 1, name: '虎丘书生', short: '书生', tag: '攻守均衡', bio: '虎丘塔下折扇书生，满腹姑苏典故，打牌进退有度、攻守均衡。', pitch: 0.65, rate: 0.80, woodFreq: 1980, speakTile: s => `出，${s}`, lines: { pong: '妙哉，碰！', gang: '锦上添花，杠！', flower: '添花一朵', hu: '承让承让！', zimo: '自摸，幸甚！' } },
     { id: 2, name: '姑苏阿婆', short: '阿婆', tag: '稳健防守', bio: '平江路老茶客，评弹苏绣样样精通，看河极稳，绝不轻放生张！', pitch: 1.85, rate: 0.72, woodFreq: 1320, speakTile: s => `${s}咯`, lines: { pong: '碰呀', gang: '杠上开花啰', flower: '补花吉利', hu: '阿婆胡咯', zimo: '自摸啦' } },
-    { id: 3, name: '金鸡湖雀圣', short: '雀圣', tag: '专攻大番', bio: '金鸡湖畔豪气牌霸，眼高于顶，专冲清一色七对等大番通吃全场！', pitch: 0.25, rate: 1.38, woodFreq: 1020, speakTile: s => `${s}！`, lines: { pong: '碰，拿下', gang: '杠，痛快', flower: '再添一花', hu: '弗好意思，我胡哉', zimo: '自摸通吃' } }
+    { id: 3, name: '金鸡湖雀圣', short: '雀圣', tag: '专攻大番', bio: '金鸡湖畔豪气牌霸，眼高于顶，专冲清一色七对等大番通吃全场！', pitch: 0.25, rate: 1.38, woodFreq: 1020, speakTile: s => `${s}！`, lines: { pong: '碰，拿下', gang: '杠，痛快', flower: '再添一花', hu: '弗好意思，我胡哉', zimo: '自摸通吃' } },
+    { id: 4, name: '吴中渔夫', short: '渔夫', tag: '嗜碰速攻', bio: '太湖烟波里的老船公，熟悉风浪水性，最爱撒网快攻、碰风杠花，风浪越大鱼越贵！', pitch: 0.46, rate: 0.96, woodFreq: 860, speakTile: s => `抛张${s}`, lines: { pong: '收网，碰！', gang: '起大货，杠！', flower: '捞朵花啰', hu: '满舱上岸，胡哉', zimo: '一网打尽，自摸' } }
   ];
   const ONLINE_HUMAN_BIO = { tag: '真人牌友', bio: '同桌连线的姑苏真人牌友，手气深不可测，出牌且看今朝见高下！' };
 
@@ -5312,9 +5381,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   };
 
   /* =========================================================================
-   * 二之二、v2.4《苏州新志》随局彩蛋气泡 & 图鉴知识库
+   * 二之二、v2.4/v4.1《苏州新志》随局彩蛋气泡 & 图鉴知识库
    * ========================================================================= */
-  // 三位对手专属知识气泡（纯气泡展示，绝不念出）
+  // 四位 AI 对手专属知识气泡（纯气泡展示，绝不念出）
   const KNOWLEDGE_BUBBLES = {
     1: [
       '要说苏州的云岩寺塔（虎丘塔），那可是第一批全国重点文保，千年斜而不倒呢！',
@@ -5351,8 +5420,47 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       '阿特斯、东山精密、旭创科技都是中国制造业民企500强，硬科技实力杠杠的！',
       '别忘了中亿丰、江苏吴中、金螳螂，全在中国民营企业500强榜单上有名！',
       '江南化纤、东吴黄金、科沃斯也都跻身中国制造业民企500强，苏州产业底盘真厚实！'
+    ],
+    4: [
+      '秋风一起，甪直、临湖到东西山的吴中鸡头米就上市啰，颗颗软糯，比这手好牌还金贵！',
+      '五月满山黄澄澄，东山白沙枇杷甜，西山青种枇杷润，都是国家地理标志好果子！',
+      '秋高气爽蟹脚痒，唯亭、太平那一带的阳澄湖大闸蟹，膏满黄肥，赢了这局正好开蒸！',
+      '通安的树山杨梅也是国家地理标志，颗大汁甜，打牌口干来上几颗最解暑！',
+      '水乡人靠水吃水，吴中水八仙配一碗滑溜溜的苏州莼菜汤，那才是正宗姑苏鲜味！',
+      '天冷收船上岸，闻着光福桂花香，再来一锅滚烫的藏书羊肉，浑身舒坦得紧！',
+      '太湖东山、金庭这片是国家级水产保护区，太湖银鱼、白鱼、白虾这“太湖三白”可金贵着呢！',
+      '光福、金庭到香山的水域专护太湖青虾和太湖大闸蟹，水养得好，起网才都是大货！',
+      '赢了这把大胡，上岸直奔松鹤楼、得月楼搓一顿，都是响当当的中华老字号！',
+      '行船带干粮，我就认准采芝斋、黄天源、稻香村和乾生元，老苏州百年的好味道！'
     ]
   };
+
+  // v4.1 渔夫聊风物：国家地理标志农产品（6） / 全国名特优新农产品（13） / 国家级水产种质资源保护区（4） / 中华老字号（28）
+  const GEO_AGRI_PRODUCTS = [
+    ['吴中鸡头米', '甪直、横泾、临湖、东山、胥口、光福、金庭'],
+    ['阳澄湖大闸蟹', '唯亭、太平、阳澄湖'],
+    ['洞庭山碧螺春', '东山、金庭'],
+    ['树山杨梅', '通安'],
+    ['西山青种枇杷', '金庭'],
+    ['东山白沙枇杷', '东山']
+  ];
+  const FAMOUS_AGRI_PRODUCTS = [
+    '洞庭山碧螺春', '吴中水八仙', '藏书羊肉', '东山白沙枇杷', '光福桂花',
+    '苏州莼菜', '苏州大米', '苏州芡实', '吴中杨梅', '西山青种枇杷',
+    '相城鲈鱼', '相城罗氏沼虾', '相城青虾'
+  ];
+  const AQUATIC_RESERVES = [
+    ['太湖银鱼翘嘴红鲌秀丽白虾国家级水产种质资源保护区', '东山、金庭、临湖、香山、胥口', '太湖短吻银鱼、大银鱼、寡齿短吻银鱼、雷氏银鱼、翘嘴鲌（太湖白鱼）、秀丽白虾（太湖白虾）'],
+    ['阳澄湖中华绒螯蟹国家级水产种质资源保护区', '跨塘、唯亭', '中华绒螯蟹（阳澄湖大闸蟹）'],
+    ['太湖青虾中华绒螯蟹国家级水产种质资源保护区', '光福、金庭、香山', '青虾、中华绒螯蟹（太湖大闸蟹）'],
+    ['太湖梅鲚河蚬国家级水产种质资源保护区', '镇湖', '长颌鲚（太湖刀鱼）、河蚬（蚬子）']
+  ];
+  const TIME_HONORED_BRANDS = [
+    '采芝斋', '稻香村', '良利堂', '宁远堂', '王鸿翥堂', '大房陆稿荐', '乾生元',
+    '乾泰祥', '三万昌', '汪瑞裕', '得月楼', '恒孚', '近水台', '甪直',
+    '义昌福', '朱鸿兴', '和合', '华佗', '玉露春', '雷允上', '黄天源',
+    '老庆泰', '松鹤楼', '苏绣研究所', '东山茶厂', '李良济', '御窑', '子冈'
+  ];
 
   // 书生说文保：世界遗产 + 33处全国重点文物保护单位
   const WORLD_HERITAGE = [
@@ -6201,7 +6309,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }
 
       const wName = Net.getSeatName(wIdx);
-      const wAv = getAvatarSVG(Net.getSeatAvatarId(wIdx));
+      const wAv = getAvatarSVG(Net.getSeatAvatarId(wIdx), wIdx);
       const laneHdrHtml = isMulti
         ? `<div class="wh-lane-hdr">
             <div class="wh-who">
@@ -7273,14 +7381,35 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     return svg;
   }
 
-  function getAvatarSVG(pid) {
-    const cfgs = [
-      { bg: '#155e4d', robe: '#1d7a64', hat: '#b91c1c', label: '主' },
-      { bg: '#1e3a5f', robe: '#2c5282', hat: '#1e293b', label: '书' },
-      { bg: '#5c2d5c', robe: '#83387b', hat: '#d97706', label: '婆' },
-      { bg: '#5c1d1d', robe: '#991b1b', hat: '#d9b56c', label: '圣' }
-    ][pid];
-    return `<svg viewBox="0 0 60 60" width="100%" height="100%"><rect width="60" height="60" fill="${cfgs.bg}"/><circle cx="30" cy="24" r="12" fill="#f7dec2"/><path d="M12 60 Q30 38 48 60 Z" fill="${cfgs.robe}"/><path d="M18 17 Q30 6 42 17 Z" fill="${cfgs.hat}"/><circle cx="25.5" cy="24" r="1.7" fill="#1f2937"/><circle cx="34.5" cy="24" r="1.7" fill="#1f2937"/><path d="M26 30 Q30 33 34 30" fill="none" stroke="#8a3b2b" stroke-width="1.6" stroke-linecap="round"/><text x="30" y="54" text-anchor="middle" font-size="12" font-weight="900" fill="#f7de97" font-family="var(--font-tile)">${cfgs.label}</text></svg>`;
+  // v4.1 角色专属矢量头像（4 位 AI 独立立绘 + 真人玩家通用模板按座位自动换背景色）
+  const HUMAN_AVATAR_THEMES = [
+    { id: 0, bgTop: '#1b7a62', bgBot: '#093429' }, // 翡翠碧玉（房主/默认）
+    { id: 1, bgTop: '#266894', bgBot: '#0f2f47' }, // 烟雨青岚（座位 1）
+    { id: 2, bgTop: '#b4491c', bgBot: '#521c08' }, // 枫桥丹霞（座位 2）
+    { id: 3, bgTop: '#a67314', bgBot: '#4a3106' }  // 拙政琥珀（座位 3）
+  ];
+
+  function getAvatarSVG(pid, seatIdx = 0) {
+    if (pid === 1) {
+      // 虎丘书生：深靛墨夜 + 竹影月轮 + 儒生方巾玉扣 + 折扇
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_1" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#2b5482"/><stop offset="100%" stop-color="#10233a"/></radialGradient><linearGradient id="av_rb_1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b6ea5"/><stop offset="100%" stop-color="#1d3b5c"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_1)"/><circle cx="58" cy="20" r="10" fill="#fef3c7" opacity="0.14"/><path d="M10 34 Q18 28 24 31 M12 42 Q19 37 25 40" stroke="#7dd3fc" stroke-width="1.4" stroke-linecap="round" opacity="0.24" fill="none"/><path d="M12 80 Q18 55 40 53 Q62 55 68 80 Z" fill="url(#av_rb_1)"/><path d="M31 54 L40 67 L49 54" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linejoin="round"/><path d="M35 58 L45 72" stroke="#bae6fd" stroke-width="1.6" opacity="0.75"/><g transform="translate(56,64) rotate(-22)"><path d="M0 12 L-11 -6 A14 14 0 0 1 11 -6 Z" fill="#fef3c7" stroke="#d4a74a" stroke-width="1.2"/><path d="M0 12 L-4 -8 M0 12 L4 -8" stroke="#b4832b" stroke-width="0.9" opacity="0.7"/></g><rect x="35" y="45" width="10" height="10" rx="4" fill="#f2d2b0"/><circle cx="40" cy="34" r="15.5" fill="#fae2c6"/><circle cx="24.5" cy="35" r="2.8" fill="#f2d2b0"/><circle cx="55.5" cy="35" r="2.8" fill="#f2d2b0"/><path d="M24 30 Q24 19 40 19 Q56 19 56 30 L54 32 Q53 24 40 24 Q27 24 26 32 Z" fill="#1e293b"/><path d="M23 23 L26 11 Q40 7 54 11 L57 23 Q40 20 23 23 Z" fill="#162133" stroke="#94a3b8" stroke-width="1"/><rect x="37" y="14.5" width="6" height="5.5" rx="1.4" fill="#6ee7b7" stroke="#fde047" stroke-width="1"/><path d="M30 30 Q33.5 28 37 29.8" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><path d="M43 29.8 Q46.5 28 50 30" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><circle cx="33.8" cy="34.5" r="2" fill="#1e293b"/><circle cx="46.2" cy="34.5" r="2" fill="#1e293b"/><circle cx="34.5" cy="33.8" r="0.6" fill="#fff"/><circle cx="46.9" cy="33.8" r="0.6" fill="#fff"/><path d="M35.5 41.5 Q40 44.8 44.5 41.5" fill="none" stroke="#a15242" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+    }
+    if (pid === 2) {
+      // 姑苏阿婆：藕荷绛紫 + 银发发髻翡翠玉簪 + 金丝圆框眼镜 + 盘扣小袄
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_2" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#7c3a6e"/><stop offset="100%" stop-color="#3c1636"/></radialGradient><linearGradient id="av_rb_2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a83b65"/><stop offset="100%" stop-color="#6b1d3d"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_2)"/><circle cx="40" cy="40" r="32" fill="none" stroke="#f5d0fe" stroke-width="1" stroke-dasharray="3 4" opacity="0.22"/><circle cx="40" cy="13.5" r="8.5" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/><line x1="25" y1="14" x2="55" y2="12" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle cx="55.5" cy="12" r="3" fill="#34d399" stroke="#fde047" stroke-width="1"/><path d="M12 80 Q18 55 40 53 Q62 55 68 80 Z" fill="url(#av_rb_2)"/><path d="M31 54 Q40 59 49 54" fill="none" stroke="#fde68a" stroke-width="2.2"/><line x1="40" y1="58" x2="40" y2="79" stroke="#fde68a" stroke-width="1.4" opacity="0.8"/><line x1="36" y1="64" x2="44" y2="64" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><line x1="36" y1="71" x2="44" y2="71" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><rect x="35" y="46" width="10" height="9" rx="4" fill="#f2cfb0"/><circle cx="40" cy="35" r="15.8" fill="#fce4ca"/><path d="M23.5 34 Q23 18 40 18 Q57 18 56.5 34 Q54 25 40 24.5 Q26 25 23.5 34 Z" fill="#e2e8f0"/><circle cx="33.2" cy="35.2" r="5" fill="rgba(255,255,255,0.22)" stroke="#e7c067" stroke-width="1.3"/><circle cx="46.8" cy="35.2" r="5" fill="rgba(255,255,255,0.22)" stroke="#e7c067" stroke-width="1.3"/><line x1="38.2" y1="35.2" x2="41.8" y2="35.2" stroke="#e7c067" stroke-width="1.3"/><path d="M30.4 35.4 Q33.2 32.5 36 35.4" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/><path d="M44 35.4 Q46.8 32.5 49.6 35.4" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/><circle cx="29.5" cy="40.5" r="2.6" fill="#fda4af" opacity="0.45"/><circle cx="50.5" cy="40.5" r="2.6" fill="#fda4af" opacity="0.45"/><path d="M35 42.5 Q40 46.8 45 42.5" fill="none" stroke="#be4b5a" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    }
+    if (pid === 3) {
+      // 金鸡湖雀圣：赤金奢华夜色 + 利落背头 + 金框墨镜 + 鎏金领结高定西装
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_3" cx="50%" cy="24%" r="76%"><stop offset="0%" stop-color="#8b1e24"/><stop offset="100%" stop-color="#29080c"/></radialGradient><linearGradient id="av_st_3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#27272a"/><stop offset="100%" stop-color="#09090b"/></linearGradient><linearGradient id="av_gl_3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/><stop offset="50%" stop-color="#0f172a"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0.45"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_3)"/><path d="M16 18 L18 13 L20 18 L25 20 L20 22 L18 27 L16 22 L11 20 Z" fill="#fde047" opacity="0.45"/><path d="M62 15 L63.5 11.5 L65 15 L68.5 16.5 L65 18 L63.5 21.5 L62 18 L58.5 16.5 Z" fill="#fde047" opacity="0.35"/><path d="M10 80 Q16 54 40 52 Q64 54 70 80 Z" fill="url(#av_st_3)"/><polygon points="33,53 40,70 47,53" fill="#fffbeb"/><polygon points="27,54 33,53 38,68 29,63" fill="#3f3f46" stroke="#e7c067" stroke-width="0.9"/><polygon points="53,54 47,53 42,68 51,63" fill="#3f3f46" stroke="#e7c067" stroke-width="0.9"/><polygon points="34,55 40,58.5 34,62" fill="#f59e0b"/><polygon points="46,55 40,58.5 46,62" fill="#f59e0b"/><circle cx="40" cy="58.5" r="2.1" fill="#fef08a"/><polygon points="54,66 56,63 58,66 56,69" fill="#fde047"/><rect x="35" y="45" width="10" height="9" rx="3" fill="#e9c19c"/><path d="M25 32 C25 20 55 20 55 32 C55 43 48 50 40 50 C32 50 25 43 25 32 Z" fill="#f6d5b4"/><path d="M24 31 Q23 15 40 13 Q57 15 56 31 Q54 22 47 21 Q38 19 26 24 Z" fill="#18181b"/><path d="M30 17 Q41 14 50 18" fill="none" stroke="#71717a" stroke-width="1.4" stroke-linecap="round"/><rect x="27" y="29.5" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3)" stroke="#fde047" stroke-width="1.4"/><rect x="41.5" y="29.5" width="11.5" height="7.5" rx="2.5" fill="url(#av_gl_3)" stroke="#fde047" stroke-width="1.4"/><line x1="38.5" y1="32.5" x2="41.5" y2="32.5" stroke="#fde047" stroke-width="1.5"/><line x1="29.5" y1="31.5" x2="33" y2="35" stroke="#fff" stroke-width="1.1" opacity="0.55"/><line x1="44" y1="31.5" x2="47.5" y2="35" stroke="#fff" stroke-width="1.1" opacity="0.55"/><path d="M35.5 42.5 Q41 44.8 45.8 41.2" fill="none" stroke="#8a3b2b" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    }
+    if (pid === 4) {
+      // 吴中渔夫：太湖苍青水波 + 江南竹编斗笠 + 络腮短须 + 藏青短打白汗巾
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_bg_4" cx="35%" cy="28%" r="78%"><stop offset="0%" stop-color="#146c7a"/><stop offset="100%" stop-color="#072832"/></radialGradient><linearGradient id="av_ht_4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3d285"/><stop offset="65%" stop-color="#c9933b"/><stop offset="100%" stop-color="#8c5c19"/></linearGradient></defs><rect width="80" height="80" fill="url(#av_bg_4)"/><path d="M4 58 Q14 53 24 58 T44 58 T64 58 T80 58" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.22"/><path d="M0 68 Q12 63 24 68 T48 68 T72 68" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.16"/><path d="M10 80 Q17 55 40 53 Q63 55 70 80 Z" fill="#1e3a4c"/><path d="M27 55 Q31 67 28 79 L35 79 Q36 66 34 55 Z" fill="#f1f5f9" opacity="0.92"/><path d="M53 55 Q49 67 52 79 L45 79 Q44 66 46 55 Z" fill="#f1f5f9" opacity="0.92"/><path d="M28 38 Q40 56 52 38" fill="none" stroke="#a16207" stroke-width="1.6"/><rect x="35" y="46" width="10" height="9" rx="3" fill="#d49b6a"/><circle cx="40" cy="36" r="14.5" fill="#e5b081"/><path d="M29.5 31.5 Q33.5 29.2 37.2 31.2" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><path d="M42.8 31.2 Q46.5 29.2 50.5 31.5" fill="none" stroke="#292524" stroke-width="2.1" stroke-linecap="round"/><circle cx="33.6" cy="35.5" r="2.1" fill="#1c1917"/><circle cx="46.4" cy="35.5" r="2.1" fill="#1c1917"/><circle cx="34.2" cy="34.8" r="0.65" fill="#fff"/><circle cx="47" cy="34.8" r="0.65" fill="#fff"/><path d="M27 40 Q29 50 40 51.5 Q51 50 53 40 Q49 46 40 46.5 Q31 46 27 40 Z" fill="#292524" opacity="0.88"/><path d="M35 42.5 Q40 46.2 45 42.5 Z" fill="#fff7ed"/><path d="M8 28 Q40 4 72 28 Q40 34 8 28 Z" fill="url(#av_ht_4)" stroke="#713f12" stroke-width="1.4"/><path d="M20 24 Q40 11 60 24" fill="none" stroke="#fef3c7" stroke-width="1" opacity="0.55"/><path d="M28 21 L40 12 L52 21" fill="none" stroke="#92400e" stroke-width="1" opacity="0.45"/><ellipse cx="40" cy="13.5" rx="6" ry="2.6" fill="#a16207"/></svg>`;
+    }
+    // 真人玩家通用模板（统一前景人物，按座位序号切换背景色）
+    const tIdx = ((Math.trunc(Number(seatIdx) || 0) % HUMAN_AVATAR_THEMES.length) + HUMAN_AVATAR_THEMES.length) % HUMAN_AVATAR_THEMES.length;
+    const th = HUMAN_AVATAR_THEMES[tIdx];
+    return `<svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av_hbg_${th.id}" cx="35%" cy="25%" r="78%"><stop offset="0%" stop-color="${th.bgTop}"/><stop offset="100%" stop-color="${th.bgBot}"/></radialGradient></defs><rect width="80" height="80" fill="url(#av_hbg_${th.id})"/><circle cx="40" cy="40" r="33" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.18"/><path d="M13 80 Q19 54 40 52 Q61 54 67 80 Z" fill="#f5efe2"/><path d="M33 52 L40 61 L47 52" fill="none" stroke="#c8a052" stroke-width="2" stroke-linejoin="round"/><line x1="40" y1="61" x2="40" y2="79" stroke="#d4b472" stroke-width="1.3" opacity="0.8"/><circle cx="40" cy="66" r="1.4" fill="#c8a052"/><circle cx="40" cy="72" r="1.4" fill="#c8a052"/><rect x="35.5" y="45" width="9" height="9" rx="4" fill="#f0cca9"/><circle cx="40" cy="34" r="15" fill="#fbe2c7"/><path d="M24.5 33 C24 18 33 13 41 13 C50 13 56.5 19 55.5 33 C53.5 25 48 22 40 22 C32 22 26.5 25 24.5 33 Z" fill="#1f2937"/><path d="M31 18 Q40 15 49 18.5" fill="none" stroke="#475569" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/><path d="M30.5 30 Q33.8 28.4 37 29.8" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round"/><path d="M43 29.8 Q46.2 28.4 49.5 30" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round"/><circle cx="34" cy="34.5" r="2" fill="#1f2937"/><circle cx="46" cy="34.5" r="2" fill="#1f2937"/><circle cx="34.6" cy="33.8" r="0.65" fill="#fff"/><circle cx="46.6" cy="33.8" r="0.65" fill="#fff"/><path d="M35.8 41.2 Q40 44.6 44.2 41.2" fill="none" stroke="#9f4a3c" stroke-width="1.7" stroke-linecap="round"/></svg>`;
   }
 
   // 红黑立体点数骰子 SVG（1点与4点依传统麻将骰呈朱红色）
@@ -7360,9 +7489,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   };
 
   /* =========================================================================
-   * 五、音频与预置四角色 MP3 报牌语音引擎（Web Audio API + HTMLAudio 降级）
+   * 五、音频与预置五角色 MP3 报牌语音引擎（p0~p4，Web Audio API + HTMLAudio 降级）
    * ========================================================================= */
-  const VOICE_ROLES = ['p0', 'p1', 'p2', 'p3'];
+  const VOICE_ROLES = ['p0', 'p1', 'p2', 'p3', 'p4'];
   const VOICE_ACTION_KEYS = ['pong', 'gang', 'hu', 'zimo', 'buhua', 'qianggang'];
   const VOICE_TILE_KEYS = [...NORMAL_TYPES, '百搭'];
   const VOICE_ALL_KEYS = [...VOICE_ACTION_KEYS, ...VOICE_TILE_KEYS]; // 6 + 32 = 38 条/角色
@@ -7405,10 +7534,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
       }
       if (typeof pidOrPlayer === 'string') {
-        if (/^p[0-3]$/.test(pidOrPlayer)) return pidOrPlayer;
+        if (/^p[0-4]$/.test(pidOrPlayer)) return pidOrPlayer;
         if (pidOrPlayer.includes('虎丘书生') || pidOrPlayer.includes('书生')) return 'p1';
         if (pidOrPlayer.includes('姑苏阿婆') || pidOrPlayer.includes('阿婆')) return 'p2';
         if (pidOrPlayer.includes('金鸡湖雀圣') || pidOrPlayer.includes('雀圣')) return 'p3';
+        if (pidOrPlayer.includes('吴中渔夫') || pidOrPlayer.includes('渔夫')) return 'p4';
         if (pidOrPlayer.includes('我') || pidOrPlayer.includes('南位')) return 'p0';
         const num = parseInt(pidOrPlayer, 10);
         if (!Number.isNaN(num)) {
@@ -7419,15 +7549,21 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }
       const idx = Number(pidOrPlayer);
       if (Number.isFinite(idx)) {
+        if (Math.trunc(idx) === 4) return 'p4';
         const norm = ((Math.trunc(idx) % 4) + 4) % 4;
-        // 联机模式下：所有人类玩家均使用 p0 语音包；AI 座位使用房主所选 AI 角色对应语音包（p1/p2/p3）
+        // 联机模式下：所有真人玩家维持 p0 语音包；AI 座位使用房主所选 AI 角色对应语音包（p1~p4）
         if (typeof Net !== 'undefined' && Net.isOnline()) {
           const seat = Net.seats[norm];
           if (seat) {
             if (seat.isHuman) return 'p0';
             const aiProf = Number(seat.aiProfile);
-            if (aiProf >= 1 && aiProf <= 3) return VOICE_ROLES[aiProf] || 'p0';
+            if (aiProf >= 1 && aiProf <= 4) return VOICE_ROLES[aiProf] || 'p0';
           }
+        }
+        // 旁观模式下：四座均为 AI，按座位所选 AI 角色（1~4）映射 p1~p4
+        if (typeof State !== 'undefined' && State.matchMode === 'spectate' && Array.isArray(State.spectateSeats)) {
+          const sp = Number(State.spectateSeats[norm]);
+          if (sp >= 1 && sp <= 4) return VOICE_ROLES[sp] || 'p1';
         }
         return VOICE_ROLES[norm] || 'p0';
       }
@@ -7544,7 +7680,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         : 'HTMLAudio 兼容模式';
       const cached = this.bufferCache.size;
       const total = VOICE_ROLES.length * VOICE_ALL_KEYS.length;
-      el.textContent = `预置四角色独立 MP3（p0~p3 × 38 条）：${modeTxt} · 已缓存 ${cached} / ${total}`;
+      el.textContent = `预置五角色独立 MP3（p0~p4 × 38 条）：${modeTxt} · 已缓存 ${cached} / ${total}`;
     },
 
     importLocalMP3(files) {
@@ -8030,15 +8166,16 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     async testFourVoices() {
       this.unlock();
-      this.updateDiag('正在依次试听四位角色预置 MP3 语音...');
+      this.updateDiag('正在依次试听五位角色预置 MP3 语音（含吴中渔夫 p4）...');
       const samples = [
         [0, '1万', PROFILES[0].speakTile('一万')],
         [1, '东', PROFILES[1].speakTile('东风')],
         [2, '5筒', PROFILES[2].speakTile('五筒')],
-        [3, '9条', PROFILES[3].speakTile('九条')]
+        [3, '9条', PROFILES[3].speakTile('九条')],
+        [4, 'pong', PROFILES[4].lines.pong]
       ];
       for (const [pid, fileKey, word] of samples) {
-        UI.showWave(pid, word);
+        if (pid < 4) UI.showWave(pid, word);
         this.playVoice('p' + pid, fileKey, { force: true });
         await sleep(1100);
       }
@@ -8592,7 +8729,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       fanHeur: { flushOffSuit: 7.5, flushKeep: 5.0, pairKeep: 4.2, sevenSingle: 6.0, dragonKeep: 3.5, tingFanWeight: 0.65 },
       fanGod:  { pureFlush: 540, halfFlush: 320, suitBuild: 140, sevenBonus: 580, pongHandBonus: 260, dragonBonus: 160, waitFanMult: 16.0 },
       // 百搭模式（baida）雀圣专属大番规划参数：专注高番多面听、百搭一条龙(+10花)、豪华七小对(+20花)与高完成度清/混一色，避免盲目退向听
-      fanGodBaida: { pureFlushNear: 1050, pureFlush: 600, pureFlushBuild: 260, halfFlushNear: 520, halfFlush: 280, seven1: 920, seven2: 460, luxurySevenBonus: 540, pongHandBonus: 420, dragonDone: 960, dragonNear: 520, waitFanMult: 26.0, bigFanWaitBonus: 95 }
+      fanGodBaida: { pureFlushNear: 1050, pureFlush: 600, pureFlushBuild: 260, halfFlushNear: 520, halfFlush: 280, seven1: 920, seven2: 460, luxurySevenBonus: 540, pongHandBonus: 420, dragonDone: 960, dragonNear: 520, waitFanMult: 26.0, bigFanWaitBonus: 95 },
+      // v4.3 吴中渔夫：嗜碰速攻倾向（显著高碰牌、显著低胡牌出牌数、最低均番花、期望积分均衡）
+      rushHeur: { livePairKeep: 14.0, deadPairPen: 7.5, windPairKeep: 18.0, windTripKeep: 20.0, liangmianKeep: 7.0, pongMargin: 32.0, easyPongProb: 0.98, easyTingProb: 0.88, tingTypesBonus: 4.2 },
+      rushGod:  { waitTileMult: 320, waitTypeBonus: 44, waitFanMult: 0.0, ukeireMult: 140, pongUkeireMult: 62, windPairBonus: 82, windTripBonus: 105, easyRonBonus: 55 }
     },
 
     // 按实际角色身份返回性格倾向（新手级别所有 AI 均无特定倾向）
@@ -8601,6 +8741,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const profId = (typeof Net !== 'undefined' && Net.getSeatProfileId) ? Net.getSeatProfileId(pIdx) : pIdx;
       if (profId === 2) return 'defense'; // 姑苏阿婆：防守倾向
       if (profId === 3) return 'bigfan';  // 金鸡湖雀圣：大番规划倾向
+      if (profId === 4) return 'rush';    // 吴中渔夫：嗜碰速攻倾向
       return 'balanced';                  // 虎丘书生（及军师/默认）：无特定倾向
     },
 
@@ -8760,6 +8901,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
                   if (isBaidaBigFan && fans.some(f => f.flowers >= 10 || f.name === '混一色' || f.name === '碰碰胡' || f.name === '大吊车')) {
                     bigFanWaitTiles += drawRem;
                   }
+                  if (persona === 'rush' && i < 31) {
+                    const isEdgeOrWind = i >= 27 || (i % 9 === 0) || (i % 9 === 8);
+                    if (isEdgeOrWind || riverCounts[i] >= 1) bigFanWaitTiles += drawRem;
+                  }
                 }
               }
             }
@@ -8782,7 +8927,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         // 综合评分：向听数第一优先，有效进张数第二优先
         let score = -sh * 10000;
         const cfgFanBaida = this.PERSONA_CFG.fanGodBaida;
-        const fanMult = isBaidaBigFan ? cfgFanBaida.waitFanMult : (persona === 'bigfan' ? cfgFan.waitFanMult : 4.5);
+        const cfgRush = this.PERSONA_CFG.rushGod;
+        const fanMult = isBaidaBigFan ? cfgFanBaida.waitFanMult : (persona === 'bigfan' ? cfgFan.waitFanMult : (persona === 'rush' ? cfgRush.waitFanMult : 4.5));
         if (sh === 0) {
           if (isBaidaBigFan) {
             // 百搭雀圣听牌估值：有效听张超过 12 张后按边际递减计分，优先将溢出听张转化为高番/大番听口
@@ -8790,6 +8936,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
               ? winnableWaitTiles * 220
               : 12 * 220 + (winnableWaitTiles - 12) * 95;
             score += effWaitScore + (ukeireTiles - winnableWaitTiles) * 45 + ukeireTypes * 18 + waitFanBonus * fanMult + bigFanWaitTiles * cfgFanBaida.bigFanWaitBonus;
+          } else if (persona === 'rush') {
+            // v4.3 吴中渔夫：宽口速听+易出张优先，完全不恋大番
+            score += winnableWaitTiles * cfgRush.waitTileMult + (ukeireTiles - winnableWaitTiles) * 45 + ukeireTypes * cfgRush.waitTypeBonus + bigFanWaitTiles * cfgRush.easyRonBonus + waitFanBonus * fanMult;
           } else {
             score += winnableWaitTiles * 220 + (ukeireTiles - winnableWaitTiles) * 45 + ukeireTypes * 18 + waitFanBonus * fanMult;
           }
@@ -8800,12 +8949,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
               ? ukeireTiles * 120
               : 20 * 120 + (ukeireTiles - 20) * 55;
             score += effUkeScore + ukeireTypes * 12;
+          } else if (persona === 'rush') {
+            score += ukeireTiles * cfgRush.ukeireMult + ukeireTypes * 16;
           } else {
             score += ukeireTiles * 120 + ukeireTypes * 12;
           }
         }
 
-        // 苏州麻将特色战略加权（风刻软花 / 清混一色 / 七小对 / 碰碰胡）
+        // 苏州麻将特色战略加权（风刻软花 / 清混一色 / 七小对 / 碰碰胡 / 渔夫嗜碰速攻）
         const bf = this._analyzeBigFan(p, baseCnt, baseWild);
         const curSoft = Rules.calcSoftFlowers(p, remHand);
 
@@ -8876,6 +9027,24 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           if (enableExpanded && bf.maxDistinct >= 7) {
             score += cfgFan.dragonBonus;
           }
+        } else if (persona === 'rush') {
+          // v4.3 吴中渔夫：轻度奖励活对子“碰进张”与风对/风刻补花，不牺牲有效进张，完全不恋大番
+          let pongUkeire = 0, rWindPairs = 0, rWindTrips = 0;
+          for (let i = 0; i < 27; i++) {
+            if (baseCnt[i] === 2 && remWall[i] >= 1) pongUkeire += remWall[i];
+          }
+          for (let i = 27; i < 31; i++) {
+            if (baseCnt[i] >= 3) rWindTrips++;
+            else if (baseCnt[i] === 2 && remWall[i] >= 1) {
+              rWindPairs++;
+              pongUkeire += remWall[i];
+            }
+          }
+          const needFlMult = (curHard + curSoft < needZimoFl) ? 1.45 : 0.85;
+          const pongScale = sh >= 2 ? 1.0 : (sh === 1 ? 0.65 : 0.0);
+          score += Math.min(6, pongUkeire) * cfgRush.pongUkeireMult * pongScale
+            + rWindPairs * cfgRush.windPairBonus * needFlMult
+            + rWindTrips * cfgRush.windTripBonus * needFlMult;
         } else {
           if (bf.maxSuit + baseWild >= 10 && bf.windCnt === 0) score += 95;
           else if (bf.maxSuit + bf.windCnt + baseWild >= 11) score += 55;
@@ -8885,8 +9054,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           }
         }
 
-        // 花数不足（未达三摸四铳）时更重视风牌软花
-        if (curHard + curSoft < needZimoFl) {
+        // 花数不足（未达三摸四铳）时更重视风牌软花（渔夫已在上方专项加权）
+        if (persona !== 'rush' && curHard + curSoft < needZimoFl) {
           let windPairs = 0, windTrips = 0;
           for (let i = 27; i < 31; i++) {
             if (baseCnt[i] >= 3) windTrips++;
@@ -8905,7 +9074,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           else score -= 3;
         }
 
-        // 安全度处理：基准 AI 仅在中后期微调；姑苏阿婆全程带防守倾向并在有威胁时加大熟张权重
+        // 安全度处理：基准 AI 仅在中后期微调；姑苏阿婆全程带防守倾向并在有威胁时加大熟张权重；渔夫全速抢胡不减速防守
         if (tIdx < 31) {
           const rc = riverCounts[tIdx];
           const orc = oppRiverCounts[tIdx];
@@ -8987,8 +9156,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const safety = persona === 'defense' ? this._getTableSafety(pIdx) : null;
       const cfgDef = this.PERSONA_CFG.defHeur;
       const cfgFan = this.PERSONA_CFG.fanHeur;
-      // 休闲档启发式权重较浅，性格系数按比例缩放以防过度偏移牌效
-      const pScale = level === 'easy' ? 0.55 : 1.0;
+      const cfgRush = this.PERSONA_CFG.rushHeur;
+      // 休闲档启发式权重较浅，性格系数按比例缩放以防过度偏移牌效（渔夫保留速攻系数）
+      const pScale = level === 'easy' ? (persona === 'rush' ? 0.65 : 0.55) : 1.0;
 
       // 优先检查能否打出某张直接进入听牌
       let bestTingTile = null, bestTingScore = -Infinity;
@@ -9017,6 +9187,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             }
             p.hand = prevHand;
             tingScore += fanVal * cfgFan.tingFanWeight / Math.max(1, waits.length);
+          } else if (persona === 'rush') {
+            tingScore += waits.length * cfgRush.tingTypesBonus;
           }
           if (tingScore > bestTingScore) { bestTingScore = tingScore; bestTingTile = t; }
         }
@@ -9024,7 +9196,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (bestTingTile) {
         if (level === 'novice') {
           if (Math.random() < 0.35) return bestTingTile;
-        } else if (level !== 'easy' || Math.random() < 0.7) {
+        } else if (level !== 'easy' || Math.random() < (persona === 'rush' ? (State.deck.length >= 46 ? 0.88 : 0.42) : 0.7)) {
           return bestTingTile;
         }
       }
@@ -9062,11 +9234,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           if (hand.includes((n - 2) + s) || hand.includes((n + 2) + s)) keepScore += 5;
         }
 
-        // 4) 高手级别（原雀神算法完整保留）：结合可见现张与同花色一色倾向
+        // 4) 高手级别（原雀神算法完整保留）：结合可见现张与同花色一色倾向（渔夫不恋一色大番）
         if (level === 'expert') {
           const seenCnt = visible[t] || 0;
           if (seenCnt >= 3) keepScore -= 7;
-          if (/^[1-9]/.test(t)) {
+          if (persona !== 'rush' && /^[1-9]/.test(t)) {
             const sameSuit = hand.filter(c => c.endsWith(t[1])).length;
             if (sameSuit >= 7) keepScore += 8;
           }
@@ -9105,6 +9277,33 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           if (enableExpanded && isNum && bfFull.suitDistinct[tSuit] >= 6 && cntSelf === 1) {
             keepScore += cfgFan.dragonKeep * pScale;
           }
+        } else if (persona === 'rush') {
+          // v4.3 吴中渔夫：珍惜活对子与风对/风刻方便收网碰杠，果断舍死对与孤风，偏向两面顺速进张
+          const seenCnt = visible[t] || 0;
+          const remLive = Math.max(0, 4 - seenCnt);
+          if (WIND_SET.has(t)) {
+            if (cntSelf >= 3) keepScore += cfgRush.windTripKeep * pScale;
+            else if (cntSelf === 2) keepScore += (remLive >= 1 ? cfgRush.windPairKeep : -cfgRush.deadPairPen) * pScale;
+            else keepScore -= 3.5 * pScale;
+          } else {
+            if (cntSelf === 2) {
+              if (remLive >= 2) keepScore += cfgRush.livePairKeep * pScale;
+              else if (remLive === 1) keepScore += cfgRush.livePairKeep * 0.55 * pScale;
+              else keepScore -= cfgRush.deadPairPen * pScale;
+            }
+            const n = +t[0], s = t[1];
+            const hasPrev = n >= 3 && hand.includes((n - 1) + s);
+            const hasNext = n <= 7 && hand.includes((n + 1) + s);
+            if ((hasPrev && n <= 8) || (hasNext && n >= 2)) keepScore += cfgRush.liangmianKeep * pScale;
+            if (seenCnt >= 3 && cntSelf === 1) keepScore -= 4.0 * pScale;
+          }
+        }
+
+        if (persona === 'rush' && (level === 'normal' || level === 'expert')) {
+          // v4.3 前中期速攻冲听，后期略降精度不强行碾压，实现“早胡低巡+总分均衡”
+          const isEarly = State.deck.length >= 46;
+          if (isEarly) keepScore += Rules.calcShanten(rem).shanten * 18;
+          else keepScore += (Math.random() - 0.5) * 12;
         }
 
         if (level === 'easy') keepScore += (Math.random() - 0.5) * 18;
@@ -9143,7 +9342,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
         if (beforeInfo.shanten === 0) return false;
         const isBaidaPong = State.settings.ruleMode === 'baida';
-        if (p.melds.length === 0 && beforeInfo.seven <= 1 && beforeInfo.seven <= beforeInfo.regular) return false;
+        if (persona !== 'rush' && p.melds.length === 0 && beforeInfo.seven <= 1 && beforeInfo.seven <= beforeInfo.regular) return false;
         if (persona === 'bigfan' && !isBaidaPong && p.melds.length === 0 && !WIND_SET.has(tile) && beforeInfo.seven <= 2 && beforeInfo.seven <= beforeInfo.regular) return false;
 
         const isWulong = !!(State.activeJinnang && State.activeJinnang.id === 'wulong');
@@ -9152,6 +9351,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
         if (WIND_SET.has(tile)) {
           return bestAfterSh <= beforeInfo.shanten;
+        }
+        if (persona === 'rush') {
+          // v4.3 雀神渔夫嗜碰速攻：不恋七对/门清；降向听在3花/已鸣牌/直听必碰，2花且<=2向听亦积极提速；同向听在对刻群>=3且花数达标时碰
+          if (bestAfterSh < beforeInfo.shanten) {
+            if (p.melds.length > 0 || curFl >= needFl || bestAfterSh === 0) return true;
+            return curFl >= (needFl - 1) && bestAfterSh <= 2;
+          }
+          if (bestAfterSh === beforeInfo.shanten && beforeInfo.shanten <= 2 && (p.melds.length > 0 || curFl >= needFl)) {
+            const { cnt, wild } = Rules.toCounts(p.hand);
+            const bf = this._analyzeBigFan(p, cnt, wild);
+            if (bf.pairTripTotal >= 3) return true;
+          }
+          return false;
         }
         if (bestAfterSh < beforeInfo.shanten) {
           if (persona === 'bigfan') {
@@ -9190,7 +9402,29 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         if (bf.pairs >= 5) return false; // 保护七小对大番
       }
       if (WIND_SET.has(tile)) return true;
-      if (lv === 'easy') return Math.random() < 0.72;
+      if (lv === 'easy') {
+        if (persona === 'rush') {
+          const curFl = p.flowers.length + Rules.calcSoftFlowers(p);
+          return (p.melds.length > 0 || curFl >= 2) ? Math.random() < this.PERSONA_CFG.rushHeur.easyPongProb : Math.random() < 0.92;
+        }
+        return Math.random() < 0.72;
+      }
+      if (persona === 'rush') {
+        // v4.3 进阶/高手渔夫：显著高碰牌频率（仅防已听牌破听），放弃门清大番换取最快进张
+        const beforeSh = Rules.calcShanten(p.hand).shanten;
+        if (beforeSh === 0) {
+          const afterHand = [...p.hand];
+          for (let i = 0; i < 2; i++) afterHand.splice(afterHand.indexOf(tile), 1);
+          const uniqueAfter = [...new Set(afterHand)].filter(x => x !== '百搭');
+          for (const dt of uniqueAfter) {
+            const i = afterHand.indexOf(dt);
+            const rem = afterHand.slice(0, i).concat(afterHand.slice(i + 1));
+            if (Rules.calcShanten(rem).shanten === 0) return true;
+          }
+          return false;
+        }
+        return true;
+      }
       const before = Rules.handQuality(p.hand);
       const afterHand = [...p.hand];
       for (let i = 0; i < 2; i++) afterHand.splice(afterHand.indexOf(tile), 1);
@@ -9227,6 +9461,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     phase: 'idle',
     matchMode: 'online',
     challengeId: null,
+    spectateCount: 4,
+    spectateSeats: [4, 1, 2, 3], // 旁观模式南/东/北/西四座 AI 角色 ID（1~4）
+    spectateDraft: { count: 4, seats: [4, 1, 2, 3] },
     roundNum: 1,
     dealer: 0,
     nextDealer: 0,
@@ -9328,14 +9565,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
    * 九、AI 苏州话自主发言调度器（纯气泡展示，均衡概率，绝不念出）
    * ========================================================================= */
   const ChatSys = {
-    knowIdx: { 1: 0, 2: 0, 3: 0 },
-    speakerCounts: { 1: 0, 2: 0, 3: 0 },
-    playerCooldown: { 1: 0, 2: 0, 3: 0 },
+    knowIdx: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    speakerCounts: { 0: 0, 1: 0, 2: 0, 3: 0 },
+    playerCooldown: { 0: 0, 1: 0, 2: 0, 3: 0 },
     lastSpeaker: -1,
 
     resetRound() {
-      this.speakerCounts = { 1: 0, 2: 0, 3: 0 };
-      this.playerCooldown = { 1: 0, 2: 0, 3: 0 };
+      this.speakerCounts = { 0: 0, 1: 0, 2: 0, 3: 0 };
+      this.playerCooldown = { 0: 0, 1: 0, 2: 0, 3: 0 };
       this.lastSpeaker = -1;
     },
 
@@ -9467,8 +9704,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     lastEmojiAt: 0,
     seatEmojiAt: [0, 0, 0, 0],
     _emojiCoolTimer: 0,
-    DEFAULT_HOST_NICK: '吴中渔夫',
-    DEFAULT_GUEST_NICKS: ['相城老农', '平江茶客', '金阊商贾'],
+    DEFAULT_HOST_NICK: '相城老农',
+    DEFAULT_GUEST_NICKS: ['沧浪散人', '平江掌柜', '金阊商贾'],
     DEFAULT_SHARE_URL: 'https://haoyuhugeo.github.io/AI_Suzhou_Mahjong_Gemini/',
     HOST_ROOM_KEY: 'suzhou_mj_host_room_v37',
     HOST_ROOM_TTL: 30 * 60 * 1000,
@@ -9502,12 +9739,18 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     getSeatProfileId(idx) {
-      if (this.mode === 'offline') return idx;
+      if (this.mode === 'offline') {
+        if (State.matchMode === 'spectate' && Array.isArray(State.spectateSeats)) {
+          const sp = Number(State.spectateSeats[idx]);
+          return (sp >= 1 && sp <= 4) ? sp : ((idx >= 1 && idx <= 3) ? idx : 4);
+        }
+        return idx;
+      }
       const s = this.seats[idx];
       if (!s) return idx;
       if (s.isHuman) return 0;
       const ap = Number(s.aiProfile);
-      return (ap >= 1 && ap <= 3) ? ap : (idx >= 1 && idx <= 3 ? idx : 1);
+      return (ap >= 1 && ap <= 4) ? ap : (idx >= 1 && idx <= 3 ? idx : 1);
     },
 
     getSeatProfile(idx) {
@@ -9524,14 +9767,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         if (!used.has(cand)) return cand;
       }
       for (let n = 1; n <= 9; n++) {
-        const fb = `平江茶客${n}`;
+        const fb = `沧浪散人${n}`;
         if (!used.has(fb)) return fb;
       }
-      return '平江茶客';
+      return '沧浪散人';
     },
 
     ensureUniqueNick(baseName, takenNames) {
-      const base = String(baseName || '').trim().slice(0, 8) || '平江茶客';
+      const base = String(baseName || '').trim().slice(0, 8) || '沧浪散人';
       if (!takenNames.has(base)) return base;
       for (let n = 2; n <= 9; n++) {
         const cand = `${base}${n}`;
@@ -9542,11 +9785,15 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     isOnline() { return this.mode !== 'offline'; },
     isHumanSeat(idx) {
+      if (State.matchMode === 'spectate') return false;
       if (this.mode === 'offline') return idx === 0;
       return !!(this.seats[idx] && this.seats[idx].isHuman && this.seats[idx].connected);
     },
     getSeatRealName(idx) {
-      if (this.mode === 'offline') return PROFILES[idx].name;
+      if (this.mode === 'offline') {
+        const pid = this.getSeatProfileId(idx);
+        return (PROFILES[pid] && PROFILES[pid].name) || PROFILES[idx].name;
+      }
       const s = this.seats[idx];
       if (!s) return PROFILES[idx].name;
       if (s.name) return s.name;
@@ -9554,12 +9801,15 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       return (PROFILES[pid] && PROFILES[pid].name) || PROFILES[idx].name;
     },
     getSeatName(idx) {
-      if (this.mode === 'offline') return PROFILES[idx].name;
+      if (this.mode === 'offline') return this.getSeatRealName(idx);
       if (idx === this.mySeat) return '我';
       return this.getSeatRealName(idx);
     },
     getSeatShort(idx) {
-      if (this.mode === 'offline') return PROFILES[idx].short;
+      if (this.mode === 'offline') {
+        const pid = this.getSeatProfileId(idx);
+        return (PROFILES[pid] && PROFILES[pid].short) || PROFILES[idx].short;
+      }
       if (idx === this.mySeat) return '我';
       const s = this.seats[idx];
       if (s && !s.isHuman) {
@@ -9620,7 +9870,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (this.mode !== 'host') return;
       const idx = Number(seatIdx);
       const pid = Number(profileId);
-      if (!(idx >= 1 && idx <= 3) || !(pid >= 1 && pid <= 3)) return;
+      if (!(idx >= 1 && idx <= 3) || !(pid >= 1 && pid <= 4)) return;
       const s = this.seats[idx];
       if (!s || s.isHuman) return;
       const prevPid = Number(s.aiProfile) || idx;
@@ -9715,7 +9965,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           ? { 0: '南位 (房主)', 1: '东位 (右侧)', 3: '西位 (左侧)' }
           : { 0: '南位 (房主)', 1: '东位 (右侧)', 2: '北位 (对面)', 3: '西位 (左侧)' });
 
-      const aiOpts = [1, 2, 3];
+      const aiOpts = [1, 2, 3, 4];
       document.getElementById('olSeatGrid').innerHTML = active.map(i => {
         const s = this.seats[i] || { isHuman: false, name: PROFILES[i].name, connected: false, aiProfile: i };
         const avId = this.getSeatAvatarId(i);
@@ -9731,7 +9981,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           : realNick;
         return `
         <div class="seat-slot ${s.isHuman && s.connected ? 'human' : ''}">
-          <div class="avatar" style="width:34px;height:34px;">${getAvatarSVG(avId)}</div>
+          <div class="avatar" style="width:34px;height:34px;">${getAvatarSVG(avId, i)}</div>
           <div style="flex:1;min-width:0;">
             <div style="font-weight:900;color:var(--text-strong);font-size:0.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${slotTitle}</div>
             <div style="font-size:0.76em;color:var(--muted);">${dirs[i] || ''}</div>
@@ -11198,7 +11448,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         if (nickEl && nickEl.value.trim() === this._autoAssignedNick) nickEl.value = '';
         this._autoAssignedNick = '';
       }
-      this.seats = PROFILES.map((p, i) => ({ isHuman: i === 0, name: p.name, connected: i === 0, aiProfile: i }));
+      this.seats = PROFILES.slice(0, 4).map((p, i) => ({ isHuman: i === 0, name: p.name, connected: i === 0, aiProfile: i }));
       this.setStatus('');
       this.updateLobbyUI();
       if (State.matchMode === 'online') State.matchMode = 'classic';
@@ -11228,9 +11478,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       return token === undefined || token === State.sessionToken;
     },
 
+    isSpectating() {
+      return State.matchMode === 'spectate';
+    },
+
     activeSeats() {
       if (State.matchMode === 'duel') return [0, 2];
       if (State.matchMode === 'online') return Net.getActiveSeatIndices(Net.playerCount);
+      if (State.matchMode === 'spectate') return Net.getActiveSeatIndices(State.spectateCount || 4);
       return [0, 1, 2, 3];
     },
 
@@ -11274,6 +11529,29 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       this.startNewRound(true);
     },
 
+    // v4.1 切换规则模式二次确认（防误触覆盖当前比赛）
+    requestSwitchRuleMode(mode) {
+      if (Net.mode === 'guest') {
+        UI.showRuleToast('联机模式下由房主统一控制规则模式', 'info', 2400);
+        UI.syncSettingsUI();
+        return;
+      }
+      if (mode === State.settings.ruleMode && State.phase !== 'idle') {
+        UI.closeModal('modeModal');
+        return;
+      }
+      const ruleNames = { classic: '经典模式', expanded: '拓番模式', baida: '百搭模式' };
+      const label = ruleNames[mode] || mode;
+      UI.openConfirm({
+        title: '确认切换规则模式',
+        desc: `切换到「${label}」将结束当前对局并开始全新比赛（积分重置），是否确认？`,
+        okText: '确认切换',
+        cancelText: '取消',
+        onConfirm: () => this.switchRuleMode(mode, true),
+        onCancel: () => UI.syncSettingsUI()
+      });
+    },
+
     switchRuleMode(mode, restartNow) {
       if (Net.mode === 'guest') {
         UI.showRuleToast('联机模式下由房主统一控制规则模式', 'info', 2400);
@@ -11289,6 +11567,29 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         UI.closeModal('modeModal');
         this.startNewRound(true);
       }
+    },
+
+    // v4.1 切换对局赛制二次确认（切换模式即开始全新比赛）
+    requestSelectMatchMode(mode) {
+      const matchNames = {
+        online: '联机对战局',
+        classic: '自由经典局',
+        duel: '双人休闲局',
+        tournament: '东风争霸赛（4局）',
+        elimination: '筹码淘汰赛（100分起）',
+        jinnang: '锦囊奇遇赛（8局）'
+      };
+      const label = matchNames[mode] || mode;
+      const desc = mode === 'online'
+        ? `切换到「${label}」将结束当前对局并进入联机大厅开始全新比赛，是否确认？`
+        : `切换到「${label}」将结束当前对局并开始全新比赛（积分与局数重置），是否确认？`;
+      UI.openConfirm({
+        title: '确认切换模式',
+        desc,
+        okText: '确认切换',
+        cancelText: '取消',
+        onConfirm: () => this.selectMatchMode(mode, true)
+      });
     },
 
     selectMatchMode(mode, restartNow) {
@@ -11308,6 +11609,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }
     },
 
+    // v4.1 开启名局残局挑战二次确认
+    requestStartChallenge(id) {
+      const ch = CHALLENGES.find(c => c.id === id);
+      if (!ch) return;
+      UI.openConfirm({
+        title: '确认开始残局挑战',
+        desc: `进入「${ch.title}」将结束当前对局并开始全新残局挑战，是否确认？`,
+        okText: '确认开始',
+        cancelText: '取消',
+        onConfirm: () => this.startChallenge(id)
+      });
+    },
+
     startChallenge(id) {
       const ch = CHALLENGES.find(c => c.id === id);
       if (!ch) return;
@@ -11322,6 +11636,134 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       UI.syncModeHighlights();
       UI.syncSettingsUI();
       this.startNewRound(true);
+    },
+
+    // v4.2 旁观牌局：排座选将弹窗（支持双人/三人/四人纯 AI 对弈）
+    openSpectateSetup(count) {
+      const n = [2, 3, 4].includes(Number(count)) ? Number(count) : (State.spectateCount || 4);
+      const baseSeats = Array.isArray(State.spectateSeats) && State.spectateSeats.length === 4
+        ? [...State.spectateSeats]
+        : [4, 1, 2, 3];
+      State.spectateDraft = { count: n, seats: baseSeats };
+      this._ensureUniqueSpectateDraft();
+      this.renderSpectateSetup();
+      UI.openModal('spectateModal');
+    },
+
+    _ensureUniqueSpectateDraft() {
+      const draft = State.spectateDraft || { count: 4, seats: [4, 1, 2, 3] };
+      const allAIs = [1, 2, 3, 4];
+      const used = new Set();
+      for (let i = 0; i < 4; i++) {
+        let pid = Number(draft.seats[i]);
+        if (!allAIs.includes(pid) || used.has(pid)) {
+          pid = allAIs.find(x => !used.has(x)) || 1;
+        }
+        draft.seats[i] = pid;
+        used.add(pid);
+      }
+      State.spectateDraft = draft;
+    },
+
+    setSpectateDraftCount(count) {
+      const n = [2, 3, 4].includes(Number(count)) ? Number(count) : 4;
+      if (!State.spectateDraft) State.spectateDraft = { count: n, seats: [...(State.spectateSeats || [4, 1, 2, 3])] };
+      State.spectateDraft.count = n;
+      this._ensureUniqueSpectateDraft();
+      this.renderSpectateSetup();
+    },
+
+    setSpectateDraftSeat(seatIdx, profId) {
+      const pid = Number(profId);
+      if (![1, 2, 3, 4].includes(pid)) return;
+      if (!State.spectateDraft) State.spectateDraft = { count: State.spectateCount || 4, seats: [...(State.spectateSeats || [4, 1, 2, 3])] };
+      const seats = State.spectateDraft.seats;
+      const prev = seats[seatIdx];
+      if (prev === pid) return;
+      // 同桌去重：若另一座位已选该 AI，则自动互换两座位的角色
+      const dupIdx = seats.findIndex((v, i) => i !== seatIdx && v === pid);
+      if (dupIdx >= 0) seats[dupIdx] = prev;
+      seats[seatIdx] = pid;
+      this.renderSpectateSetup();
+    },
+
+    randomizeSpectateDraft() {
+      const pool = [1, 2, 3, 4];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      if (!State.spectateDraft) State.spectateDraft = { count: State.spectateCount || 4, seats: pool };
+      else State.spectateDraft.seats = pool;
+      this.renderSpectateSetup();
+    },
+
+    renderSpectateSetup() {
+      const draft = State.spectateDraft || { count: State.spectateCount || 4, seats: [4, 1, 2, 3] };
+      const active = Net.getActiveSeatIndices(draft.count);
+      const countLabels = { 2: '双人局（南 vs 北）', 3: '三人局（南 / 东 / 西）', 4: '四人局（南 / 东 / 北 / 西）' };
+      const titleEl = document.getElementById('specTitle');
+      if (titleEl) titleEl.textContent = `旁观牌局 · ${countLabels[draft.count] || '四人局'}`;
+      document.querySelectorAll('#specCountBtns .ol-count-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.getAttribute('data-scount')) === draft.count);
+      });
+      const windNames = ['南位（主视角·明牌）', '东位（右侧）', '北位（对面）', '西位（左侧）'];
+      const aiOpts = [1, 2, 3, 4];
+      const grid = document.getElementById('specSeatGrid');
+      if (!grid) return;
+      grid.innerHTML = active.map(seatIdx => {
+        const pid = draft.seats[seatIdx];
+        const prof = PROFILES[pid] || PROFILES[1];
+        return `
+        <div class="seat-slot human">
+          <div class="avatar" style="width:38px;height:38px;">${getAvatarSVG(pid, seatIdx)}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:900;color:var(--gold-hi);font-size:0.86em;">${windNames[seatIdx]}</div>
+            <div style="font-size:0.74em;color:var(--muted);margin-top:2px;">${prof.tag}</div>
+          </div>
+          <select class="sel ol-ai-sel" title="选择${windNames[seatIdx]}参战 AI" onchange="Game.setSpectateDraftSeat(${seatIdx}, Number(this.value))">
+            ${aiOpts.map(id => `<option value="${id}" ${pid === id ? 'selected' : ''}>${PROFILES[id].name}</option>`).join('')}
+          </select>
+        </div>`;
+      }).join('');
+    },
+
+    confirmStartSpectate() {
+      const draft = State.spectateDraft || { count: 4, seats: [4, 1, 2, 3] };
+      if (Net.isOnline()) Net.leaveRoom(false);
+      State.spectateCount = draft.count;
+      State.spectateSeats = [...draft.seats];
+      State.matchMode = 'spectate';
+      State.challengeId = null;
+      AudioSys.unlock(true);
+      UI.closeModal('spectateModal');
+      UI.closeModal('modeModal');
+      UI.closeModal('welcomeModal');
+      UI.syncModeHighlights();
+      this.startNewRound(true);
+    },
+
+    // v4.1 右上角「新局」按钮二次确认
+    requestNewRound() {
+      if (Net.mode === 'guest') {
+        UI.showRuleToast('请等待房主开启新局', 'info', 2400);
+        return;
+      }
+      if (State.matchMode === 'online' && Net.mode === 'offline') {
+        UI.openModal('onlineModal');
+        Net.updateLobbyUI();
+        return;
+      }
+      const desc = State.phase === 'playing'
+        ? '当前牌局正在进行中，确定要放弃本局牌面并重新发牌开始新局吗？'
+        : '确定要开始新一局吗？';
+      UI.openConfirm({
+        title: '确认开始新局',
+        desc,
+        okText: '确认新局',
+        cancelText: '取消',
+        onConfirm: () => this.startNewRound(false)
+      });
     },
 
     pickJinnang(id, token) {
@@ -11574,7 +12016,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         State.lastActionWasFlower = false;
       }
 
-      if (pIdx === 0) {
+      if (pIdx === 0 && !this.isSpectating()) {
         State.inputLocked = false;
         UI.setHint('轮到您出牌');
         // 若可自摸牌型但被三摸四铳 / 五摸六铳挡住，轻提醒
@@ -11667,6 +12109,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     onTileClick(idx) {
+      if (this.isSpectating()) return;
       const mySeat = Net.mySeat;
       if (State.phase !== 'playing' || State.inputLocked || State.turn !== mySeat || State.pendingClaim) return;
       const pMe = State.players[mySeat];
@@ -11690,7 +12133,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     showAdvisor() {
-      if (!State.settings.advisor || State.matchMode === 'online' || Net.isOnline()) return;
+      if (this.isSpectating() || !State.settings.advisor || State.matchMode === 'online' || Net.isOnline()) return;
       const mySeat = Net.mySeat;
       if (State.phase !== 'playing' || State.inputLocked || State.turn !== mySeat || State.pendingClaim) return;
       const tile = AI.chooseDiscard(mySeat, 'hard');
@@ -11705,10 +12148,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const p = State.players[pIdx];
       const idx = p.hand.indexOf(tile);
       if (idx < 0) return;
-      const discardOrigin = (pIdx === 0 ? TableFX.consumeClickOrigin() : null) || TableFX.handSlotRect(pIdx, idx);
+      const discardOrigin = (pIdx === 0 && !this.isSpectating() ? TableFX.consumeClickOrigin() : null) || TableFX.handSlotRect(pIdx, idx);
 
       // v3.9 单机模式统计本局雀神建议吻合率（玩家出牌是否属于 hard 级别 AI 的前三选）
-      if (pIdx === 0 && !Net.isOnline() && State.matchMode !== 'online' && p.hand.length >= 2) {
+      if (pIdx === 0 && !this.isSpectating() && !Net.isOnline() && State.matchMode !== 'online' && p.hand.length >= 2) {
         try {
           const topSet = AI.getGodTopDiscards(0, 3);
           if (!State.roundGodEval) State.roundGodEval = { total: 0, matched: 0 };
@@ -11721,7 +12164,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (tile !== '百搭' && p.hand.filter(c => c === tile).length >= 3) {
         p.passedPong.add(tile);
         const msg = `【过碰过圈】手握三张「${tile}」仍打出，下次摸牌前禁止碰或杠此牌！`;
-        if (pIdx === 0) {
+        if (pIdx === 0 && !this.isSpectating()) {
           AudioSys.sfxWarn();
           UI.showRuleToast(msg, 'warn', 3600);
         } else if (Net.mode === 'host' && Net.isHumanSeat(pIdx)) {
@@ -11768,7 +12211,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }
 
       // 若玩家0手牌能胡此牌却被「过胡过圈」或「三摸四铳/五摸六铳」挡住，给出清晰提醒
-      if (pIdx !== 0 && !huClaimants.includes(0)) {
+      if (!this.isSpectating() && pIdx !== 0 && !huClaimants.includes(0)) {
         const p0 = State.players[0];
         if (Rules.canFormHuShape([...p0.hand, tile])) {
           if (p0.passedHu.has(tile)) {
@@ -11807,7 +12250,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
       // 鸣牌优先级 2：碰 / 明杠（百搭不可碰杠）
       if (tile !== '百搭') {
-        if (pIdx !== 0 && State.players[0].hand.filter(x => x === tile).length >= 2 && State.players[0].passedPong.has(tile)) {
+        if (!this.isSpectating() && pIdx !== 0 && State.players[0].hand.filter(x => x === tile).length >= 2 && State.players[0].passedPong.has(tile)) {
           AudioSys.sfxWarn();
           UI.showRuleToast(`【过碰过圈生效】本圈已过碰「${tile}」，摸牌前禁止碰或杠此牌！`, 'warn', 3400);
         }
@@ -12073,7 +12516,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       for (const cur of this.otherSeats(pIdx)) {
         if (Rules.canWin(cur, tile, { isZimo: false, isQianggang: true })) qgClaimants.push(cur);
       }
-      if (pIdx !== 0 && !qgClaimants.includes(0) && State.players[0].passedHu.has(tile) && Rules.canFormHuShape([...State.players[0].hand, tile])) {
+      if (!this.isSpectating() && pIdx !== 0 && !qgClaimants.includes(0) && State.players[0].passedHu.has(tile) && Rules.canFormHuShape([...State.players[0].hand, tile])) {
         AudioSys.sfxWarn();
         UI.showRuleToast(`【过胡过圈生效】本圈已过胡「${tile}」，无法抢杠胡此牌！`, 'warn', 3400);
       }
@@ -12159,9 +12602,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
         for (const f of fans) {
           if (f.flowers > heroMax) { heroMax = f.flowers; heroFan = f.name; }
-          if (w === 0 && !State.stats.unlockedFans.includes(f.name)) State.stats.unlockedFans.push(f.name);
+          if (!this.isSpectating() && w === 0 && !State.stats.unlockedFans.includes(f.name)) State.stats.unlockedFans.push(f.name);
         }
-        if (w === 0 && fans.length === 0 && !State.stats.unlockedFans.includes('平胡')) State.stats.unlockedFans.push('平胡');
+        if (!this.isSpectating() && w === 0 && fans.length === 0 && !State.stats.unlockedFans.includes('平胡')) State.stats.unlockedFans.push('平胡');
 
         if (ctx.isZimo) {
           for (const i of active) {
@@ -12180,12 +12623,14 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }
 
       for (const i of active) State.players[i].score += delta[i];
-      State.stats.games++;
-      if (winners.includes(0)) {
-        State.stats.wins++;
-        if (delta[0] > State.stats.maxScore) State.stats.maxScore = delta[0];
+      if (!this.isSpectating()) {
+        State.stats.games++;
+        if (winners.includes(0)) {
+          State.stats.wins++;
+          if (delta[0] > State.stats.maxScore) State.stats.maxScore = delta[0];
+        }
+        saveStorage();
       }
-      saveStorage();
 
       State.prevHuangzhuang = false;
       State.prevMultiHu = isMulti;
@@ -12228,7 +12673,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         melds: State.players[i].melds.map(m => ({ type: m.type, tile: m.tile })),
         hand: [...State.players[i].hand]
       }));
-      const godEval = (!Net.isOnline() && State.matchMode !== 'online' && State.roundGodEval)
+      const godEval = (!this.isSpectating() && !Net.isOnline() && State.matchMode !== 'online' && State.roundGodEval)
         ? { total: State.roundGodEval.total || 0, matched: State.roundGodEval.matched || 0 }
         : null;
       const resPayload = { stampWord, loserIdx, ctx, breakdowns, delta, heroFan, isMulti, fanFx, finalHands, godEval };
@@ -12284,8 +12729,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       State.prevHuangzhuang = true;
       State.prevMultiHu = false;
       State.nextDealer = active[Math.floor(Math.random() * active.length)];
-      State.stats.games++;
-      saveStorage();
+      if (!this.isSpectating()) {
+        State.stats.games++;
+        saveStorage();
+      }
 
       if (this.isSeriesMode()) {
         State.tournamentHistory.push({
@@ -12310,7 +12757,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         melds: State.players[i].melds.map(m => ({ type: m.type, tile: m.tile })),
         hand: [...State.players[i].hand]
       }));
-      const godEval = (!Net.isOnline() && State.matchMode !== 'online' && State.roundGodEval)
+      const godEval = (!this.isSpectating() && !Net.isOnline() && State.matchMode !== 'online' && State.roundGodEval)
         ? { total: State.roundGodEval.total || 0, matched: State.roundGodEval.matched || 0 }
         : null;
       const resPayload = { stampWord: '荒庄（下局滴零 ×2）', huangzhuang: true, delta: [0, 0, 0, 0], breakdowns: [], heroFan: '平胡', finalHands, godEval };
@@ -12470,7 +12917,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (gIdx < 0) return;
 
       const isOtherHuman = Net.isOnline() && disp !== 0 && Net.isSeatHuman(gIdx);
-      const profId = disp === 0 ? 0 : Net.getSeatProfileId(gIdx);
+      const profId = (disp === 0 && !Game.isSpectating()) ? 0 : Net.getSeatProfileId(gIdx);
       const prof = PROFILES[profId] || PROFILES[0];
       const name = Net.getSeatName(gIdx) || prof.name;
       const tag = isOtherHuman ? ONLINE_HUMAN_BIO.tag : (prof.tag || '姑苏牌手');
@@ -12765,17 +13212,57 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
               <div class="xz-desc">户均住房 2.50间，人均住房面积 36.42㎡。三次产业就业比 1.26% : 42.12% : 56.62%，制造业(33.54%)与批零业(16.20%)居前。</div>
             </div>
           </div>`;
+      } else if (tab === 'fengwu') {
+        countEl.textContent = `（地理标志 ${GEO_AGRI_PRODUCTS.length} 项 · 名特优新 ${FAMOUS_AGRI_PRODUCTS.length} 项 · 水产保护区 ${AQUATIC_RESERVES.length} 处 · 中华老字号 ${TIME_HONORED_BRANDS.length} 家）`;
+        bodyEl.innerHTML = `
+          <div class="xz-sec-title"><span>🌾 国家地理标志农产品</span><span class="xz-tag gold">${GEO_AGRI_PRODUCTS.length} 项</span></div>
+          <div class="xz-grid-wide">
+            ${GEO_AGRI_PRODUCTS.map(([name, loc]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag gold">地理标志</span></div>
+                <div class="xz-meta">核心产区：${loc}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="xz-sec-title"><span>🍃 全国名特优新农产品名录</span><span class="xz-tag jade">${FAMOUS_AGRI_PRODUCTS.length} 项</span></div>
+          <div class="xz-grid">
+            ${FAMOUS_AGRI_PRODUCTS.map(name => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag jade">名特优新</span></div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="xz-sec-title"><span>🐟 国家级水产种质资源保护区</span><span class="xz-tag jade">${AQUATIC_RESERVES.length} 处</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${AQUATIC_RESERVES.map(([name, loc, species]) => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag gold">${loc}</span></div>
+                <div class="xz-desc">保护物种：${species}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="xz-sec-title"><span>🏮 中华老字号（苏州名录）</span><span class="xz-tag gold">${TIME_HONORED_BRANDS.length} 家</span></div>
+          <div class="xz-grid">
+            ${TIME_HONORED_BRANDS.map(name => `
+              <div class="xz-card">
+                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag">老字号</span></div>
+              </div>
+            `).join('')}
+          </div>`;
       }
     },
 
     renderResultXinzhi() {
       const box = document.getElementById('resXinzhi');
       if (!box) return;
-      const pid = [1, 2, 3][Math.floor(Math.random() * 3)];
+      const pid = [1, 2, 3, 4][Math.floor(Math.random() * 4)];
       const pool = KNOWLEDGE_BUBBLES[pid];
       const msg = pool[Math.floor(Math.random() * pool.length)];
-      const tagMap = { 1: '📜 书生说文保', 2: '🧵 阿婆话非遗', 3: '🏙️ 雀圣看苏州' };
-      const tabMap = { 1: 'wenbao', 2: 'feiyi', 3: 'suzhou' };
+      const tagMap = { 1: '📜 书生说文保', 2: '🧵 阿婆话非遗', 3: '🏙️ 雀圣看苏州', 4: '🎣 渔夫聊风物' };
+      const tabMap = { 1: 'wenbao', 2: 'feiyi', 3: 'suzhou', 4: 'fengwu' };
       box.innerHTML = `
         <div class="res-xz-card">
           <div class="avatar" style="width:40px;height:40px;">${getAvatarSVG(pid)}</div>
@@ -12801,6 +13288,29 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     closeModal(id) {
       const el = document.getElementById(id);
       if (el) el.classList.remove('open');
+    },
+    _confirmCb: null,
+    openConfirm({ title = '确认操作', desc = '', okText = '确认', cancelText = '取消', onConfirm = null, onCancel = null } = {}) {
+      this._confirmCb = { onConfirm, onCancel };
+      const tEl = document.getElementById('confirmTitle');
+      const dEl = document.getElementById('confirmDesc');
+      const okEl = document.getElementById('confirmOkBtn');
+      const caEl = document.getElementById('confirmCancelBtn');
+      if (tEl) tEl.textContent = title;
+      if (dEl) dEl.textContent = desc;
+      if (okEl) okEl.textContent = okText;
+      if (caEl) caEl.textContent = cancelText;
+      this.openModal('confirmModal');
+    },
+    resolveConfirm(confirmed) {
+      const cb = this._confirmCb;
+      this._confirmCb = null;
+      this.closeModal('confirmModal');
+      if (confirmed) {
+        if (cb && typeof cb.onConfirm === 'function') cb.onConfirm();
+      } else {
+        if (cb && typeof cb.onCancel === 'function') cb.onCancel();
+      }
     },
 
     toggleTracker(force) {
@@ -13023,6 +13533,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     },
 
     syncDiscardReminder() {
+      if (Game.isSpectating()) {
+        this.clearDiscardReminder();
+        return;
+      }
       const mySeat = Net.mySeat;
       const pMe = State.players[mySeat];
       const shouldRemind = (
@@ -13146,13 +13660,16 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       document.querySelectorAll('[data-challenge]').forEach(el => {
         el.classList.toggle('selected', mm === 'challenge' && el.getAttribute('data-challenge') === State.challengeId);
       });
+      document.querySelectorAll('[data-spectate]').forEach(el => {
+        el.classList.toggle('selected', mm === 'spectate' && Number(el.getAttribute('data-spectate')) === (State.spectateCount || 4));
+      });
     },
 
     renderChallenges() {
       const box = document.getElementById('challengeGrid');
       if (!box) return;
       box.innerHTML = CHALLENGES.map(ch => `
-        <button type="button" class="opt-card" data-challenge="${ch.id}" onclick="Game.startChallenge('${ch.id}')">
+        <button type="button" class="opt-card" data-challenge="${ch.id}" onclick="Game.requestStartChallenge('${ch.id}')">
           <span class="picked-badge">✓ 当前挑战</span>
           <div class="opt-card-title">${ch.title}</div>
           <div class="opt-card-desc">${ch.desc}</div>
@@ -13226,7 +13743,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
               ? `双人休闲局 · 第 ${State.roundNum} 局`
               : (State.matchMode === 'online'
                 ? `联机对战局（${activeSeats.length}人） · 第 ${State.roundNum} 局`
-                : `第 ${State.roundNum} 局`))));
+                : (State.matchMode === 'spectate'
+                  ? `旁观${activeSeats.length}人局 · 第 ${State.roundNum} 局`
+                  : `第 ${State.roundNum} 局`)))));
 
       const mySeat = Net.mySeat;
       const windChars = ['南', '东', '北', '西'];
@@ -13242,7 +13761,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         const p = State.players[gIdx];
         if (!p) continue;
 
-        document.getElementById('av' + disp).innerHTML = getAvatarSVG(Net.getSeatAvatarId(gIdx));
+        document.getElementById('av' + disp).innerHTML = getAvatarSVG(Net.getSeatAvatarId(gIdx), gIdx);
         const pnEl = document.getElementById('pname' + disp);
         if (pnEl) pnEl.textContent = Net.getSeatName(gIdx);
         document.getElementById('wd' + disp).textContent = windChars[gIdx];
@@ -13306,16 +13825,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
       }
 
-      // 己方过胡 / 过碰状态徽标
+      // 己方过胡 / 过碰状态徽标（旁观模式隐藏）
+      const isSpec = Game.isSpectating();
       const passEl = document.getElementById('passBadge0');
       const locks = [];
-      if (pMe.passedHu.size > 0) locks.push('过胡:' + [...pMe.passedHu].join(','));
-      if (pMe.passedPong.size > 0) locks.push('过碰:' + [...pMe.passedPong].join(','));
+      if (!isSpec) {
+        if (pMe.passedHu.size > 0) locks.push('过胡:' + [...pMe.passedHu].join(','));
+        if (pMe.passedPong.size > 0) locks.push('过碰:' + [...pMe.passedPong].join(','));
+      }
       passEl.textContent = locks.join(' | ');
       passEl.classList.toggle('show', locks.length > 0);
 
-      // 己方手牌 & 智能听牌角标
-      const myTurn = State.phase === 'playing' && !State.inputLocked && State.turn === mySeat && !State.pendingClaim && pMe.hand.length % 3 === 2;
+      // 己方手牌 & 智能听牌角标（旁观模式下南位 AI 明牌展示，不响应真人点击）
+      const myTurn = !isSpec && State.phase === 'playing' && !State.inputLocked && State.turn === mySeat && !State.pendingClaim && pMe.hand.length % 3 === 2;
       const tingMap = new Map();
       if (myTurn) {
         const checked = new Set();
@@ -13331,11 +13853,12 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
       const hand0El = document.getElementById('hand0');
       hand0El.innerHTML = pMe.hand.map((t, idx) => {
-        const isDrawn = Boolean(myTurn && pMe.lastDrawn && idx === pMe.hand.length - 1 && t === pMe.lastDrawn);
-        const isSel = State.selectedIdx === idx;
-        const isAdv = State.advisorTile === t;
+        const isDrawn = Boolean((myTurn || (isSpec && State.phase === 'playing' && State.turn === 0)) && pMe.lastDrawn && idx === pMe.hand.length - 1 && t === pMe.lastDrawn);
+        const isSel = !isSpec && State.selectedIdx === idx;
+        const isAdv = !isSpec && State.advisorTile === t;
         const hasTing = tingMap.has(t);
-        return `<div class="tile tile-hand ${isSel ? 'sel' : ''} ${isDrawn ? 'drawn' : ''} ${isAdv ? 'adv-pick' : ''}" onclick="Game.onTileClick(${idx})">
+        const clickAttr = isSpec ? '' : `onclick="Game.onTileClick(${idx})"`;
+        return `<div class="tile tile-hand ${isSel ? 'sel' : ''} ${isDrawn ? 'drawn' : ''} ${isAdv ? 'adv-pick' : ''}" ${clickAttr}>
           ${getTileSVG(t, false)}
           ${hasTing ? '<span class="tag-ting">听</span>' : ''}
           ${isDrawn ? '<span class="tag-drawn">摸</span>' : ''}
@@ -13343,23 +13866,23 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         </div>`;
       }).join('');
 
-      // 听牌预览气泡 & v2.5 听牌呼吸金光
+      // 听牌预览气泡 & v2.5 听牌呼吸金光（旁观模式关闭）
       const tingTip = document.getElementById('tingTip');
-      const waitingTing = (!myTurn && State.phase === 'playing' && pMe.hand.length % 3 === 1)
+      const waitingTing = (!isSpec && !myTurn && State.phase === 'playing' && pMe.hand.length % 3 === 1)
         ? Rules.getListening(mySeat, pMe.hand)
         : [];
-      const isTingGlow = State.phase === 'playing' && (myTurn ? tingMap.size > 0 : waitingTing.length > 0);
+      const isTingGlow = !isSpec && State.phase === 'playing' && (myTurn ? tingMap.size > 0 : waitingTing.length > 0);
       hand0El.classList.toggle('ting-glow', isTingGlow);
       const compassEl = document.getElementById('compassBox');
       if (compassEl) compassEl.classList.toggle('ting-glow', isTingGlow);
 
-      if (myTurn && State.selectedIdx >= 0 && pMe.hand[State.selectedIdx] && tingMap.has(pMe.hand[State.selectedIdx])) {
+      if (!isSpec && myTurn && State.selectedIdx >= 0 && pMe.hand[State.selectedIdx] && tingMap.has(pMe.hand[State.selectedIdx])) {
         const waits = tingMap.get(pMe.hand[State.selectedIdx]);
         const sum = waits.reduce((s, w) => s + w.rem, 0);
         tingTip.innerHTML = `🎯 打出 <b>${pMe.hand[State.selectedIdx]}</b> 后听（余 ${sum} 张）：` +
           waits.map(w => `<span class="ting-wait-chip">${w.tile}×${w.rem}</span>`).join(' ');
         tingTip.classList.add('show');
-      } else if (waitingTing.length > 0) {
+      } else if (!isSpec && waitingTing.length > 0) {
         const sum = waitingTing.reduce((s, w) => s + w.rem, 0);
         tingTip.innerHTML = `✨ 听牌中（余 ${sum} 张）：` + waitingTing.map(w => `<b style="color:var(--gold-hi);">${w.tile}×${w.rem}</b>`).join(' ');
         tingTip.classList.add('show');
@@ -13367,7 +13890,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         tingTip.classList.remove('show');
       }
 
-      if (!State.advisorTile) document.getElementById('advisorTip').classList.remove('show');
+      if (!State.advisorTile || isSpec) document.getElementById('advisorTip').classList.remove('show');
 
       // 操作按钮栏 & 联机表情条显隐（关闭发表情时仅隐藏己方发送栏，仍接收他人表情）
       this.renderActionBar(myTurn);
@@ -13384,7 +13907,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       let isHero = false;
       const mySeat = Net.mySeat;
       const cl = State.pendingClaim;
-      if (cl && !State.inputLocked && (cl.targetSeat === undefined || cl.targetSeat === mySeat)) {
+      if (cl && !Game.isSpectating() && !State.inputLocked && (cl.targetSeat === undefined || cl.targetSeat === mySeat)) {
         isHero = true;
         // 左侧直接展示目标牌微缩 SVG 预览
         btns.push(`
@@ -13399,7 +13922,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           btns.push(`<button class="act-btn act-pong" onclick="Game.humanClaim('pong')">碰</button>`);
         }
         btns.push(`<button class="act-btn-pass" onclick="Game.humanClaim('pass')">过</button>`);
-      } else if (myTurn) {
+      } else if (myTurn && !Game.isSpectating()) {
         const pMe = State.players[mySeat];
         const canZimo = Rules.canWin(mySeat, null, { isZimo: true });
         const anGangs = Game.findAnGangTiles(mySeat);
@@ -13428,7 +13951,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           btns.push(`<button class="btn" onclick="Game.showAdvisor()">💡 军师提示</button>`);
         }
       } else if (State.phase === 'ended' && State.resultReady) {
-        let nextLabel = Net.mode === 'guest' ? '等待房主开启下一局' : '下一局';
+        let nextLabel = Net.mode === 'guest' ? '等待房主开启下一局' : (Game.isSpectating() ? '下一局旁观' : '下一局');
         if (Game.isSeriesFinished()) {
           if (State.matchMode === 'tournament') nextLabel = '🏆 查看争霸赛总榜';
           else if (State.matchMode === 'elimination') nextLabel = '🏆 查看淘汰赛总榜';
@@ -13436,6 +13959,9 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
         btns.push(`<button class="btn btn-gold" style="padding:7px 22px;font-size:1.02em;" onclick="Game.nextRoundFromResult()">${nextLabel}</button>`);
         btns.push(`<button class="btn" onclick="UI.openModal('resultModal')">查看结算</button>`);
+        if (Game.isSpectating()) {
+          btns.push(`<button class="btn" onclick="Game.openSpectateSetup(State.spectateCount)">更换阵容</button>`);
+        }
       }
       bar.innerHTML = btns.join('');
       bar.classList.toggle('show', btns.length > 0);
@@ -13472,14 +13998,20 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         const zimoDesc = active.length === 2
           ? `自摸，由 ${Net.getSeatName(active.find(x => x !== b0.wIdx))} 支付`
           : (active.length === 3 ? '自摸通吃两家' : '自摸通吃三家');
+        const isSpec = Game.isSpectating();
         const myDelta = info.delta[mySeat] || 0;
         const winDelta = info.delta[b0.wIdx] || 0;
-        const isMeWinner = info.breakdowns.some(b => b.wIdx === mySeat);
+        const isMeWinner = !isSpec && info.breakdowns.some(b => b.wIdx === mySeat);
         const winnerSub = info.breakdowns.length > 1
           ? info.breakdowns.map(b => `${Net.getSeatShort(b.wIdx)} 赢 +${info.delta[b.wIdx] || 0}分`).join(' · ')
           : `${Net.getSeatShort(b0.wIdx)} 赢 +${winDelta}分`;
         let heroCap = '', heroNum = '', heroCls = 'win', heroSub = '';
-        if (isMeWinner && myDelta > 0) {
+        if (isSpec) {
+          heroCap = info.isMulti ? '旁观战报 · 一炮多响' : `本局胜者 · ${Net.getSeatShort(b0.wIdx)}`;
+          heroNum = `+${winDelta}分`;
+          heroCls = 'win';
+          heroSub = info.isMulti ? winnerSub : info.heroFan;
+        } else if (isMeWinner && myDelta > 0) {
           heroCap = '本局大胜 · 我的赢分';
           heroNum = `+${myDelta}分`;
           heroCls = 'win';
@@ -13519,12 +14051,13 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }).join('');
       }
 
+      const isSpecMode = Game.isSpectating();
       const scoreColTitle = State.matchMode === 'elimination' ? '剩余筹码' : '累计总分';
       document.getElementById('resTable').innerHTML = `
         <tr><th>玩家</th><th>本局盈亏</th><th>${scoreColTitle}</th><th>硬花</th></tr>
         ${active.map(i => {
           const p = State.players[i];
-          const isMe = i === mySeat;
+          const isMe = !isSpecMode && i === mySeat;
           const dispName = Net.getSeatName(i);
           const meTag = (isMe && Net.isOnline() && dispName !== '我') ? '<span class="res-me-tag">我</span>' : '';
           return `
@@ -13558,7 +14091,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         </div>`;
       }).join('');
 
-      let nextLabel = Net.mode === 'guest' ? '等待房主开启下一局' : '开始下一局';
+      let nextLabel = Net.mode === 'guest' ? '等待房主开启下一局' : (isSpecMode ? '下一局旁观' : '开始下一局');
       if (Game.isSeriesFinished()) {
         if (State.matchMode === 'tournament') nextLabel = '🏆 查看争霸赛总榜';
         else if (State.matchMode === 'elimination') nextLabel = '🏆 查看淘汰赛总榜';
@@ -13569,7 +14102,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       // v3.9 所有单机模式：在苏州新志上方展示本局「雀神建议吻合率」（出牌落入 hard AI 前三选比例）
       const godBox = document.getElementById('resGodRate');
       if (godBox) {
-        const isSingle = !Net.isOnline() && State.matchMode !== 'online';
+        const isSingle = !isSpecMode && !Net.isOnline() && State.matchMode !== 'online';
         const ge = info.godEval || (isSingle ? State.roundGodEval : null);
         if (isSingle && ge) {
           const total = Number(ge.total) || 0;
@@ -13745,7 +14278,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
   /* 快捷键支持（H胡 / P碰 / G杠 / Esc过） */
   window.addEventListener('keydown', e => {
-    if (State.phase !== 'playing' || State.inputLocked) return;
+    if (Game.isSpectating() || State.phase !== 'playing' || State.inputLocked) return;
     const k = e.key.toLowerCase();
     const mySeat = Net.mySeat;
     if (State.pendingClaim && (State.pendingClaim.targetSeat === undefined || State.pendingClaim.targetSeat === mySeat)) {
