@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>苏州麻将 v5.0</title>
+  <title>苏州麻将 v5.2</title>
   <!-- 零外部首屏请求：纯系统宋/楷体瞬时首屏渲染；PeerJS 联机库仅在点击联机时按需动态加载 -->
   <style>
     :root {
@@ -4345,7 +4345,7 @@
     }
     .chip-ov.show { opacity: 1; pointer-events: auto; cursor: pointer; }
     .coin-3d {
-      position: fixed; width: 26px; height: 26px; border-radius: 50%;
+      position: absolute; width: 26px; height: 26px; border-radius: 50%;
       background: radial-gradient(circle at 32% 28%, #fffbeb 0%, #fde047 28%, #d97706 72%, #78350f 100%);
       border: 2px dashed #fef08a;
       box-shadow: 0 4px 0 #78350f, 0 7px 12px rgba(0,0,0,0.55), inset 0 1px 2px #fff;
@@ -4353,16 +4353,17 @@
       pointer-events: none; will-change: transform, opacity; z-index: 213;
     }
     .coin-trail {
-      position: fixed; width: 10px; height: 10px; border-radius: 50%;
+      position: absolute; width: 10px; height: 10px; border-radius: 50%;
       background: radial-gradient(circle, rgba(254,240,138,0.85), transparent 72%);
       pointer-events: none; z-index: 212;
     }
     .chip-delta-pop {
-      position: fixed; font-size: 18px; font-weight: 900; pointer-events: none; z-index: 214;
+      position: absolute; font-size: 18px; font-weight: 900; pointer-events: none; z-index: 214;
       text-shadow: 0 2px 10px rgba(0,0,0,0.9), 0 0 12px rgba(0,0,0,0.7);
       padding: 2px 9px; border-radius: 999px; background: rgba(6, 20, 16, 0.78);
       border: 1px solid rgba(231,192,103,0.45);
       transform: translate(-50%, -100%);
+      white-space: nowrap;
     }
     .chip-delta-pop.pos { color: #fde047; border-color: #fde047; }
     .chip-delta-pop.neg { color: #fca5a5; border-color: #f87171; }
@@ -4918,6 +4919,440 @@
     .cl-trio-card { padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(249, 168, 212, 0.45); text-align: center; min-width: 112px; }
     .cl-rank-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 7px; }
     .cl-rank-row.is-me { border-color: #fde047; background: rgba(236, 72, 153, 0.22); }
+
+    /* ===== v5.1 新三大赛事弹窗与全部典礼/排名/筹码浮层：手机竖屏 & 微信强制横屏全面适配 ===== */
+    #arenaDrawModal .modal-box, #arenaResultModal .modal-box,
+    #team2v2DrawModal .modal-box, #team2v2ResultModal .modal-box,
+    #cloneDrawModal .modal-box, #cloneResultModal .modal-box {
+      overflow-y: auto !important;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      max-height: 92dvh;
+      max-width: min(720px, 94vw);
+      box-sizing: border-box;
+    }
+
+    /* 手机端竖屏浏览器适配（≤ 640px，且非微信强制横屏） */
+    @media (max-width: 640px) {
+      body:not(.wx-force-landscape) #arenaDrawModal .modal-box,
+      body:not(.wx-force-landscape) #arenaResultModal .modal-box,
+      body:not(.wx-force-landscape) #team2v2DrawModal .modal-box,
+      body:not(.wx-force-landscape) #team2v2ResultModal .modal-box,
+      body:not(.wx-force-landscape) #cloneDrawModal .modal-box,
+      body:not(.wx-force-landscape) #cloneResultModal .modal-box {
+        width: 94vw !important;
+        max-width: 94vw !important;
+        max-height: 88dvh !important;
+        padding: 14px 12px !important;
+      }
+      body:not(.wx-force-landscape) .arena-cer-title,
+      body:not(.wx-force-landscape) .t2-cer-title,
+      body:not(.wx-force-landscape) .cl-cer-title {
+        font-size: 24px; letter-spacing: 3px; padding-left: 3px; margin-top: 4px;
+      }
+      body:not(.wx-force-landscape) .arena-draw-track {
+        grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 10px 0;
+      }
+      body:not(.wx-force-landscape) .arena-draw-slot {
+        min-height: 112px; padding: 8px 6px;
+      }
+      body:not(.wx-force-landscape) .arena-draw-slot.boss {
+        grid-column: span 2; min-height: 104px;
+      }
+      body:not(.wx-force-landscape) .arena-slot-av { width: 42px; height: 42px; margin: 4px 0 3px; }
+      body:not(.wx-force-landscape) .t2-draw-grid { grid-template-columns: 1fr; gap: 7px; margin: 10px 0; }
+      body:not(.wx-force-landscape) .t2-team-card { padding: 10px 8px; }
+      body:not(.wx-force-landscape) .t2-pair-row { gap: 10px; margin-top: 6px; }
+      body:not(.wx-force-landscape) .t2-member { min-width: 68px; }
+      body:not(.wx-force-landscape) .t2-member-av { width: 46px; height: 46px; }
+      body:not(.wx-force-landscape) .cl-pool-row { gap: 7px; margin: 10px 0 8px; }
+      body:not(.wx-force-landscape) .cl-pool-item { width: calc(50% - 6px); padding: 8px 6px; }
+      body:not(.wx-force-landscape) .cl-pool-av { width: 44px; height: 44px; margin-bottom: 4px; }
+      body:not(.wx-force-landscape) .cl-trio-preview { gap: 7px; margin: 8px 0; }
+      body:not(.wx-force-landscape) .cl-trio-card { min-width: 0; flex: 1 1 28%; padding: 7px 6px; }
+      body:not(.wx-force-landscape) .award-ov { padding: 12px 10px; overflow-y: auto; }
+      body:not(.wx-force-landscape) .award-podium { gap: 8px; width: 96vw; }
+      body:not(.wx-force-landscape) .award-slot { width: calc(50% - 6px); padding: 10px 8px; }
+      body:not(.wx-force-landscape) .award-slot.p1 { width: 100%; order: 0; padding: 12px 10px; }
+      body:not(.wx-force-landscape) .award-slot.p2 { order: 1; }
+      body:not(.wx-force-landscape) .award-slot.p3 { order: 2; }
+      body:not(.wx-force-landscape) .award-slot.p4 { order: 3; width: 100%; }
+      body:not(.wx-force-landscape) .rank-ov { padding: 12px 10px; }
+      body:not(.wx-force-landscape) .rank-ov-track { width: 94vw; }
+      body:not(.wx-force-landscape) .rank-ov-row { padding: 6px 10px; gap: 8px; }
+      body:not(.wx-force-landscape) .rank-ov-score { font-size: 15px; min-width: 60px; }
+      body:not(.wx-force-landscape) .ceremony-ov { padding: 12px 10px; }
+    }
+
+    /* 微信强制横屏（body.wx-force-landscape）深度紧凑适配：舞台逻辑高度约 360–414px */
+    body.wx-force-landscape #arenaDrawModal .modal-box,
+    body.wx-force-landscape #arenaResultModal .modal-box,
+    body.wx-force-landscape #team2v2DrawModal .modal-box,
+    body.wx-force-landscape #team2v2ResultModal .modal-box,
+    body.wx-force-landscape #cloneDrawModal .modal-box,
+    body.wx-force-landscape #cloneResultModal .modal-box {
+      max-height: calc(var(--wx-stage-h, 100vw) - 14px) !important;
+      max-width: min(740px, calc(var(--wx-stage-w, 100vh) - 24px)) !important;
+      padding: 10px 14px !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    body.wx-force-landscape .arena-cer-badge,
+    body.wx-force-landscape .t2-cer-badge,
+    body.wx-force-landscape .cl-cer-badge {
+      font-size: 10px; letter-spacing: 2px; padding: 2px 10px;
+    }
+    body.wx-force-landscape .arena-cer-title,
+    body.wx-force-landscape .t2-cer-title,
+    body.wx-force-landscape .cl-cer-title {
+      font-size: 20px; letter-spacing: 4px; padding-left: 4px; margin-top: 2px;
+    }
+    /* 姑苏擂台赛 5 关单行横排，一屏完整展示 + 按钮直接可见 */
+    body.wx-force-landscape .arena-draw-track {
+      grid-template-columns: repeat(5, 1fr) !important;
+      gap: 6px; margin: 8px 0;
+    }
+    body.wx-force-landscape .arena-draw-slot {
+      min-height: 112px !important; padding: 6px 4px; grid-column: auto !important;
+    }
+    body.wx-force-landscape .arena-slot-av {
+      width: 38px; height: 38px; margin: 4px 0 3px; font-size: 15px;
+    }
+    body.wx-force-landscape .arena-slot-diff { font-size: 9px; padding: 1px 5px; margin-top: 2px; }
+    body.wx-force-landscape .arena-crown-row { gap: 6px; margin: 8px 0; }
+    body.wx-force-landscape .arena-mini-cleared { padding: 4px 6px; min-width: 66px; font-size: 10px; }
+    body.wx-force-landscape .arena-mini-cleared .av { width: 28px; height: 28px; }
+    body.wx-force-landscape #arenaProgBar { padding: 3px 8px; font-size: 10px; gap: 4px; }
+    body.wx-force-landscape .ap-node { padding: 2px 5px; gap: 3px; }
+    body.wx-force-landscape .ap-av { width: 18px; height: 18px; }
+
+    /* 姑苏双雄赛 2v2 左右横排，一屏完整展示 */
+    body.wx-force-landscape .t2-draw-grid {
+      grid-template-columns: 1fr auto 1fr !important;
+      gap: 8px; margin: 8px 0;
+    }
+    body.wx-force-landscape .t2-team-card { padding: 8px 8px; }
+    body.wx-force-landscape .t2-pair-row { gap: 10px; margin-top: 6px; }
+    body.wx-force-landscape .t2-member { min-width: 62px; gap: 3px; }
+    body.wx-force-landscape .t2-member-av { width: 40px; height: 40px; font-size: 16px; }
+    body.wx-force-landscape .t2-vs-badge { font-size: 19px; }
+    body.wx-force-landscape #team2v2BenchNote { margin-bottom: 5px !important; font-size: 0.76em !important; }
+    body.wx-force-landscape #team2v2Bar { padding: 3px 10px; font-size: 10.5px; gap: 6px; }
+    body.wx-force-landscape .t2-av { width: 20px; height: 20px; }
+    body.wx-force-landscape .t2-score { font-size: 13px; min-width: 32px; }
+
+    /* 姑苏克隆赛 4 选 1 单行横排 + 三影横排，一屏完整展示 */
+    body.wx-force-landscape .cl-pool-row {
+      flex-wrap: nowrap; gap: 8px; margin: 8px 0 6px;
+    }
+    body.wx-force-landscape .cl-pool-item { width: 112px; padding: 6px 5px; }
+    body.wx-force-landscape .cl-pool-av { width: 36px; height: 36px; margin-bottom: 3px; }
+    body.wx-force-landscape .cl-trio-preview { flex-wrap: nowrap; gap: 8px; margin: 6px 0; }
+    body.wx-force-landscape .cl-trio-card { padding: 5px 10px; min-width: 96px; }
+    body.wx-force-landscape .cl-rank-row { padding: 5px 10px; margin-bottom: 5px; }
+    body.wx-force-landscape #cloneBar { padding: 3px 10px; font-size: 10.5px; gap: 6px; }
+    body.wx-force-landscape .cl-av { width: 20px; height: 20px; }
+
+    /* 赛事开场 / 决胜局 / 赛点局典礼（微信强制横屏） */
+    body.wx-force-landscape .ceremony-ov { padding: 8px 14px; }
+    body.wx-force-landscape .cer-roster { gap: 12px; margin-bottom: 10px; }
+    body.wx-force-landscape .cer-char-av { width: 46px; height: 46px; border-radius: 10px; }
+    body.wx-force-landscape .cer-char-name { font-size: 11px; }
+    body.wx-force-landscape .cer-char-sub { font-size: 10px; }
+    body.wx-force-landscape .cer-banner-box { width: min(540px, 88%); min-height: 76px; padding: 10px 18px; }
+    body.wx-force-landscape .cer-flag-emblem { font-size: 10.5px; letter-spacing: 3px; margin-bottom: 2px; }
+    body.wx-force-landscape .cer-title { font-size: 26px; letter-spacing: 4px; }
+    body.wx-force-landscape .cer-subtitle { font-size: 11px; margin-top: 3px; }
+    body.wx-force-landscape .cer-skip { right: 12px; bottom: 8px; padding: 4px 10px; font-size: 10.5px; }
+
+    /* 赛事闭幕颁奖典礼（微信强制横屏） */
+    body.wx-force-landscape .award-ov { padding: 8px 14px; overflow-y: auto; }
+    body.wx-force-landscape .award-ov-head { margin-bottom: 8px; }
+    body.wx-force-landscape .award-ov-title { font-size: 23px; letter-spacing: 4px; }
+    body.wx-force-landscape .award-podium {
+      flex-wrap: nowrap; gap: 10px; width: min(640px, 94%);
+    }
+    body.wx-force-landscape .award-slot { width: 132px; padding: 7px 6px; gap: 3px; border-radius: 11px; }
+    body.wx-force-landscape .award-slot.p1 { width: 150px; padding: 9px 8px; }
+    body.wx-force-landscape .award-slot.p4 { width: 118px; }
+    body.wx-force-landscape .award-slot .avatar { width: 38px !important; height: 38px !important; }
+    body.wx-force-landscape .award-slot.p1 .avatar { width: 46px !important; height: 46px !important; }
+
+    /* 每局积分实时争夺 / 双雄阵营争夺动画（微信强制横屏） */
+    body.wx-force-landscape .rank-ov { padding: 8px 14px; }
+    body.wx-force-landscape .rank-ov-head { margin-bottom: 6px; }
+    body.wx-force-landscape .rank-ov-title { font-size: 23px; letter-spacing: 4px; }
+    body.wx-force-landscape .rank-ov-sub { font-size: 11px; margin-top: 2px; }
+    body.wx-force-landscape .rank-ov-track { width: min(520px, 88%); height: 216px !important; }
+    body.wx-force-landscape .rank-ov-row { height: 48px !important; padding: 4px 10px; gap: 8px; border-radius: 10px; }
+    body.wx-force-landscape .rank-ov-row .avatar { width: 32px !important; height: 32px !important; }
+    body.wx-force-landscape .rank-ov-num { width: 26px; height: 26px; font-size: 13px; border-radius: 7px; }
+    body.wx-force-landscape .rank-ov-name { font-size: 12px; }
+    body.wx-force-landscape .rank-ov-meta { font-size: 10px; margin-top: 0; }
+    body.wx-force-landscape .rank-ov-delta { font-size: 11px; padding: 1px 7px; }
+    body.wx-force-landscape .rank-ov-score { font-size: 14px; min-width: 58px; }
+    body.wx-force-landscape .rank-ov-crown { font-size: 16px; top: -9px; right: 10px; }
+    body.wx-force-landscape .rank-ov-card { max-width: min(480px, 88%) !important; padding: 10px 14px !important; }
+    body.wx-force-landscape .rank-ov-card .rank-ov-track { height: 118px !important; }
+
+    /* 连胡 / 终结 / 一雪前耻 荣誉播报 & 筹码金币尺寸（微信强制横屏） */
+    body.wx-force-landscape .honor-banner { width: min(460px, 86%); padding: 11px 18px; gap: 11px; }
+    body.wx-force-landscape .honor-title { font-size: 25px; letter-spacing: 3px; }
+    body.wx-force-landscape .honor-av { width: 46px; height: 46px; }
+    body.wx-force-landscape .honor-av.victim { width: 38px; height: 38px; }
+    body.wx-force-landscape .honor-desc { font-size: 11.5px; margin-top: 3px; }
+    body.wx-force-landscape .coin-3d { width: 20px; height: 20px; font-size: 9px; border-width: 1.5px; }
+    body.wx-force-landscape .chip-delta-pop { font-size: 13.5px; padding: 1px 7px; }
+
+    /* ===== v5.2 全图鉴视觉升级样式（.cx-* 独立命名空间，适配深浅双主题与微信横屏） ===== */
+    .cx-hero {
+      display: flex; align-items: center; gap: 13px; flex-wrap: wrap;
+      padding: 12px 14px; border-radius: 13px;
+      background: var(--surface-grad); border: 1px solid var(--border-soft);
+      margin-bottom: 10px;
+    }
+    .cx-guide-av {
+      width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+      border: 2px solid var(--gold-hi); box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .cx-hero-text { flex: 1; min-width: 190px; text-align: left; }
+    .cx-hero-kicker { font-family: var(--font-table); font-size: 1.06em; font-weight: 900; color: var(--gold-hi); letter-spacing: 0.8px; }
+    .cx-hero-desc { font-family: var(--font-chat); font-size: 12px; color: var(--text-soft); margin-top: 3px; line-height: 1.48; }
+    .cx-kpi-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .cx-kpi {
+      padding: 5px 9px; border-radius: 9px; text-align: center;
+      background: var(--surface-1); border: 1px solid var(--border-subtle); min-width: 60px;
+    }
+    .cx-kpi-num { font-family: var(--font-chat); font-size: 14.5px; font-weight: 900; color: var(--gold-hi); line-height: 1.15; }
+    .cx-kpi-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .cx-toc {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      padding: 7px 9px; border-radius: 10px;
+      background: var(--surface-soft); border: 1px solid var(--border-subtle);
+      margin-bottom: 12px;
+    }
+    .cx-toc-btn {
+      appearance: none; cursor: pointer; font-family: var(--font-chat);
+      font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-1); color: var(--text-soft);
+      border: 1px solid var(--border-subtle); transition: all 0.14s;
+    }
+    .cx-toc-btn:hover { background: var(--gold-hi); color: #261400; border-color: var(--gold-hi); }
+    .cx-sec { margin-top: 16px; }
+    .cx-sec:first-of-type { margin-top: 4px; }
+    .cx-sec-hd {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 6px; margin-bottom: 9px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .cx-sec-title {
+      font-family: var(--font-table); font-size: 1.04em; font-weight: 900; color: var(--gold-hi);
+      padding-left: 8px; border-left: 3.5px solid var(--gold-hi);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .cx-sec-cnt {
+      font-family: var(--font-chat); font-size: 11px; font-weight: 800; padding: 2px 8px;
+      border-radius: 999px; background: rgba(217, 167, 74, 0.16); color: var(--gold-hi);
+      border: 1px solid var(--border-soft); white-space: nowrap;
+    }
+    .cx-chip {
+      font-family: var(--font-chat); font-size: 10.5px; font-weight: 700; padding: 1px 7px;
+      border-radius: 5px; background: var(--surface-2); color: var(--text-soft);
+      border: 1px solid var(--border-subtle); white-space: nowrap;
+    }
+    .cx-chip.gold { background: rgba(217, 167, 74, 0.2); color: var(--gold-hi); border-color: var(--border-soft); }
+    .cx-chip.jade { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
+    .cx-status {
+      font-family: var(--font-chat); font-size: 10.5px; font-weight: 800; padding: 2px 8px;
+      border-radius: 999px; white-space: nowrap;
+    }
+    .cx-status.op { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45); }
+    .cx-status.build { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.48); }
+    .cx-status.plan { background: rgba(96, 165, 250, 0.18); color: #bfdbfe; border: 1px solid rgba(96, 165, 250, 0.45); }
+    .cx-dist-box {
+      background: var(--surface-1); border: 1px solid var(--border-subtle);
+      border-radius: 10px; padding: 8px 11px; margin-bottom: 9px;
+    }
+    .cx-pop-bar {
+      display: flex; height: 9px; border-radius: 999px; overflow: hidden; margin: 5px 0 6px;
+      background: var(--surface-2); gap: 2px;
+    }
+    .cx-pop-seg { height: 100%; border-radius: 999px; }
+    .cx-pop-leg { display: flex; flex-wrap: wrap; gap: 9px; font-family: var(--font-chat); font-size: 11px; color: var(--text-soft); }
+    .cx-leg-it { display: inline-flex; align-items: center; gap: 4px; }
+    .cx-leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .cx-split-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 9px; }
+    .cx-grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 8px; }
+    .cx-grid-4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+    .cx-grid-wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 9px; }
+    .cx-list { display: flex; flex-direction: column; gap: 9px; }
+    .cx-card {
+      background: var(--surface-1); border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 10px 12px; text-align: left;
+      display: flex; flex-direction: column; gap: 6px;
+      position: relative; overflow: hidden;
+    }
+    .cx-card.accent::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--ac, var(--gold));
+    }
+    .cx-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .cx-card-title { font-family: var(--font-table); font-size: 0.98em; font-weight: 900; color: var(--text-strong); }
+    .cx-card-desc { font-family: var(--font-chat); font-size: 12px; color: var(--text-soft); line-height: 1.5; }
+    .cx-card-meta { font-family: var(--font-chat); font-size: 11px; color: var(--muted); }
+    .cx-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .cx-name-chip {
+      font-family: var(--font-chat); padding: 2px 8px; border-radius: 6px;
+      font-size: 11.5px; font-weight: 700;
+      background: var(--surface-2); color: var(--text-strong); border: 1px solid var(--border-subtle);
+    }
+    .cx-water-pill {
+      font-family: var(--font-chat); padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.42); color: #bae6fd;
+    }
+    .cx-kv-list { display: flex; flex-direction: column; gap: 5px; }
+    .cx-kv { display: grid; grid-template-columns: 68px 1fr; gap: 7px; align-items: baseline; font-family: var(--font-chat); font-size: 11.5px; line-height: 1.48; }
+    .cx-k { color: var(--muted); font-weight: 700; }
+    .cx-v { color: var(--text-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .cx-scale-pill {
+      display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 6px;
+      background: var(--surface-2); border: 1px solid var(--border-subtle);
+      color: var(--text-strong); font-weight: 700; font-size: 11px;
+    }
+    .cx-scale-pill.hi { background: rgba(217, 167, 74, 0.16); border-color: var(--border-soft); color: var(--gold-hi); }
+    .cx-xfer {
+      display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 5px;
+      font-family: var(--font-chat); font-size: 10.5px; font-weight: 800;
+      color: var(--lt, #fff); background: var(--lc, #78BA25);
+    }
+    /* 地铁 & 有轨电车 */
+    .cx-metro-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 8px; }
+    .cx-metro-card {
+      background: var(--surface-1); border: 1px solid var(--border-subtle);
+      border-radius: 11px; padding: 9px 11px; display: flex; flex-direction: column; gap: 7px;
+      position: relative; overflow: hidden;
+    }
+    .cx-metro-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4.5px; background: var(--lc, #78BA25); }
+    .cx-line-badge {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
+      background: var(--lc, #78BA25); color: var(--lt, #fff);
+      font-family: var(--font-chat); font-size: 11.5px; font-weight: 900;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .cx-metro-route { display: flex; align-items: center; gap: 5px; font-family: var(--font-chat); font-size: 12px; font-weight: 700; color: var(--text-strong); }
+    .cx-metro-end { white-space: nowrap; }
+    .cx-metro-via {
+      white-space: nowrap; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border-subtle); color: var(--text-soft);
+    }
+    .cx-metro-bar { flex: 1; min-width: 12px; height: 3px; border-radius: 999px; background: var(--lc, #78BA25); opacity: 0.82; }
+    .cx-tram-grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 9px; }
+    @media (max-width: 640px) { .cx-tram-grid { grid-template-columns: 1fr; } }
+    .cx-tram-svg { width: 100%; height: 64px; display: block; }
+    .cx-tram-lbl { font-size: 11.5px; font-weight: 800; fill: var(--text-strong); font-family: var(--font-chat); }
+    /* 客运站 & 铁路站点图 & 动车所 & 高速 */
+    .cx-station-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 9px; }
+    @media (max-width: 600px) { .cx-station-grid { grid-template-columns: 1fr; } }
+    .cx-speed-badge {
+      font-family: var(--font-chat); font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 6px;
+      background: linear-gradient(135deg, rgba(217,167,74,0.24), rgba(180,83,9,0.24));
+      border: 1px solid var(--border-soft); color: var(--gold-hi);
+    }
+    .cx-rail-track { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 0; padding: 3px 0 1px; }
+    .cx-rail-stop { display: flex; align-items: center; }
+    .cx-stop-node {
+      display: inline-flex; flex-direction: column; align-items: center;
+      padding: 3px 8px; border-radius: 7px; background: var(--surface-soft);
+      border: 1.5px solid var(--gold); font-family: var(--font-chat); font-size: 11.5px; font-weight: 800; color: var(--text-strong);
+    }
+    .cx-stop-node.bound { border-style: dashed; border-color: var(--muted); background: transparent; color: var(--muted); font-weight: 600; font-size: 10.5px; }
+    .cx-stop-node.plan { border-style: dashed; border-color: #60a5fa; }
+    .cx-stop-sub { font-size: 9.5px; font-weight: 600; color: var(--muted); }
+    .cx-stop-conn { width: 18px; height: 2px; background: var(--border-soft); flex-shrink: 0; }
+    .cx-stop-conn.dashed { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 8px); }
+    .cx-depot {
+      background: var(--surface-grad); border: 1px solid var(--border-soft);
+      border-radius: 12px; padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .cx-depot-box {
+      padding: 7px 14px; border-radius: 9px; text-align: center;
+      background: var(--surface-1); border: 1px solid var(--border-soft); min-width: 98px;
+    }
+    .cx-depot-val { font-family: var(--font-chat); font-size: 18px; font-weight: 900; color: var(--gold-hi); }
+    .cx-hwy-shield {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
+      background: linear-gradient(180deg, #15803d, #166534);
+      border: 1.5px solid #86efac; color: #f0fdf4; font-family: var(--font-chat); font-size: 11.5px; font-weight: 900;
+    }
+    .cx-hwy-flow { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 3px; }
+    .cx-hwy-node {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
+      font-family: var(--font-chat); font-size: 11px; font-weight: 700;
+      background: var(--surface-2); color: var(--text-strong); border: 1px solid var(--border-subtle);
+    }
+    .cx-hwy-node.hub { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .cx-hwy-node.svc { background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.48); color: #a7f3d0; }
+    .cx-hwy-node.bound { background: transparent; border-style: dashed; border-color: var(--muted); color: var(--muted); font-weight: 600; }
+    .cx-hub-plaque {
+      background: var(--surface-grad); border: 1.5px solid var(--border-soft);
+      border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 11px;
+    }
+    .cx-hub-icon {
+      width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+      background: rgba(217, 167, 74, 0.2); border: 1px solid var(--gold);
+      display: grid; place-items: center; font-size: 18px;
+    }
+    /* 文保名人 / 奥运冠军 / 摩天楼天际线 / 老字号匾额 */
+    .cx-figure-card {
+      background: var(--surface-1); border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; text-align: left;
+    }
+    .cx-era-seal {
+      writing-mode: vertical-rl; text-orientation: upright; padding: 4px 3px; border-radius: 5px; flex-shrink: 0;
+      background: rgba(185, 28, 28, 0.22); border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fca5a5; font-family: var(--font-table); font-size: 10.5px; font-weight: 900;
+    }
+    .cx-champ-card {
+      background: var(--surface-grad); border: 1px solid var(--border-soft);
+      border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .cx-sky-row {
+      display: grid; grid-template-columns: 36px 162px 1fr 116px; gap: 8px; align-items: center;
+      padding: 6px 10px; border-radius: 9px; background: var(--surface-1); border: 1px solid var(--border-subtle);
+      font-family: var(--font-chat); font-size: 11.5px;
+    }
+    @media (max-width: 640px) {
+      .cx-sky-row { grid-template-columns: 28px 1fr 58px; gap: 5px; }
+      .cx-sky-loc { display: none; }
+    }
+    .cx-sky-bar-bg { flex: 1; height: 9px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .cx-sky-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #b45309, #f59e0b, #fde047); }
+    .cx-agri-tile {
+      padding: 8px 10px; border-radius: 9px; text-align: center;
+      background: var(--surface-1); border: 1px solid var(--border-subtle);
+      border-top: 2.5px solid #10b981; font-weight: 800; font-size: 12.5px; color: var(--text-strong);
+    }
+    .cx-brand-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; }
+    .cx-brand-plaque {
+      padding: 9px 6px; border-radius: 9px; text-align: center;
+      background: linear-gradient(160deg, rgba(120, 53, 15, 0.28), rgba(24, 16, 8, 0.55));
+      border: 1.5px solid rgba(231, 192, 103, 0.45);
+    }
+    /* 浅色主题（拙政听雨）高对比适配 */
+    body.theme-zhuozheng .cx-chip.jade, body.theme-zhuozheng .cx-status.op { color: #047857; }
+    body.theme-zhuozheng .cx-status.build { color: #b45309; }
+    body.theme-zhuozheng .cx-status.plan { color: #1d4ed8; }
+    body.theme-zhuozheng .cx-hwy-node.hub, body.theme-zhuozheng .cx-water-pill { color: #0369a1; }
+    body.theme-zhuozheng .cx-hwy-node.svc { color: #047857; }
+    body.theme-zhuozheng .cx-era-seal { background: rgba(185, 28, 28, 0.1); color: #991b1b; }
+    body.theme-zhuozheng .cx-brand-plaque { background: linear-gradient(160deg, #fffbeb, #fef3c7); border-color: #b45309; }
+    /* 微信强制横屏图鉴紧凑适配 */
+    body.wx-force-landscape .cx-hero { padding: 8px 10px; gap: 9px; }
+    body.wx-force-landscape .cx-guide-av { width: 40px; height: 40px; }
+    body.wx-force-landscape .cx-toc { padding: 5px 7px; gap: 4px; margin-bottom: 8px; }
+    body.wx-force-landscape .cx-toc-btn { font-size: 10.5px; padding: 2px 7px; }
+    body.wx-force-landscape .cx-station-grid { grid-template-columns: repeat(2, 1fr); }
   </style>
 </head>
 <body>
@@ -4930,7 +5365,7 @@
     <div class="brand">
       <div class="seal-su">苏</div>
       <div class="brand-title">苏州麻将</div>
-      <span class="brand-tag">v5.0</span>
+      <span class="brand-tag">v5.2</span>
       <span id="onlineBadge" class="online-pill" onclick="UI.openModal('onlineModal')" title="点击打开联机大厅"></span>
     </div>
     <div class="top-ctrls">
@@ -5155,7 +5590,7 @@
           <div style="font-size:0.78em;color:var(--muted);">152 张正宗苏州规则 · 三摸四铳 · 滴零</div>
         </div>
       </div>
-      <span class="brand-tag">v5.0</span>
+      <span class="brand-tag">v5.2</span>
     </div>
     <div class="modal-body">
       <!-- 核心二选一：单机 / 联机（默认选中联机） -->
@@ -5462,7 +5897,7 @@
   </div>
 </div>
 
-<!-- 图鉴弹窗（含番型图鉴 / 书生说文保 / 阿婆话非遗 / 雀圣看苏州 / 渔夫聊风物 5 标签页） -->
+<!-- 图鉴弹窗（含番型图鉴 / 书生说文保 / 阿婆话非遗 / 雀圣看苏州 / 渔夫聊风物 / 老农望交通 6 标签页） -->
 <div id="codexModal" class="modal-mask" onclick="if(event.target===this)UI.closeModal('codexModal')">
   <div class="modal-box" style="max-width:860px;">
     <div class="modal-hdr">
@@ -5475,6 +5910,7 @@
       <button type="button" class="codex-tab" data-ctab="feiyi" onclick="UI.switchCodexTab('feiyi')">🧵 阿婆话非遗</button>
       <button type="button" class="codex-tab" data-ctab="suzhou" onclick="UI.switchCodexTab('suzhou')">🏙️ 雀圣看苏州</button>
       <button type="button" class="codex-tab" data-ctab="fengwu" onclick="UI.switchCodexTab('fengwu')">🎣 渔夫聊风物</button>
+      <button type="button" class="codex-tab" data-ctab="jiaotong" onclick="UI.switchCodexTab('jiaotong')">🚆 老农望交通</button>
     </div>
     <div class="modal-body" id="codexBody">
       <div id="codexGrid" class="codex-grid"></div>
@@ -6436,6 +6872,175 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     '老庆泰', '松鹤楼', '苏绣研究所', '东山茶厂', '李良济', '御窑', '子冈'
   ];
 
+  // v5.2 老农望交通（官方地铁标识色 + 10 大独立结构化栏目）
+  const METRO_COLORS = {
+    '1号线': { bg: '#78BA25', fg: '#ffffff' },
+    '2号线': { bg: '#ED3240', fg: '#ffffff' },
+    '3号线': { bg: '#F88211', fg: '#ffffff' },
+    '4号线': { bg: '#196FB0', fg: '#ffffff' },
+    '5号线': { bg: '#E63A9A', fg: '#ffffff' },
+    '6号线': { bg: '#29BAEE', fg: '#ffffff' },
+    '7号线': { bg: '#A77BCA', fg: '#ffffff' },
+    '8号线': { bg: '#A09200', fg: '#ffffff' },
+    '11号线': { bg: '#F1C6A7', fg: '#4a2511' },
+    '有轨电车1号线': { bg: '#009944', fg: '#ffffff' },
+    '有轨电车2号线': { bg: '#00A0E9', fg: '#ffffff' }
+  };
+  const SUZHOU_METRO = [
+    { line: '1号线', mode: '地下', train: '4B', from: '木渎', to: '钟南街' },
+    { line: '2号线', mode: '地下 / 高架', train: '5B', from: '骑河', to: '桑田岛' },
+    { line: '3号线', mode: '地下', train: '6B', from: '苏州新区火车站', to: '唯亭' },
+    { line: '4号线', mode: '地下', train: '6B', from: '龙道浜', via: '红庄（吴江界）', to: '同里' },
+    { line: '5号线', mode: '地下 / 地面', train: '6B', from: '太湖香山', to: '阳澄湖南' },
+    { line: '6号线', mode: '地下', train: '6B', from: '苏州新区火车站', to: '桑田岛' },
+    { line: '7号线', mode: '地下', train: '6B', from: '常楼', to: '木里' },
+    { line: '8号线', mode: '地下', train: '6B', from: '西津桥', to: '车坊' },
+    { line: '11号线', mode: '地下', train: '6B', from: '唯亭', via: '草鞋山（昆山界）', to: '花桥' }
+  ];
+  const RAIL_STATIONS = [
+    {
+      name: '苏州站', loc: '苏锦', status: '运营中', statusCls: 'op',
+      scales: [{ label: '现状', text: '12 站台面 · 约 54,000 m²' }],
+      nationalLines: ['京沪铁路沪宁段', '沪宁城际铁路'],
+      intercityScale: '暂无地方城际场', intercityLines: [],
+      transfers: ['2号线', '4号线']
+    },
+    {
+      name: '苏州北站', loc: '北河泾', status: '扩建中', statusCls: 'build',
+      scales: [
+        { label: '现状', text: '4 站台面 · 约 8,000 m²' },
+        { label: '扩建后', text: '12 站台面 · 约 176,500 m²', hi: true }
+      ],
+      nationalLines: ['京沪高速铁路', '通苏嘉甬高速铁路（扩建引入）'],
+      intercityScale: '在建 · 8 站台面',
+      intercityLines: ['如通苏湖城际铁路', '苏锡常城际铁路'],
+      transfers: ['2号线', '7号线']
+    },
+    {
+      name: '苏州园区站', loc: '跨塘', status: '运营中 · 城际在建', statusCls: 'build',
+      scales: [{ label: '现状', text: '2 站台面 · 约 6,000 m²' }],
+      nationalLines: ['沪宁城际铁路'],
+      intercityScale: '在建 · 2 站台面',
+      intercityLines: ['如通苏湖城际铁路'],
+      transfers: ['3号线', '8号线']
+    },
+    {
+      name: '苏州新区站', loc: '浒墅关', status: '运营中', statusCls: 'op',
+      scales: [{ label: '现状', text: '2 站台面 · 约 5,000 m²' }],
+      nationalLines: ['沪宁城际铁路'],
+      intercityScale: '暂无地方城际场', intercityLines: [],
+      transfers: ['2号线', '6号线', '有轨电车2号线']
+    },
+    {
+      name: '苏州东站', loc: '斜塘', status: '在建 · 地下站', statusCls: 'build',
+      scales: [{ label: '建成后', text: '4 站台面 · 约 248,000 m²', hi: true }],
+      nationalLines: ['通苏嘉甬高速铁路'],
+      intercityScale: '在建 · 3 站台面',
+      intercityLines: ['如通苏湖城际铁路', '苏淀沪城际铁路'],
+      transfers: ['2号线', '6号线']
+    }
+  ];
+  const TRUNK_RAILWAYS = [
+    {
+      name: '京沪铁路沪宁段', speed: '200 km/h', type: '双线客货', status: '运营中', statusCls: 'op',
+      stops: [
+        { name: '无锡界 / 硕放站', sub: '西北向', kind: 'bound' },
+        { name: '望亭站' }, { name: '浒墅关站' }, { name: '苏州西站' },
+        { name: '苏州站' }, { name: '外跨塘站' }, { name: '唯亭站' },
+        { name: '昆山界 / 昆山站', sub: '东向', kind: 'bound' }
+      ]
+    },
+    {
+      name: '沪宁城际铁路', speed: '300 km/h', type: '双线客运专线', status: '运营中', statusCls: 'op',
+      stops: [
+        { name: '无锡界 / 无锡新区站', sub: '西北向', kind: 'bound' },
+        { name: '苏州新区站' }, { name: '苏州站' }, { name: '苏州园区站' },
+        { name: '昆山界 / 阳澄湖站', sub: '东向', kind: 'bound' }
+      ]
+    },
+    {
+      name: '京沪高速铁路', speed: '350 km/h', type: '双线客运专线', status: '运营中', statusCls: 'op',
+      stops: [
+        { name: '无锡界 / 无锡东站', sub: '西北向', kind: 'bound' },
+        { name: '苏州北站' },
+        { name: '昆山界 / 昆山南站', sub: '东向', kind: 'bound' }
+      ]
+    },
+    {
+      name: '通苏嘉甬高速铁路', speed: '350 km/h', type: '双线客运专线', status: '在建', statusCls: 'build',
+      stops: [
+        { name: '常熟界 / 常熟西站', sub: '北向', kind: 'bound' },
+        { name: '苏州北站' },
+        { name: '苏州东站', sub: '在建', kind: 'plan' },
+        { name: '吴江界 / 苏州南站', sub: '南向', kind: 'bound' }
+      ]
+    }
+  ];
+  const INTERCITY_RAILWAYS = [
+    {
+      name: '如通苏湖城际铁路', speed: '160 km/h', type: '地方城际 / 市域铁路', status: '在建', statusCls: 'build',
+      stops: [
+        { name: '常熟界 / 辛庄站', sub: '北向', kind: 'bound' },
+        { name: '漕湖站', sub: '规划', kind: 'plan' },
+        { name: '苏州北站' }, { name: '苏州园区站' },
+        { name: '苏州东站', sub: '在建', kind: 'plan' },
+        { name: '吴中站', sub: '规划', kind: 'plan' },
+        { name: '吴江界 / 吴江站', sub: '南向', kind: 'bound' }
+      ]
+    },
+    {
+      name: '苏锡常城际铁路', speed: '160 km/h', type: '地方城际 / 市域铁路', status: '规划', statusCls: 'plan',
+      planDesc: '引入苏州北站地方城际场，串联苏州、无锡、常州三市都市圈。'
+    },
+    {
+      name: '苏淀沪城际铁路', speed: '160 km/h', type: '地方城际 / 市域铁路', status: '规划', statusCls: 'plan',
+      planDesc: '引入苏州东站地方城际场，连接苏州工业园区、淀山湖与上海方向。'
+    }
+  ];
+  const EXPRESSWAYS = [
+    {
+      name: '京沪高速公路', note: '',
+      nodes: [
+        { name: '西北 · 无锡界', kind: 'bound' }, { name: '东桥枢纽', kind: 'hub' },
+        { name: '苏州西' }, { name: '苏州东' }, { name: '苏州北枢纽', kind: 'hub' },
+        { name: '阳澄湖服务区', kind: 'svc' }, { name: '苏州工业园' }, { name: '东 · 昆山界', kind: 'bound' }
+      ]
+    },
+    {
+      name: '常台高速公路', note: '',
+      nodes: [
+        { name: '北 · 常熟界', kind: 'bound' }, { name: '湘城枢纽', kind: 'hub' },
+        { name: '阳澄湖' }, { name: '阳澄西湖服务区', kind: 'svc' }, { name: '相城' },
+        { name: '苏州北枢纽', kind: 'hub' }, { name: '苏州城区' }, { name: '吴中' },
+        { name: '尹山枢纽', kind: 'hub' }, { name: '白洋湖服务区', kind: 'svc' }, { name: '南 · 吴江界', kind: 'bound' }
+      ]
+    },
+    {
+      name: '苏州绕城高速公路北西南段', note: '由沪宜高速公路与沪常高速公路组成',
+      nodes: [
+        { name: '东 · 昆山界', kind: 'bound' }, { name: '阳澄北湖服务区', kind: 'svc' },
+        { name: '湘城枢纽', kind: 'hub' }, { name: '渭塘' }, { name: '北桥' }, { name: '黄埭' },
+        { name: '东桥枢纽', kind: 'hub' }, { name: '东桥' }, { name: '天池山' }, { name: '光福' },
+        { name: '西山' }, { name: '太湖服务区', kind: 'svc' }, { name: '东山' }, { name: '石湖' },
+        { name: '尹山枢纽', kind: 'hub' }, { name: '郭巷' }, { name: '车坊' },
+        { name: '甪直枢纽', kind: 'hub' }, { name: '甪直南' }, { name: '东 · 昆山界', kind: 'bound' }
+      ]
+    },
+    {
+      name: '苏州绕城高速公路东段', note: '常嘉高速公路',
+      nodes: [
+        { name: '北 · 昆山界', kind: 'bound' }, { name: '甪直' },
+        { name: '甪直枢纽', kind: 'hub' }, { name: '南 · 昆山界', kind: 'bound' }
+      ]
+    },
+    {
+      name: '沪常高速公路', note: '不含苏州绕城段',
+      nodes: [
+        { name: '东桥枢纽', kind: 'hub' }, { name: '望亭' }, { name: '西北 · 无锡界', kind: 'bound' }
+      ]
+    }
+  ];
+
   // 书生说文保：世界遗产 + 33处全国重点文物保护单位
   const WORLD_HERITAGE = [
     { name: '拙政园', type: '苏州古典园林', loc: '平江' },
@@ -6495,33 +7100,47 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   ];
 
   const ANCIENT_FIGURES = [
-    ['汉 / 三国吴', '高岱、陆康、陆续、朱买臣；顾邵、顾谭、顾雍、陆绩、陆抗、陆逊、张温、张俨、朱桓、朱据'],
+    ['汉', '高岱、陆康、陆续、朱买臣'],
+    ['三国', '顾邵、顾谭、顾雍、陆绩、陆抗、陆逊、张温、张俨、朱桓、朱据'],
     ['晋', '顾和、顾荣、顾众、陆纳、陆士光、陆玩、张翰、张祎'],
-    ['南北朝', '陈遗、顾琛、顾觊之、顾宪之、顾协、顾野王、皇侃、陆超之、陆澄、陆昊、陆徽、陆慧晓、陆厥、陆庆、陆琼、陆温玉、陆襄、陆云公、孙场、张冲、张岱、张敷、张率、张融、张嵊、张绪、张裕、张昭、张种'],
+    ['南北朝', '陈遗、顾琛、顾觊之、顾宪之、顾协、顾野王、皇侃、陆超之、陆澄、陆倕、陆杲、陆徽、陆慧晓、陆厥、陆庆、陆琼、陆温玉、陆襄、陆云公、孙玚、张冲、张岱、张敷、张率、张融、张嵊、张绪、张裕、张昭、张种'],
     ['隋', '潘徽、褚辉、张仲'],
-    ['唐', '丁公著、顾非熊、顾少连、归崇敬、归登、陆畅、陆敦信、陆亘、陆龟蒙、陆希声、陆象先、陆余庆、陆元方、陆元朗(陆德明)、陆璪、沈传师*、沈既济*、杨惠之、张籍*、张旭、朱子奢'],
+    ['唐', '丁公著、顾非熊、顾少连、归崇敬、归登、陆畅、陆敦信、陆亘、陆龟蒙、陆希声、陆象先、陆余庆、陆元方、陆元朗（陆德明）、陆璪、沈传师*、沈既济*、杨惠之、张籍*、张旭、朱子奢'],
     ['宋', '陈之奇、程师孟、丁谓、范成大、范纯粹、范纯礼、范纯仁、范师道、范正民、范正平、范正思、范仲温、范仲淹、范周、顾逢、顾禧、郭元迈、黄由、李弥逊*、李韶、马先觉、马友直、麋溧、钱象先、许洞*、叶梦得、叶清臣、郑戬、朱长文、朱勔'],
     ['元', '干文传、陆德原、郑允端'],
-    ['明', '蔡懋德*、曹察*、陈道复、陈公贤、陈继、陈裸、陈仁锡、陈镒、陈祚、戴冠、都穆、杜琼、杜寅、冯梦龙、高启、葛贤、龚元祥、顾琇、顾宗孟、郭谏臣、韩奕、韩雍、皇甫孝、黄省曾、金圣叹、金士衡、金应征、孔镛、蒯祥、李朴、李日华、李应桢、刘杲、刘珏、刘溥、刘曙、刘铉、刘政、卢渭、陆粲、陆师道、陆完、陆治、吕纯如、钱谷、钱毂、申时行、沈铠、沈扬、沈钟、沈周、施盘、宋克、宋学朱、唐寅(唐伯虎)、王鏊、王宾、王宠、王谷祥、王敬臣、王稚登、文璧(文徵明)、文彬、文雏、文俶、文从简、文洪、文林、文森、文元发、文元善、文震孟、吴宽、吴一鹏、谢徽、徐南复、徐汧、徐有贞、许炎、许自昌、薛己、颜佩韦、杨基、杨念如、杨廷枢、杨循吉、杨翥、姚希孟、叶茵、尤安礼、元素、袁洪愈、袁表、张基、张灵、张世伟、张适、张献翼、赵宦光、赵忠、郑敷教、周奎、周顺昌、周文元、朱颢、朱鹤龄、朱纨、祝允明'],
-    ['清', '陈初哲、陈明智、陈惟中、褚廷璋、范必英、冯桂芬、顾广圻、顾沅、何焯、洪钧、胡莲仙、黄丕烈、惠栋、惠周惕、嵇曾筠*、嵇璜*、姜晟、蒋杲、蒋元益、蒋埴、李锐、缪遵义、倪定得、潘世恩、潘世璜、潘奕隽、潘祖荫、彭定求、彭启丰、彭希洛、钱棨、钱中谐、沈德潜、沈复、沈华、沈起凤、施锦、宋德宜、宋翔凤、汪士鋐、汪琬、王韬、王世琛、王武、王翼孙、文秉、文乘、吴大澂、吴士玉、徐枋、徐开禧、徐小香、徐扬、许定升、许廷鑅、严禹沛、严禹嵘、杨无咎、杨引传、叶桂(叶天士)、尹明廷、尤侗、俞菊笙、余萧客、袁廷椿、袁学澜、张乔栋、张宗苍、朱骏声']
+    ['明', '蔡懋德*、曹察*、陈道复、陈公贤、陈继、陈裸、陈仁锡、陈镒、陈祚、戴冠、都穆、杜琼、杜寅、冯梦龙、高启、葛贤、龚元祥、顾琇、顾宗孟、郭谏臣、韩奕、韩雍、皇甫涍、黄省曾、金圣叹、金士衡、金应征、孔镛、蒯祥、李朴、李日华、李应桢、刘杲、刘珏、刘溥、刘曙、刘铉、刘政、卢渭、陆粲、陆师道、陆完、陆治、吕纯如、钱谷、钱毂、申时行、沈铠、沈扬、沈钟、沈周、施盘、宋克、宋学朱、唐寅（唐伯虎）、王鏊、王宾、王宠、王谷祥、王敬臣、王稚登、文壁（文徵明）、文彬、文雏、文俶、文从简、文洪、文林、文森、文元发、文元善、文震孟、吴宽、吴一鹏、谢徽、徐南复、徐汧、徐有贞、许炎、许自昌、薛己、颜佩韦、杨基、杨念如、杨廷枢、杨循吉、杨翥、姚希孟、叶茵、尤安礼、元素、袁洪愈、袁袠、张基、张灵、张世伟、张适、张献翼、赵宦光、赵忠、郑敷教、周奎、周顺昌、周文元、朱颢、朱鹤龄、朱纨、祝允明'],
+    ['清', '陈初哲、陈明智、陈惟中、褚廷璋、范必英、冯桂芬、顾鳌、顾广圻、顾沅、顾澐、韩菼、何焯、洪钧、胡莲仙、黄丕烈、惠栋、惠周惕、嵇曾筠*、嵇璜*、姜晟、蒋杲、蒋元益、蒋埴、李锐、缪遵义、倪定得、潘世恩、潘世璜、潘奕隽、潘祖荫、彭定求、彭启丰、彭希洛、钱棨、钱中谐、沈德潜、沈复、沈华、沈起凤、施锦、宋德宜、宋翔凤、汪士鋐、汪琬、王韬、王世琛、王武、王翼孙、文秉、文乘、吴大澂、吴士玉、徐枋、徐开禧、徐小香、徐扬、许定升、许廷鑅、严禹沛、严禹嵘、杨无咎、杨引传、叶桂（叶天士）、尹明廷、尤侗、俞菊笙、余萧客、袁廷梼、袁学澜、张乔栋、张宗苍、朱骏声']
   ];
 
   const RELATED_FIGURES = [
     ['春秋', '范蠡、干将、莫邪、孙武、西施、伍员、吴王夫差、吴王阖闾'],
-    ['战国 / 秦', '黄歇；项籍(项羽)、项梁'],
-    ['汉 / 三国', '第五伦、任延、张霸、钟离意；孙策、孙权、太史享、滕胤、许贡、周瑜、朱治'],
-    ['南北朝 / 隋', '何敬容、何远、江革、沈君理、王规、萧缅、谢举；刘权'],
+    ['战国', '黄歇'],
+    ['秦', '项籍（项羽）、项梁'],
+    ['汉', '第五伦、任延、张霸、钟离意'],
+    ['三国', '孙策、孙权、太史享、滕胤、许贡、周瑜、朱治'],
+    ['南北朝', '何敬容、何远、江革、沈君理、王规、萧缅、谢举'],
+    ['隋', '刘权'],
     ['唐', '白居易、狄兼谟、范传正、刘禹锡、韦应物、王仲舒、杨发'],
     ['宋', '包恢、常懋、陈靖、陈公辅、陈省华、程元凤、洪遵、胡松年、胡颖、黄震、梁克家、梅挚、米芾、司马光、孙觉、滕宗谅、滕元发、汪应辰、王禹偁、王质、文天祥、吴潜、吴渊、向子諲、萧燧、虞允文、张浚、张克戬、张孝祥、赵鼎、周葵'],
-    ['元 / 明', '张士诚；况钟、任环、石昆玉、仇英、王观、王仪、魏观、邢宥'],
+    ['元', '张士诚'],
+    ['明', '况钟、任环、石昆玉、仇英、王观、王仪、魏观、邢宥'],
     ['清', '陈鹏年、林则徐、乔松年、王仁堪、薛焕']
   ];
 
   const MODERN_FIGURES = [
     ['政治军事', '陈健、陈中孚、龚正、孟建柱、严家淦'],
     ['文化艺术', '包天笑、费穆、郭绍虞、顾传玠、顾廷龙、顾颉刚、胡绳、李中清、沈寿、陶金、吴湖帆、吴梅、吴作人、颜文樑、叶圣陶、叶至善、周瘦鹃'],
-    ['科学技术', '贝聿铭、蔡吉人、陈太一、陈志明、程耿东、程民德、丁大钊、冯端、顾健人、顾诵芬、顾逸东、顾翼东、何鸣元、何泽慧、洪家兴、李德生、李竞雄、李敏华、李依依、李正名、李政道、刘守仁、陆军、陆汝铃、陆熙炎、潘承洞、钱易、宋鸿钊、宋湛谦、苏肇冰、孙钧、谈镐生、汪品先、汪闻韶、王大珩、王家骐、王守觉、王守武、王志珍、吴传钧、吴培亨、吴仲华、夏建白、谢毓元、徐晓白、杨惠根、杨培东、姚熹、殷瑞钰、殷震、殷之文、于文虎、张钟华、赵铠、赵佩之、周邦新、周干峙、朱能鸿'],
+    ['科学技术', '贝聿铭、蔡吉人、陈太一、陈志明、程耿东、程民德、丁大钊、冯端、顾健人、顾诵芬、顾逸东、顾翼东、何鸣元、何泽慧、洪家兴、李德生、李竞雄、李敏华、李依依、李正名、李政道、刘守仁、陆军、陆汝钤、陆熙炎、潘承洞、钱易、宋鸿钊、宋湛谦、苏肇冰、孙钧、谈镐生、汪品先、汪闻韶、王大珩、王家骐、王守觉、王守武、王志珍、吴传钧、吴培亨、吴仲华、夏建白、谢毓元、徐晓白、杨惠根、杨培东、姚熹、殷瑞钰、殷震、殷之文、于文虎、张钟华、赵铠、赵佩之、周邦新、周干峙、朱能鸿'],
     ['演艺明星', '韩雪、刘嘉玲、潘迎紫、汪涵、王珮瑜、吴磊、朱迅']
+  ];
+
+  const SPORTS_CHAMPIONS = [
+    { name: '张军', sport: '羽毛球', origin: '苏州籍', titles: ['2000 羽毛球混合双打冠军', '2004 羽毛球混合双打冠军'] },
+    { name: '陈艳青', sport: '举重', origin: '苏州籍', titles: ['2004 女子举重 58 公斤级冠军', '2008 女子举重 58 公斤级冠军'] },
+    { name: '吴静钰', sport: '跆拳道', origin: '苏州培养', titles: ['2008 女子跆拳道 49 公斤级冠军', '2012 女子跆拳道 49 公斤级冠军'] },
+    { name: '蔡赟', sport: '羽毛球', origin: '苏州籍', titles: ['2012 羽毛球男子双打冠军'] },
+    { name: '赵帅', sport: '跆拳道', origin: '苏州培养', titles: ['2016 男子跆拳道 58 公斤级冠军'] },
+    { name: '盛李豪', sport: '射击', origin: '苏州培养', titles: ['2024 混合团体 10 米气步枪冠军', '2024 男子 10 米气步枪冠军'] }
   ];
 
   // 阿婆话非遗：30项国家级非物质文化遗产（每条精炼 ≤50 字）
@@ -7780,13 +8399,38 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     overlay.className = 'chip-ov show';
     overlay.setAttribute('aria-hidden', 'false');
 
+    const isWxLand = Boolean(document.body && document.body.classList.contains('wx-force-landscape'));
+    const stageEl = document.getElementById('wxLandscapeStage');
+    const stageRect = stageEl ? stageEl.getBoundingClientRect() : null;
+    const stageW = isWxLand
+      ? (stageRect ? stageRect.height : ((window.visualViewport && window.visualViewport.height) || window.innerHeight))
+      : (stageRect ? stageRect.width : window.innerWidth);
+    const stageH = isWxLand
+      ? (stageRect ? stageRect.width : ((window.visualViewport && window.visualViewport.width) || window.innerWidth))
+      : (stageRect ? stageRect.height : window.innerHeight);
+
     const getAnchor = (gIdx) => {
       const disp = UI.toDisplaySeat(gIdx);
       if (disp < 0) return null;
       const el = document.getElementById('sc' + disp) || document.getElementById('card' + disp);
       if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top };
+      const rawR = el.getBoundingClientRect();
+      if (isWxLand) {
+        const srTop = stageRect ? stageRect.top : 0;
+        const srRight = stageRect ? stageRect.right : ((window.visualViewport && window.visualViewport.width) || window.innerWidth);
+        const left = rawR.top - srTop;
+        const top = srRight - rawR.right;
+        const w = rawR.height;
+        const h = rawR.width;
+        return { x: left + w / 2, y: top + h / 2, top };
+      }
+      const offL = stageRect ? stageRect.left : 0;
+      const offT = stageRect ? stageRect.top : 0;
+      return {
+        x: (rawR.left - offL) + rawR.width / 2,
+        y: (rawR.top - offT) + rawR.height / 2,
+        top: rawR.top - offT
+      };
     };
 
     const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -7808,7 +8452,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (triggerCallback) safeDoneOnce();
     };
 
-    // 在各参与玩家头像/分数上方弹出本局加减数字浮标
+    // 在各参与玩家头像/分数上方弹出本局加减数字浮标（适配微信横屏舞台坐标防越界）
     active.forEach(i => {
       const d = Number(delta[i]) || 0;
       if (!d) return;
@@ -7817,8 +8461,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const pop = document.createElement('div');
       pop.className = 'chip-delta-pop ' + (d > 0 ? 'pos' : 'neg');
       pop.textContent = (d > 0 ? '+' : '') + d + '分';
-      pop.style.left = Math.round(pt.x) + 'px';
-      pop.style.top = Math.round(Math.max(36, pt.top - 6)) + 'px';
+      const popX = Math.max(46, Math.min(stageW - 46, pt.x));
+      const popY = Math.max(isWxLand ? 28 : 36, Math.min(stageH - 12, pt.top - (isWxLand ? 4 : 6)));
+      pop.style.left = Math.round(popX) + 'px';
+      pop.style.top = Math.round(popY) + 'px';
       overlay.appendChild(pop);
     });
 
@@ -7845,10 +8491,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             coin.textContent = '苏';
             overlay.appendChild(coin);
 
-            const mx = (pFrom.x + pTo.x) / 2 + (Math.random() - 0.5) * 44;
-            const my = Math.min(pFrom.y, pTo.y) - 52 - Math.random() * 44;
-            const jx = (Math.random() - 0.5) * 12;
-            const jy = (Math.random() - 0.5) * 10;
+            const arcLift = isWxLand ? (26 + Math.random() * 24) : (52 + Math.random() * 44);
+            const mx = Math.max(18, Math.min(stageW - 18, (pFrom.x + pTo.x) / 2 + (Math.random() - 0.5) * (isWxLand ? 30 : 44)));
+            const my = Math.max(18, Math.min(stageH - 18, Math.min(pFrom.y, pTo.y) - arcLift));
+            const jx = (Math.random() - 0.5) * (isWxLand ? 8 : 12);
+            const jy = (Math.random() - 0.5) * (isWxLand ? 7 : 10);
 
             const trail = document.createElement('div');
             trail.className = 'coin-trail';
@@ -8024,7 +8671,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     const reducedMotion = Boolean(
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     );
-    const rowStep = window.innerWidth <= 600 ? 66 : 74;
+    const isWxLand = Boolean(document.body && document.body.classList.contains('wx-force-landscape'));
+    const rowStep = isWxLand ? 54 : (window.innerWidth <= 600 ? 66 : 74);
 
     overlay.innerHTML = `
       <div class="rank-ov-bg"></div>
@@ -8104,7 +8752,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     };
 
     timers.push(setTimeout(applyMove, reducedMotion ? 80 : 340));
-    timers.push(setTimeout(() => cleanup(true), reducedMotion ? 600 : dur));
+    timers.push(setTimeout(() => cleanup(true), reducedMotion ? 1200 : (dur + 2000)));
 
     const trySkip = () => {
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -15382,6 +16030,16 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     switchCodexTab(tab) {
       this.codexTab = tab;
       this.renderCodexTab();
+      const bodyEl = document.getElementById('codexBody');
+      if (bodyEl) bodyEl.scrollTop = 0;
+    },
+
+    scrollCodexTo(id) {
+      const bodyEl = document.getElementById('codexBody');
+      const target = document.getElementById(id);
+      if (bodyEl && target) {
+        bodyEl.scrollTo({ top: Math.max(0, target.offsetTop - 8), behavior: 'smooth' });
+      }
     },
 
     setMallFilter(flt) {
@@ -15397,6 +16055,39 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
     setFigureFilter(flt) {
       this.figureFilter = flt;
       this.renderCodexTab();
+    },
+
+    setWbFilter(flt) {
+      this.wbFilter = flt;
+      this.renderCodexTab();
+    },
+
+    setFeiyiFilter(flt) {
+      this.feiyiFilter = flt;
+      this.renderCodexTab();
+    },
+
+    _cxMetroBadge(label, text) {
+      const mc = METRO_COLORS[label] || { bg: '#78BA25', fg: '#ffffff' };
+      return `<span class="cx-xfer" style="--lc:${mc.bg};--lt:${mc.fg};">${text || label}</span>`;
+    },
+
+    _cxDistBar(title, items) {
+      const total = items.reduce((s, x) => s + x.count, 0) || 1;
+      return `<div class="cx-dist-box">
+        <div style="font-size:11.5px;font-weight:800;color:var(--text-soft);">${title}</div>
+        <div class="cx-pop-bar">${items.map(it => `<div class="cx-pop-seg" style="width:${(it.count / total * 100).toFixed(2)}%;background:${it.color};" title="${it.label} ${it.count}"></div>`).join('')}</div>
+        <div class="cx-pop-leg">${items.map(it => `<span class="cx-leg-it"><span class="cx-leg-dot" style="background:${it.color};"></span>${it.label} ${it.count}</span>`).join('')}</div>
+      </div>`;
+    },
+
+    _cxRailStops(stops) {
+      return `<div class="cx-rail-track">${stops.map((st, idx) => {
+        const cls = st.kind === 'bound' ? 'bound' : (st.kind === 'plan' ? 'plan' : '');
+        const next = stops[idx + 1];
+        const connDashed = next && (st.kind === 'bound' || next.kind === 'bound');
+        return `<div class="cx-rail-stop"><div class="cx-stop-node ${cls}"><span>${st.name}</span>${st.sub ? `<span class="cx-stop-sub">${st.sub}</span>` : ''}</div>${next ? `<div class="cx-stop-conn ${connDashed ? 'dashed' : ''}"></div>` : ''}</div>`;
+      }).join('')}</div>`;
     },
 
     renderCodexTab() {
@@ -15420,214 +16111,475 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           </div>`;
         }).join('')}</div>`;
       } else if (tab === 'wenbao') {
-        countEl.textContent = `（世界遗产 ${WORLD_HERITAGE.length} 处 · 全国重点文保 ${NATIONAL_WENBAO.length} 处 · 历史名人）`;
+        const wbFilter = this.wbFilter || '全部';
+        const gardens = WORLD_HERITAGE.filter(w => w.type === '苏州古典园林');
+        const canals = WORLD_HERITAGE.filter(w => w.type === '中国大运河');
+        const wbCats = ['全部', ...Array.from(new Set(NATIONAL_WENBAO.map(x => x[1])))];
+        const filteredWb = wbFilter === '全部' ? NATIONAL_WENBAO : NATIONAL_WENBAO.filter(x => x[1] === wbFilter);
+        // 高区分度类别配色：古建筑(琥珀) / 古遗址(翠绿) / 近现代(紫色) / 其他(银灰)
+        const wbColors = { '古建筑': '#d97706', '古遗址': '#10b981', '近现代': '#a855f7', '其他': '#94a3b8' };
+        const wbDist = wbCats.slice(1).map(c => ({
+          label: c,
+          count: NATIONAL_WENBAO.filter(x => x[1] === c).length,
+          color: wbColors[c] || '#94a3b8'
+        }));
         const figTabs = ['代表人物', '古代苏州籍', '事迹相关', '近现当代'];
+        const curFig = this.figureFilter || '代表人物';
+        countEl.textContent = `（世界遗产 ${WORLD_HERITAGE.length} 处 · 全国国保 ${NATIONAL_WENBAO.length} 处 · 历史名人）`;
+
         let figHtml = '';
-        if (this.figureFilter === '代表人物') {
-          figHtml = `<div class="xz-grid-wide">
-            ${HERO_FIGURES.map(([nm, era, bio]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${nm}</span><span class="xz-tag gold">${era}</span></div>
-                <div class="xz-desc">${bio}</div>
-              </div>
-            `).join('')}
-          </div>`;
+        if (curFig === '代表人物') {
+          figHtml = `<div class="cx-grid-wide">${HERO_FIGURES.map(([nm, era, bio]) => `
+            <div class="cx-figure-card">
+              <div class="cx-era-seal">${era}</div>
+              <div><div class="cx-card-title">${nm}</div><div class="cx-card-desc" style="margin-top:3px;">${bio}</div></div>
+            </div>`).join('')}</div>`;
+        } else if (curFig === '古代苏州籍' || curFig === '事迹相关') {
+          const rows = curFig === '古代苏州籍' ? ANCIENT_FIGURES : RELATED_FIGURES;
+          figHtml = `<div class="cx-list">${rows.map(([era, names]) => {
+            const list = names.split(/[、，,]/).map(s => s.trim()).filter(Boolean);
+            return `<div class="cx-card accent" style="--ac:var(--gold);">
+              <div class="cx-card-hd"><span class="cx-card-title">${era}</span><span class="cx-chip gold">${list.length} 位</span></div>
+              <div class="cx-chips">${list.map(n => `<span class="cx-name-chip">${n}</span>`).join('')}</div>
+            </div>`;
+          }).join('')}</div>`;
         } else {
-          const listMap = { '古代苏州籍': ANCIENT_FIGURES, '事迹相关': RELATED_FIGURES, '近现当代': MODERN_FIGURES };
-          const rows = listMap[this.figureFilter] || ANCIENT_FIGURES;
-          figHtml = `<div style="display:flex;flex-direction:column;gap:8px;">
-            ${rows.map(([grp, names]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${grp}</span><span class="xz-tag">${this.figureFilter}</span></div>
-                <div class="xz-desc">${names}</div>
+          figHtml = `<div class="cx-list">
+            ${MODERN_FIGURES.map(([grp, names]) => {
+              const list = names.split(/[、，,]/).map(s => s.trim()).filter(Boolean);
+              return `<div class="cx-card accent" style="--ac:var(--gold);">
+                <div class="cx-card-hd"><span class="cx-card-title">${grp}</span><span class="cx-chip gold">${list.length} 位</span></div>
+                <div class="cx-chips">${list.map(n => `<span class="cx-name-chip">${n}</span>`).join('')}</div>
+              </div>`;
+            }).join('')}
+            <div class="cx-card accent" style="--ac:#f59e0b;">
+              <div class="cx-card-hd"><span class="cx-card-title">体育竞技（奥运冠军）</span><span class="cx-chip gold">${SPORTS_CHAMPIONS.length} 位</span></div>
+              <div class="cx-grid-wide" style="margin-top:2px;">
+                ${SPORTS_CHAMPIONS.map(c => `<div class="cx-champ-card">
+                  <div class="cx-card-hd">
+                    <span class="cx-card-title" style="color:var(--gold-hi);">🏅 ${c.name}</span>
+                    <div style="display:flex;gap:4px;"><span class="cx-chip jade">${c.sport}</span><span class="cx-chip">${c.origin}</span></div>
+                  </div>
+                  <div class="cx-card-desc">${c.titles.join('；')}</div>
+                </div>`).join('')}
               </div>
-            `).join('')}
+            </div>
           </div>`;
         }
+
         bodyEl.innerHTML = `
-          <div class="xz-sec-title"><span>🏛️ 世界文化遗产（苏州古典园林 &amp; 中国大运河苏州段）</span><span class="xz-tag gold">${WORLD_HERITAGE.length} 处</span></div>
-          <div class="xz-grid">
-            ${WORLD_HERITAGE.map(w => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${w.name}</span><span class="xz-tag gold">世界遗产</span></div>
-                <div class="xz-meta">${w.loc ? `${w.type} · ${w.loc}` : w.type}</div>
+          <div class="cx-hero">
+            <div class="cx-guide-av">${getAvatarSVG(1, 0, 'happy')}</div>
+            <div class="cx-hero-text">
+              <div class="cx-hero-kicker">虎丘书生 · 寻访姑苏千年文脉</div>
+              <div class="cx-hero-desc">古典园林与大运河双项入遗，三十三处全国重点文保星罗棋布，吴门先贤群星璀璨。</div>
+            </div>
+            <div class="cx-kpi-row">
+              <div class="cx-kpi"><div class="cx-kpi-num">${WORLD_HERITAGE.length}</div><div class="cx-kpi-lbl">世界遗产</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${NATIONAL_WENBAO.length}</div><div class="cx-kpi-lbl">全国国保</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${HERO_FIGURES.length}</div><div class="cx-kpi-lbl">代表先贤</div></div>
+            </div>
+          </div>
+          <div class="cx-toc">
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxWbWh')">🏛️ 世界文化遗产</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxWbNat')">📜 全国重点文保</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxWbFig')">🖋️ 苏州历史名人</button>
+          </div>
+          <div class="cx-sec" id="cxWbWh">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🏛️ 世界文化遗产</div><span class="cx-sec-cnt">${WORLD_HERITAGE.length} 处</span></div>
+            <div class="cx-split-2">
+              <div class="cx-card accent" style="--ac:#10b981;">
+                <div class="cx-card-hd"><span class="cx-card-title">苏州古典园林</span><span class="cx-chip jade">${gardens.length} 处</span></div>
+                <div class="cx-chips">${gardens.map(g => `<span class="cx-name-chip">${g.name}<span style="color:var(--muted);font-size:10px;"> · ${g.loc}</span></span>`).join('')}</div>
               </div>
-            `).join('')}
-          </div>
-          <div class="xz-sec-title"><span>📜 全国重点文物保护单位（苏州市区全览）</span><span class="xz-tag">${NATIONAL_WENBAO.length} 处</span></div>
-          <div class="xz-grid">
-            ${NATIONAL_WENBAO.map(([name, cat, loc]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag">国保</span></div>
-                <div class="xz-meta">${cat} · ${loc}</div>
+              <div class="cx-card accent" style="--ac:#38bdf8;">
+                <div class="cx-card-hd"><span class="cx-card-title">中国大运河</span><span class="cx-chip gold">${canals.length} 处</span></div>
+                <div class="cx-chips">${canals.map(c => `<span class="cx-name-chip">${c.name}${c.loc ? `<span style="color:var(--muted);font-size:10px;"> · ${c.loc}</span>` : ''}</span>`).join('')}</div>
               </div>
-            `).join('')}
+            </div>
           </div>
-          <div class="xz-sec-title"><span>🖋️ 苏州历史名人</span><span class="xz-tag gold">代表人物 ${HERO_FIGURES.length} 位</span></div>
-          <div class="xz-filter-row">
-            ${figTabs.map(f => `<button type="button" class="xz-pill ${this.figureFilter === f ? 'active' : ''}" onclick="UI.setFigureFilter('${f}')">${f}</button>`).join('')}
+          <div class="cx-sec" id="cxWbNat">
+            <div class="cx-sec-hd"><div class="cx-sec-title">📜 全国重点文物保护单位</div><span class="cx-sec-cnt">显示 ${filteredWb.length} / ${NATIONAL_WENBAO.length} 处</span></div>
+            ${this._cxDistBar('国保类别构成', wbDist)}
+            <div class="xz-filter-row">${wbCats.map(c => `<button type="button" class="xz-pill ${wbFilter === c ? 'active' : ''}" onclick="UI.setWbFilter('${c}')">${c}</button>`).join('')}</div>
+            <div class="cx-grid-3">${filteredWb.map(([name, cat, loc]) => `
+              <div class="cx-card accent" style="--ac:${wbColors[cat] || '#94a3b8'};">
+                <div class="cx-card-hd"><span class="cx-card-title" style="font-size:0.92em;">${name}</span><span class="cx-chip gold">${loc}</span></div>
+                <div class="cx-card-meta">${cat}</div>
+              </div>`).join('')}</div>
           </div>
-          ${figHtml}`;
+          <div class="cx-sec" id="cxWbFig">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🖋️ 苏州历史名人</div><span class="cx-sec-cnt">${curFig}</span></div>
+            <div class="xz-filter-row">${figTabs.map(f => `<button type="button" class="xz-pill ${curFig === f ? 'active' : ''}" onclick="UI.setFigureFilter('${f}')">${f}</button>`).join('')}</div>
+            ${figHtml}
+          </div>`;
       } else if (tab === 'feiyi') {
+        const fyFilter = this.feiyiFilter || '全部';
+        const natCats = ['全部', ...Array.from(new Set(NATIONAL_FEIYI.map(x => x[1])))];
+        const filteredNat = fyFilter === '全部' ? NATIONAL_FEIYI : NATIONAL_FEIYI.filter(x => x[1] === fyFilter);
+        const catColor = {
+          '传统美术': '#ec4899', '民间文学': '#6366f1', '传统戏剧': '#ef4444', '曲艺': '#f59e0b',
+          '传统技艺': '#10b981', '传统音乐': '#38bdf8', '传统医药': '#14b8a6', '民俗': '#a855f7'
+        };
+        const natDist = natCats.slice(1).map(c => ({
+          label: c, count: NATIONAL_FEIYI.filter(x => x[1] === c).length, color: catColor[c] || '#d9a74a'
+        }));
+        const provByCat = {};
+        PROVINCIAL_FEIYI.forEach(([nm, cat]) => { (provByCat[cat] = provByCat[cat] || []).push(nm); });
         countEl.textContent = `（国家级非遗 ${NATIONAL_FEIYI.length} 项 · 省级非遗 ${PROVINCIAL_FEIYI.length} 项）`;
+
         bodyEl.innerHTML = `
-          <div class="xz-sec-title"><span>🧵 姑苏阿婆话非遗 · 国家级非物质文化遗产名录</span><span class="xz-tag jade">${NATIONAL_FEIYI.length} 项</span></div>
-          <div class="xz-grid-wide">
-            ${NATIONAL_FEIYI.map(([name, cat, desc]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag jade">${cat}</span></div>
-                <div class="xz-desc">${desc}</div>
-              </div>
-            `).join('')}
+          <div class="cx-hero">
+            <div class="cx-guide-av">${getAvatarSVG(2, 0, 'happy')}</div>
+            <div class="cx-hero-text">
+              <div class="cx-hero-kicker">姑苏阿婆 · 细数江南匠心非遗</div>
+              <div class="cx-hero-desc">昆曲水磨腔、苏州评弹、苏绣缂丝、香山帮营造——一针一线一曲一艺，皆是苏州活着的烟火记忆。</div>
+            </div>
+            <div class="cx-kpi-row">
+              <div class="cx-kpi"><div class="cx-kpi-num">${NATIONAL_FEIYI.length}</div><div class="cx-kpi-lbl">国家级非遗</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${PROVINCIAL_FEIYI.length}</div><div class="cx-kpi-lbl">省级非遗</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${Object.keys(provByCat).length}</div><div class="cx-kpi-lbl">艺术门类</div></div>
+            </div>
           </div>
-          <div class="xz-sec-title"><span>🪡 省级非物质文化遗产名录</span><span class="xz-tag">${PROVINCIAL_FEIYI.length} 项</span></div>
-          <div class="xz-grid">
-            ${PROVINCIAL_FEIYI.map(([name, cat]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag">${cat}</span></div>
-              </div>
-            `).join('')}
+          <div class="cx-toc">
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxFyNat')">🧵 国家级非遗名录</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxFyProv')">🪡 省级非遗分门别类</button>
+          </div>
+          <div class="cx-sec" id="cxFyNat">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🧵 国家级非物质文化遗产</div><span class="cx-sec-cnt">显示 ${filteredNat.length} / ${NATIONAL_FEIYI.length} 项</span></div>
+            ${this._cxDistBar('国家级非遗门类分布', natDist)}
+            <div class="xz-filter-row">${natCats.map(c => `<button type="button" class="xz-pill ${fyFilter === c ? 'active' : ''}" onclick="UI.setFeiyiFilter('${c}')">${c}</button>`).join('')}</div>
+            <div class="cx-grid-wide">${filteredNat.map(([name, cat, desc]) => `
+              <div class="cx-card accent" style="--ac:${catColor[cat] || '#d9a74a'};">
+                <div class="cx-card-hd"><span class="cx-card-title">${name}</span><span class="cx-chip jade">${cat}</span></div>
+                <div class="cx-card-desc">${desc}</div>
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxFyProv">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🪡 省级非物质文化遗产</div><span class="cx-sec-cnt">${PROVINCIAL_FEIYI.length} 项</span></div>
+            <div class="cx-split-2">${Object.entries(provByCat).map(([cat, list]) => `
+              <div class="cx-card accent" style="--ac:${catColor[cat] || '#d9a74a'};">
+                <div class="cx-card-hd"><span class="cx-card-title">${cat}</span><span class="cx-chip gold">${list.length} 项</span></div>
+                <div class="cx-chips">${list.map(nm => `<span class="cx-name-chip">${nm}</span>`).join('')}</div>
+              </div>`).join('')}</div>
           </div>`;
       } else if (tab === 'suzhou') {
-        countEl.textContent = '（顶奢与豪华酒店 · 500强企业 · 摩天高楼 · 商圈商场 · 七普人口）';
+        countEl.textContent = '（酒店 · 500强企业 · 摩天高楼 · 重点商圈 · 七普人口）';
         const hotelFilters = ['苏州工业园区', '姑苏区', '虎丘区', '吴中区', '相城区'];
-        const filteredHotels = UPSCALE_HOTELS.filter(h => h[1] === this.hotelFilter);
+        const curHotel = this.hotelFilter || '苏州工业园区';
+        const filteredHotels = UPSCALE_HOTELS.filter(h => h[1] === curHotel);
         const mallFilters = ['核心', '苏州工业园区', '姑苏区', '虎丘区', '吴中区', '相城区'];
-        const filteredMalls = this.mallFilter === '核心'
-          ? SUZHOU_MALLS.filter(m => m[4])
-          : SUZHOU_MALLS.filter(m => m[1] === this.mallFilter);
+        const curMall = this.mallFilter || '核心';
+        const filteredMalls = curMall === '核心' ? SUZHOU_MALLS.filter(m => m[4]) : SUZHOU_MALLS.filter(m => m[1] === curMall);
+        const maxSkyH = Math.max(...SKYSCRAPERS.map(s => Number(s[2]) || 450));
+        const renderMallMetro = (metroStr) => {
+          if (!metroStr || metroStr === '/') return '';
+          const nums = metroStr.match(/\d+号线/g);
+          if (!nums) return `<span class="cx-chip">${metroStr}</span>`;
+          return nums.map(ln => this._cxMetroBadge(ln, '地铁 ' + ln)).join(' ');
+        };
 
         bodyEl.innerHTML = `
-          <div class="xz-sec-title"><span>🏨 顶奢级别酒店</span><span class="xz-tag gold">${LUXURY_HOTELS.length} 家</span></div>
-          <div class="xz-grid-wide">
-            ${LUXURY_HOTELS.map(([name, loc, grp, pos]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag gold">${pos}</span></div>
-                <div class="xz-meta">所属集团：${grp} · 所在板块：${loc}</div>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="xz-sec-title"><span>✨ 豪华级别酒店（共 ${UPSCALE_HOTELS.length} 家）</span><span class="xz-tag jade">当前显示 ${filteredHotels.length} 家</span></div>
-          <div class="xz-filter-row">
-            ${hotelFilters.map(f => `<button type="button" class="xz-pill ${this.hotelFilter === f ? 'active' : ''}" onclick="UI.setHotelFilter('${f}')">${f}</button>`).join('')}
-          </div>
-          <div class="xz-grid-wide">
-            ${filteredHotels.map(([nm, dist, grp, pos, loc]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${nm}</span><span class="xz-tag jade">${pos}</span></div>
-                <div class="xz-meta">所属集团：${grp} · ${loc}</div>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="xz-sec-title"><span>🏢 500 强级别企业（2025 榜单）</span><span class="xz-tag jade">${TOP500_CORPS.length} 家</span></div>
-          <div class="xz-grid-wide">
-            ${TOP500_CORPS.map(c => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${c.name}</span><span class="xz-meta">${c.loc}</span></div>
-                <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">
-                  ${c.badges.map(b => `<span class="xz-tag ${b.includes('企业500强') || b.includes('百强') || b.includes('50强') ? 'gold' : 'jade'}">${b}</span>`).join('')}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="xz-sec-title"><span>🏙️ 苏州摩天高楼 TOP 20（200 米及以上）</span><span class="xz-tag">最高 450 米</span></div>
-          <div class="tourney-table-wrap">
-            <table class="res-table" style="margin-top:0;">
-              <tr><th>排名</th><th>大楼名称</th><th>高度(m)</th><th>层数</th><th>位置</th><th>备注</th></tr>
-              ${SKYSCRAPERS.map(([rk, nm, h, fl, loc, note]) => `
-                <tr>
-                  <td><b>#${rk}</b></td>
-                  <td style="text-align:left;font-weight:800;color:var(--text-strong);">${nm}</td>
-                  <td class="score-pos">${h}m</td>
-                  <td>${fl}层</td>
-                  <td>${loc}</td>
-                  <td style="font-size:0.86em;color:var(--gold-hi);">${note || '—'}</td>
-                </tr>
-              `).join('')}
-            </table>
-          </div>
-
-          <div class="xz-sec-title"><span>🛍️ 苏州重点商场与商圈（共 ${SUZHOU_MALLS.length} 座）</span><span class="xz-tag">当前显示 ${filteredMalls.length} 座</span></div>
-          <div class="xz-filter-row">
-            ${mallFilters.map(f => `<button type="button" class="xz-pill ${this.mallFilter === f ? 'active' : ''}" onclick="UI.setMallFilter('${f}')">${f === '核心' ? '★ 核心/主要商业中心' : f}</button>`).join('')}
-          </div>
-          <div class="xz-grid">
-            ${filteredMalls.map(([nm, dist, area, metro, note]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd">
-                  <span class="xz-name">${nm}</span>
-                  ${note ? `<span class="xz-tag ${note.includes('超大型') ? 'gold' : 'jade'}">${note.includes('超大型') ? '核心超大' : '主要商圈'}</span>` : ''}
-                </div>
-                <div class="xz-meta">${dist} · ${area}${metro && metro !== '/' ? ' · 🚇' + metro : ''}</div>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="xz-sec-title"><span>📊 第七次全国人口普查核心数据（苏州市区）</span><span class="xz-tag">2020 七普</span></div>
-          <div class="xz-stat-grid">
-            <div class="xz-stat-box"><div class="xz-stat-val">517.05万</div><div class="xz-stat-lbl">苏州市区常住人口</div></div>
-            <div class="xz-stat-box"><div class="xz-stat-val">1274.83万</div><div class="xz-stat-lbl">苏州市全市域人口</div></div>
-            <div class="xz-stat-box"><div class="xz-stat-val">440.10万</div><div class="xz-stat-lbl">中心城区人口</div></div>
-            <div class="xz-stat-box"><div class="xz-stat-val">91.51%</div><div class="xz-stat-lbl">城镇化率(473.17万)</div></div>
-            <div class="xz-stat-box"><div class="xz-stat-val">146.96万</div><div class="xz-stat-lbl">大学文化程度人口</div></div>
-            <div class="xz-stat-box"><div class="xz-stat-val">48.22%</div><div class="xz-stat-lbl">流动人口(249.34万)</div></div>
-          </div>
-          <div class="xz-grid-wide">
-            <div class="xz-card">
-              <div class="xz-name">👥 性别与年龄结构</div>
-              <div class="xz-desc">男 268.14万(51.86%)，女 248.92万(48.14%)，性别比 107.72。0–14岁占 14.04%，15–59岁占 70.00%，60岁及以上占 15.96%（65+ 占 11.37%）。</div>
+          <div class="cx-hero">
+            <div class="cx-guide-av">${getAvatarSVG(3, 0, 'happy')}</div>
+            <div class="cx-hero-text">
+              <div class="cx-hero-kicker">金鸡湖雀圣 · 俯瞰现代姑苏天际线</div>
+              <div class="cx-hero-desc">从 450 米金鸡湖摩天群到顶奢酒店、世界 500 强、繁华商圈与千万级人口大盘，见证当代苏州硬实力。</div>
             </div>
-            <div class="xz-card">
-              <div class="xz-name">🎓 学历与流动人口来源</div>
-              <div class="xz-desc">16–59岁含博士 9,232人、硕士 90,978人、本科 64.98万、大专 66.08万。省外流动人口前五：河南、安徽、山东、四川、陕西。</div>
+            <div class="cx-kpi-row">
+              <div class="cx-kpi"><div class="cx-kpi-num">450m</div><div class="cx-kpi-lbl">第一高楼</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${TOP500_CORPS.length}</div><div class="cx-kpi-lbl">500强企业</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${SUZHOU_MALLS.length}</div><div class="cx-kpi-lbl">重点商圈</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">1274万</div><div class="cx-kpi-lbl">全市人口</div></div>
             </div>
-            <div class="xz-card">
-              <div class="xz-name">🏠 住房与就业结构</div>
-              <div class="xz-desc">户均住房 2.50间，人均住房面积 36.42㎡。三次产业就业比 1.26% : 42.12% : 56.62%，制造业(33.54%)与批零业(16.20%)居前。</div>
+          </div>
+          <div class="cx-toc">
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxSzLux')">🏨 顶奢与豪华酒店</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxSz500')">🏢 500强企业</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxSzSky')">🏙️ 摩天高楼天际线</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxSzMall')">🛍️ 重点商圈</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxSzPop')">📊 七普人口仪表盘</button>
+          </div>
+          <div class="cx-sec" id="cxSzLux">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🏨 顶奢级别酒店</div><span class="cx-sec-cnt">${LUXURY_HOTELS.length} 家</span></div>
+            <div class="cx-grid-wide">${LUXURY_HOTELS.map(([name, loc, grp, pos]) => `
+              <div class="cx-card accent" style="--ac:#fde047;">
+                <div class="cx-card-hd"><span class="cx-card-title">${name}</span><span class="cx-chip gold">${pos}</span></div>
+                <div class="cx-kv-list">
+                  <div class="cx-kv"><span class="cx-k">所属集团</span><div class="cx-v"><strong>${grp}</strong></div></div>
+                  <div class="cx-kv"><span class="cx-k">所在板块</span><div class="cx-v">${loc}</div></div>
+                </div>
+              </div>`).join('')}</div>
+            <div class="cx-sec-hd" style="margin-top:14px;"><div class="cx-sec-title">✨ 豪华级别酒店</div><span class="cx-sec-cnt">当前显示 ${filteredHotels.length} / ${UPSCALE_HOTELS.length} 家</span></div>
+            <div class="xz-filter-row">${hotelFilters.map(f => `<button type="button" class="xz-pill ${curHotel === f ? 'active' : ''}" onclick="UI.setHotelFilter('${f}')">${f}</button>`).join('')}</div>
+            <div class="cx-grid-wide">${filteredHotels.map(([nm, dist, grp, pos, loc]) => `
+              <div class="cx-card accent" style="--ac:#34d399;">
+                <div class="cx-card-hd"><span class="cx-card-title" style="font-size:0.92em;">${nm}</span><span class="cx-chip jade">${pos}</span></div>
+                <div class="cx-kv-list">
+                  <div class="cx-kv"><span class="cx-k">所属集团</span><div class="cx-v">${grp}</div></div>
+                  <div class="cx-kv"><span class="cx-k">所在板块</span><div class="cx-v">${loc}</div></div>
+                </div>
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxSz500">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🏢 500 强级别企业</div><span class="cx-sec-cnt">${TOP500_CORPS.length} 家</span></div>
+            <div class="cx-grid-wide">${TOP500_CORPS.map(c => `
+              <div class="cx-card accent" style="--ac:#f59e0b;">
+                <div class="cx-card-hd"><span class="cx-card-title">${c.name}</span><span class="cx-chip">${c.loc}</span></div>
+                <div class="cx-chips">${c.badges.map(b => `<span class="cx-chip ${b.includes('企业500强') || b.includes('百强') || b.includes('50强') ? 'gold' : 'jade'}">${b}</span>`).join('')}</div>
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxSzSky">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🏙️ 苏州摩天高楼 TOP 20</div><span class="cx-sec-cnt">200m+ · 最高 450m</span></div>
+            <div class="cx-list" style="gap:6px;">${SKYSCRAPERS.map(([rk, nm, h, fl, loc, note]) => {
+              const pct = Math.max(24, Math.round((Number(h) / maxSkyH) * 100));
+              const rkLbl = rk === 1 ? '🥇' : (rk === 2 ? '🥈' : (rk === 3 ? '🥉' : '#' + rk));
+              return `<div class="cx-sky-row">
+                <div style="font-weight:900;color:var(--gold-hi);text-align:center;">${rkLbl}</div>
+                <div style="font-weight:800;color:var(--text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${nm}">${nm}${note ? ` <span style="font-size:10px;color:var(--gold-hi);">· ${note}</span>` : ''}</div>
+                <div style="display:flex;align-items:center;gap:7px;"><div class="cx-sky-bar-bg"><div class="cx-sky-bar-fill" style="width:${pct}%;"></div></div><div style="font-weight:900;color:var(--gold-hi);min-width:50px;text-align:right;">${h}m</div></div>
+                <div class="cx-sky-loc" style="font-size:10.5px;color:var(--muted);text-align:right;white-space:nowrap;">${fl}层 · ${loc}</div>
+              </div>`;
+            }).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxSzMall">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🛍️ 苏州重点商场与商圈</div><span class="cx-sec-cnt">当前显示 ${filteredMalls.length} / ${SUZHOU_MALLS.length} 座</span></div>
+            <div class="xz-filter-row">${mallFilters.map(f => `<button type="button" class="xz-pill ${curMall === f ? 'active' : ''}" onclick="UI.setMallFilter('${f}')">${f === '核心' ? '★ 核心 / 主要商圈' : f}</button>`).join('')}</div>
+            <div class="cx-grid-3">${filteredMalls.map(([nm, dist, area, metro, note]) => `
+              <div class="cx-card">
+                <div class="cx-card-hd"><span class="cx-card-title" style="font-size:0.92em;">${nm}</span>${note ? `<span class="cx-chip ${note.includes('超大型') ? 'gold' : 'jade'}">${note.includes('超大型') ? '核心超大' : '主要商圈'}</span>` : ''}</div>
+                <div class="cx-card-meta">${dist} · ${area}</div>
+                ${metro && metro !== '/' ? `<div class="cx-chips">${renderMallMetro(metro)}</div>` : ''}
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxSzPop">
+            <div class="cx-sec-hd"><div class="cx-sec-title">📊 第七次全国人口普查核心数据</div><span class="cx-sec-cnt">2020 七普 · 苏州市区</span></div>
+            <div class="cx-kpi-row" style="margin-bottom:9px;">
+              <div class="cx-kpi" style="flex:1;min-width:120px;"><div class="cx-kpi-num">517.05万</div><div class="cx-kpi-lbl">苏州市区常住人口</div></div>
+              <div class="cx-kpi" style="flex:1;min-width:120px;"><div class="cx-kpi-num">1274.83万</div><div class="cx-kpi-lbl">苏州市全市域人口</div></div>
+              <div class="cx-kpi" style="flex:1;min-width:120px;"><div class="cx-kpi-num">91.51%</div><div class="cx-kpi-lbl">市区城镇化率</div></div>
+              <div class="cx-kpi" style="flex:1;min-width:120px;"><div class="cx-kpi-num">146.96万</div><div class="cx-kpi-lbl">大学文化程度人口</div></div>
+              <div class="cx-kpi" style="flex:1;min-width:120px;"><div class="cx-kpi-num">48.22%</div><div class="cx-kpi-lbl">流动人口占比</div></div>
+            </div>
+            <div class="cx-split-2">
+              <div class="cx-card">
+                <div class="cx-card-title">年龄与性别结构</div>
+                <div class="cx-pop-bar"><div class="cx-pop-seg" style="width:14.04%;background:#38bdf8;"></div><div class="cx-pop-seg" style="width:70%;background:#10b981;"></div><div class="cx-pop-seg" style="width:15.96%;background:#f59e0b;"></div></div>
+                <div class="cx-pop-leg"><span class="cx-leg-it"><span class="cx-leg-dot" style="background:#38bdf8;"></span>0–14岁 14.04%</span><span class="cx-leg-it"><span class="cx-leg-dot" style="background:#10b981;"></span>15–59岁 70.00%</span><span class="cx-leg-it"><span class="cx-leg-dot" style="background:#f59e0b;"></span>60岁+ 15.96%</span></div>
+                <div class="cx-card-meta">男 268.14万（51.86%）· 女 248.92万（48.14%）· 性别比 107.72</div>
+              </div>
+              <div class="cx-card">
+                <div class="cx-card-title">三次产业就业结构</div>
+                <div class="cx-pop-bar"><div class="cx-pop-seg" style="width:1.26%;background:#84cc16;"></div><div class="cx-pop-seg" style="width:42.12%;background:#f59e0b;"></div><div class="cx-pop-seg" style="width:56.62%;background:#38bdf8;"></div></div>
+                <div class="cx-pop-leg"><span class="cx-leg-it"><span class="cx-leg-dot" style="background:#84cc16;"></span>一产 1.26%</span><span class="cx-leg-it"><span class="cx-leg-dot" style="background:#f59e0b;"></span>二产 42.12%</span><span class="cx-leg-it"><span class="cx-leg-dot" style="background:#38bdf8;"></span>三产 56.62%</span></div>
+                <div class="cx-card-meta">制造业 33.54% 居首 · 户均住房 2.50 间 · 人均 36.42 m²</div>
+              </div>
+              <div class="cx-card">
+                <div class="cx-card-title">高学历人口构成（16–59岁）</div>
+                <div class="cx-chips"><span class="cx-name-chip">博士 9,232 人</span><span class="cx-name-chip">硕士 90,978 人</span><span class="cx-name-chip">本科 64.98 万</span><span class="cx-name-chip">大专 66.08 万</span></div>
+              </div>
+              <div class="cx-card">
+                <div class="cx-card-title">省外流动人口前五来源</div>
+                <div class="cx-chips"><span class="cx-name-chip">1. 河南</span><span class="cx-name-chip">2. 安徽</span><span class="cx-name-chip">3. 山东</span><span class="cx-name-chip">4. 四川</span><span class="cx-name-chip">5. 陕西</span></div>
+              </div>
             </div>
           </div>`;
       } else if (tab === 'fengwu') {
         countEl.textContent = `（地理标志 ${GEO_AGRI_PRODUCTS.length} 项 · 名特优新 ${FAMOUS_AGRI_PRODUCTS.length} 项 · 水产保护区 ${AQUATIC_RESERVES.length} 处 · 中华老字号 ${TIME_HONORED_BRANDS.length} 家）`;
         bodyEl.innerHTML = `
-          <div class="xz-sec-title"><span>🌾 国家地理标志农产品</span><span class="xz-tag gold">${GEO_AGRI_PRODUCTS.length} 项</span></div>
-          <div class="xz-grid-wide">
-            ${GEO_AGRI_PRODUCTS.map(([name, loc]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag gold">地理标志</span></div>
-                <div class="xz-meta">核心产区：${loc}</div>
-              </div>
-            `).join('')}
+          <div class="cx-hero">
+            <div class="cx-guide-av">${getAvatarSVG(4, 0, 'happy')}</div>
+            <div class="cx-hero-text">
+              <div class="cx-hero-kicker">吴中渔夫 · 细品太湖四时风物</div>
+              <div class="cx-hero-desc">春采洞庭碧螺春，夏食东山白沙枇杷与树山杨梅，秋品阳澄湖大闸蟹与鸡头米，再逛遍姑苏二十八家中华老字号。</div>
+            </div>
+            <div class="cx-kpi-row">
+              <div class="cx-kpi"><div class="cx-kpi-num">${GEO_AGRI_PRODUCTS.length}</div><div class="cx-kpi-lbl">地理标志</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${FAMOUS_AGRI_PRODUCTS.length}</div><div class="cx-kpi-lbl">名特优新</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${AQUATIC_RESERVES.length}</div><div class="cx-kpi-lbl">水产保护区</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${TIME_HONORED_BRANDS.length}</div><div class="cx-kpi-lbl">中华老字号</div></div>
+            </div>
           </div>
-
-          <div class="xz-sec-title"><span>🍃 全国名特优新农产品名录</span><span class="xz-tag jade">${FAMOUS_AGRI_PRODUCTS.length} 项</span></div>
-          <div class="xz-grid">
-            ${FAMOUS_AGRI_PRODUCTS.map(name => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag jade">名特优新</span></div>
-              </div>
-            `).join('')}
+          <div class="cx-toc">
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxFwGeo')">🌾 国家地理标志</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxFwFam')">🍃 名特优新农产品</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxFwAq')">🐟 水产种质保护区</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxFwBrand')">🏮 中华老字号匾额墙</button>
           </div>
-
-          <div class="xz-sec-title"><span>🐟 国家级水产种质资源保护区</span><span class="xz-tag jade">${AQUATIC_RESERVES.length} 处</span></div>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            ${AQUATIC_RESERVES.map(([name, loc, species]) => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag gold">${loc}</span></div>
-                <div class="xz-desc">保护物种：${species}</div>
-              </div>
-            `).join('')}
+          <div class="cx-sec" id="cxFwGeo">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🌾 国家地理标志农产品</div><span class="cx-sec-cnt">${GEO_AGRI_PRODUCTS.length} 项</span></div>
+            <div class="cx-grid-wide">${GEO_AGRI_PRODUCTS.map(([name, loc]) => `
+              <div class="cx-card accent" style="--ac:#f59e0b;">
+                <div class="cx-card-hd"><span class="cx-card-title">${name}</span><span class="cx-chip gold">地理标志</span></div>
+                <div class="cx-kv" style="grid-template-columns:52px 1fr;"><span class="cx-k">核心产区</span><div class="cx-v">${loc.split('、').map(p => `<span class="cx-name-chip">${p}</span>`).join('')}</div></div>
+              </div>`).join('')}</div>
           </div>
-
-          <div class="xz-sec-title"><span>🏮 中华老字号（苏州名录）</span><span class="xz-tag gold">${TIME_HONORED_BRANDS.length} 家</span></div>
-          <div class="xz-grid">
-            ${TIME_HONORED_BRANDS.map(name => `
-              <div class="xz-card">
-                <div class="xz-card-hd"><span class="xz-name">${name}</span><span class="xz-tag">老字号</span></div>
+          <div class="cx-sec" id="cxFwFam">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🍃 全国名特优新农产品名录</div><span class="cx-sec-cnt">${FAMOUS_AGRI_PRODUCTS.length} 项</span></div>
+            <div class="cx-grid-4">${FAMOUS_AGRI_PRODUCTS.map(name => `<div class="cx-agri-tile">${name}</div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxFwAq">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🐟 国家级水产种质资源保护区</div><span class="cx-sec-cnt">${AQUATIC_RESERVES.length} 处</span></div>
+            <div class="cx-list">${AQUATIC_RESERVES.map(([name, loc, species]) => `
+              <div class="cx-card accent" style="--ac:#38bdf8;">
+                <div class="cx-card-hd"><span class="cx-card-title">${name}</span><span class="cx-chip gold">${loc}</span></div>
+                <div class="cx-kv" style="grid-template-columns:52px 1fr;"><span class="cx-k">保护物种</span><div class="cx-v">${species.split('、').map(s => `<span class="cx-water-pill">${s}</span>`).join('')}</div></div>
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxFwBrand">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🏮 中华老字号</div><span class="cx-sec-cnt">${TIME_HONORED_BRANDS.length} 家</span></div>
+            <div class="cx-brand-wall">${TIME_HONORED_BRANDS.map(name => `
+              <div class="cx-brand-plaque">
+                <div style="font-family:var(--font-table);font-size:14px;font-weight:900;color:var(--gold-hi);letter-spacing:1.2px;">${name}</div>
+                <div style="font-size:9.5px;color:var(--muted);margin-top:2px;">中华老字号</div>
+              </div>`).join('')}</div>
+          </div>`;
+      } else if (tab === 'jiaotong') {
+        const tram1c = METRO_COLORS['有轨电车1号线'];
+        const tram2c = METRO_COLORS['有轨电车2号线'];
+        countEl.textContent = `（地铁 ${SUZHOU_METRO.length} 线 · 铁路客站 ${RAIL_STATIONS.length} 座 · 干线城际 · 高速公路与航运枢纽）`;
+        bodyEl.innerHTML = `
+          <div class="cx-hero">
+            <div class="cx-guide-av">${getAvatarSVG(5, 0, 'happy')}</div>
+            <div class="cx-hero-text">
+              <div class="cx-hero-kicker">相城老农 · 望尽姑苏水陆通途</div>
+              <div class="cx-hero-desc">从阳澄湖畔到太湖之滨，地铁织网、高铁成环、高速通达、运河奔流——一图尽览苏州市区现代化综合立体交通。</div>
+            </div>
+            <div class="cx-kpi-row">
+              <div class="cx-kpi"><div class="cx-kpi-num">${SUZHOU_METRO.length}</div><div class="cx-kpi-lbl">地铁线路</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${RAIL_STATIONS.length}</div><div class="cx-kpi-lbl">铁路客站</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${TRUNK_RAILWAYS.length + INTERCITY_RAILWAYS.length}</div><div class="cx-kpi-lbl">干线城际</div></div>
+              <div class="cx-kpi"><div class="cx-kpi-num">${EXPRESSWAYS.length}</div><div class="cx-kpi-lbl">高速公路</div></div>
+            </div>
+          </div>
+          <div class="cx-toc">
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtMetro')">🚇 苏州地铁</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtTram')">🚋 有轨电车</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtSt')">🚉 铁路客运站</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtTrunk')">🚄 铁路干线</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtInter')">🚆 城际铁路</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtDepot')">🔧 动车运用所</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtHwy')">🛣️ 高速公路</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtAir')">✈️ 机场</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtWater')">⚓ 航运</button>
+            <button type="button" class="cx-toc-btn" onclick="UI.scrollCodexTo('cxJtHub')">📦 国家物流枢纽</button>
+          </div>
+          <div class="cx-sec" id="cxJtMetro">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🚇 苏州地铁</div><span class="cx-sec-cnt">${SUZHOU_METRO.length} 条</span></div>
+            <div class="cx-metro-grid">${SUZHOU_METRO.map(m => {
+              const mc = METRO_COLORS[m.line] || { bg: '#78BA25', fg: '#fff' };
+              return `<div class="cx-metro-card" style="--lc:${mc.bg};--lt:${mc.fg};">
+                <div class="cx-card-hd"><span class="cx-line-badge">${m.line}</span><div style="display:flex;gap:4px;"><span class="cx-chip">${m.mode}</span><span class="cx-chip">${m.train} 编组</span></div></div>
+                <div class="cx-metro-route"><span class="cx-metro-end">${m.from}</span><span class="cx-metro-bar"></span>${m.via ? `<span class="cx-metro-via">${m.via}</span><span class="cx-metro-bar"></span>` : ''}<span class="cx-metro-end">${m.to}</span></div>
+              </div>`;
+            }).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxJtTram">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🚋 苏州高新有轨电车</div><span class="cx-sec-cnt">2 条</span></div>
+            <div class="cx-tram-grid">
+              <div class="cx-metro-card" style="--lc:${tram1c.bg};--lt:${tram1c.fg};justify-content:space-between;">
+                <div class="cx-card-hd"><span class="cx-line-badge">有轨电车 1号线</span><span class="cx-chip">地面 / 高架 / 地下</span></div>
+                <div class="cx-metro-route" style="padding:12px 0 4px;"><span class="cx-metro-end">西洋山</span><span class="cx-metro-bar"></span><span class="cx-metro-end">狮子山</span></div>
               </div>
-            `).join('')}
+              <div class="cx-metro-card" style="--lc:${tram2c.bg};--lt:${tram2c.fg};">
+                <div class="cx-card-hd"><span class="cx-line-badge">有轨电车 2号线</span><span class="cx-chip">地面 / 高架 / 地下</span></div>
+                <svg class="cx-tram-svg" viewBox="0 0 420 64" xmlns="http://www.w3.org/2000/svg" aria-label="有轨电车2号线线路示意图">
+                  <path d="M98 14 L168 32 L252 32 L310 14" fill="none" stroke="${tram2c.bg}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M98 50 L168 32 L252 32 L310 50" fill="none" stroke="${tram2c.bg}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <text x="90" y="18" text-anchor="end" class="cx-tram-lbl">南京大学东</text>
+                  <text x="90" y="54" text-anchor="end" class="cx-tram-lbl">龙康路</text>
+                  <text x="318" y="18" text-anchor="start" class="cx-tram-lbl">苏州新区火车站</text>
+                  <text x="318" y="54" text-anchor="start" class="cx-tram-lbl">文昌路</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="cx-sec" id="cxJtSt">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🚉 铁路客运站</div><span class="cx-sec-cnt">${RAIL_STATIONS.length} 座</span></div>
+            <div class="cx-station-grid">${RAIL_STATIONS.map(st => `
+              <div class="cx-card">
+                <div class="cx-card-hd" style="padding-bottom:6px;border-bottom:1px dashed var(--border-subtle);">
+                  <div style="display:flex;align-items:center;gap:6px;"><span class="cx-card-title" style="font-size:1.04em;">${st.name}</span><span class="cx-chip">${st.loc}</span></div>
+                  <span class="cx-status ${st.statusCls}">${st.status}</span>
+                </div>
+                <div class="cx-kv-list">
+                  <div class="cx-kv"><span class="cx-k">国铁规模</span><div class="cx-v">${st.scales.map((sc, i) => `${i > 0 ? '<span style="color:var(--gold-hi);font-weight:900;">→</span>' : ''}<span class="cx-scale-pill ${sc.hi ? 'hi' : ''}">${sc.label}：${sc.text}</span>`).join('')}</div></div>
+                  <div class="cx-kv"><span class="cx-k">国铁线路</span><div class="cx-v">${st.nationalLines.map(l => `<span class="cx-name-chip">${l}</span>`).join('')}</div></div>
+                  <div class="cx-kv"><span class="cx-k">地方城际</span><div class="cx-v"><span class="cx-scale-pill">${st.intercityScale}</span>${st.intercityLines.map(l => `<span class="cx-name-chip">${l}</span>`).join('')}</div></div>
+                  <div class="cx-kv"><span class="cx-k">轨交换乘</span><div class="cx-v">${st.transfers.map(tr => this._cxMetroBadge(tr, tr.includes('电车') ? tr : '地铁 ' + tr)).join('')}</div></div>
+                </div>
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxJtTrunk">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🚄 铁路干线</div><span class="cx-sec-cnt">${TRUNK_RAILWAYS.length} 条</span></div>
+            <div class="cx-list">${TRUNK_RAILWAYS.map(r => `
+              <div class="cx-card">
+                <div class="cx-card-hd"><span class="cx-card-title">${r.name}</span><div style="display:flex;gap:5px;flex-wrap:wrap;"><span class="cx-speed-badge">${r.speed}</span><span class="cx-chip">${r.type}</span><span class="cx-status ${r.statusCls}">${r.status}</span></div></div>
+                ${this._cxRailStops(r.stops)}
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxJtInter">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🚆 城际铁路</div><span class="cx-sec-cnt">${INTERCITY_RAILWAYS.length} 条</span></div>
+            <div class="cx-list">${INTERCITY_RAILWAYS.map(r => `
+              <div class="cx-card">
+                <div class="cx-card-hd"><span class="cx-card-title">${r.name}</span><div style="display:flex;gap:5px;flex-wrap:wrap;"><span class="cx-speed-badge">${r.speed}</span><span class="cx-chip">${r.type}</span><span class="cx-status ${r.statusCls}">${r.status}</span></div></div>
+                ${r.stops ? this._cxRailStops(r.stops) : `<div class="cx-card-desc" style="padding:5px 9px;border-radius:7px;background:var(--surface-soft);border:1px dashed var(--border-subtle);">${r.planDesc}</div>`}
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxJtDepot">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🔧 动车运用所</div><span class="cx-sec-cnt">1 座</span></div>
+            <div class="cx-depot">
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;"><span class="cx-card-title" style="font-size:1.04em;">苏州北动车运用所</span><span class="cx-status build">在建</span></div>
+                <div class="cx-card-desc" style="margin-top:4px;">配套苏州北站枢纽建设的高铁动车组存车与检修保障基地。</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <div class="cx-depot-box"><div class="cx-depot-val">48 线</div><div class="cx-kpi-lbl">存车线</div></div>
+                <div class="cx-depot-box"><div class="cx-depot-val">8 线</div><div class="cx-kpi-lbl">检查库</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="cx-sec" id="cxJtHwy">
+            <div class="cx-sec-hd"><div class="cx-sec-title">🛣️ 高速公路</div><span class="cx-sec-cnt">${EXPRESSWAYS.length} 条</span></div>
+            <div class="cx-pop-leg" style="margin-bottom:8px;">
+              <span class="cx-leg-it"><span class="cx-leg-dot" style="background:#38bdf8;"></span>枢纽互通</span>
+              <span class="cx-leg-it"><span class="cx-leg-dot" style="background:#34d399;"></span>服务区</span>
+              <span class="cx-leg-it"><span class="cx-leg-dot" style="background:var(--gold-hi);"></span>普通出入口</span>
+              <span class="cx-leg-it"><span class="cx-leg-dot" style="background:var(--muted);"></span>省市边界</span>
+            </div>
+            <div class="cx-list">${EXPRESSWAYS.map(h => `
+              <div class="cx-card">
+                <div class="cx-card-hd"><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;"><span class="cx-hwy-shield">${h.name}</span>${h.note ? `<span class="cx-card-meta">${h.note}</span>` : ''}</div></div>
+                <div class="cx-hwy-flow">${h.nodes.map((n, idx) => `<span class="cx-hwy-node ${n.kind || ''}">${n.name}</span>${idx < h.nodes.length - 1 ? '<span style="color:var(--muted);font-size:10.5px;">→</span>' : ''}`).join('')}</div>
+              </div>`).join('')}</div>
+          </div>
+          <div class="cx-sec" id="cxJtAir">
+            <div class="cx-sec-hd"><div class="cx-sec-title">✈️ 机场</div><span class="cx-sec-cnt">1 座</span></div>
+            <div class="cx-card accent" style="--ac:var(--gold);">
+              <div class="cx-card-hd"><span class="cx-card-title">苏州光福机场</span><span class="cx-chip gold">军用机场</span></div>
+              <div class="cx-card-meta">位于吴中区光福镇，现为军用机场，暂未开通民航客运业务。</div>
+            </div>
+          </div>
+          <div class="cx-sec" id="cxJtWater">
+            <div class="cx-sec-hd"><div class="cx-sec-title">⚓ 航运</div><span class="cx-sec-cnt">4 航道 · 1 港区</span></div>
+            <div class="cx-split-2">
+              <div class="cx-card accent" style="--ac:#38bdf8;">
+                <div class="cx-card-hd"><span class="cx-card-title">骨干航道</span><span class="cx-chip">4 条</span></div>
+                <div class="cx-chips"><span class="cx-water-pill">京杭运河</span><span class="cx-water-pill">太湖航线</span><span class="cx-water-pill">苏申外港线</span><span class="cx-water-pill">苏申内港线</span></div>
+              </div>
+              <div class="cx-card accent" style="--ac:#10b981;">
+                <div class="cx-card-hd"><span class="cx-card-title">主要港口</span><span class="cx-chip jade">内河港</span></div>
+                <div style="font-size:13px;font-weight:800;color:var(--text-strong);">苏州内河港市区港区</div>
+                <div class="cx-card-meta">依托京杭运河与苏申内外港线，服务苏州市区水路货运集疏。</div>
+              </div>
+            </div>
+          </div>
+          <div class="cx-sec" id="cxJtHub">
+            <div class="cx-sec-hd"><div class="cx-sec-title">📦 国家物流枢纽</div><span class="cx-sec-cnt">2 项入选</span></div>
+            <div class="cx-split-2">
+              <div class="cx-hub-plaque"><div class="cx-hub-icon">🚢</div><div><div class="cx-card-title" style="color:var(--gold-hi);">苏州港口型国家物流枢纽</div><div class="cx-card-meta">入选国家物流枢纽建设名单</div></div></div>
+              <div class="cx-hub-plaque"><div class="cx-hub-icon">🏭</div><div><div class="cx-card-title" style="color:var(--gold-hi);">苏州生产服务型国家物流枢纽</div><div class="cx-card-meta">入选国家物流枢纽建设名单</div></div></div>
+            </div>
           </div>`;
       }
     },
@@ -17857,7 +18809,8 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const foe2Short = (PROFILES[t.foes[1]] && PROFILES[t.foes[1]].short) || '西';
       const prevAllyTop = prevDiff >= 0;
       const nextAllyTop = nextDiff >= 0;
-      const rowY = idx => idx * 78;
+      const isWxLand = Boolean(document.body && document.body.classList.contains('wx-force-landscape'));
+      const rowY = idx => idx * (isWxLand ? 58 : 78);
 
       overlay.className = `rank-ov theme-${theme} show`;
       overlay.setAttribute('aria-hidden', 'false');
@@ -17865,22 +18818,22 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         <div class="rank-ov-card" style="max-width:500px;">
           <div class="rank-ov-title">${title}</div>
           <div class="rank-ov-sub">${sub}</div>
-          <div class="rank-ov-track" style="height:152px;">
-            <div class="rank-ov-row is-me" id="t2BattleAlly" style="transform:translateY(${rowY(prevAllyTop ? 0 : 1)}px);height:66px;border-color:#5eead4;">
+          <div class="rank-ov-track" style="height:${isWxLand ? 118 : 152}px;">
+            <div class="rank-ov-row is-me" id="t2BattleAlly" style="transform:translateY(${rowY(prevAllyTop ? 0 : 1)}px);height:${isWxLand ? 50 : 66}px;border-color:#5eead4;">
               <div class="rank-ov-num">${prevAllyTop ? '1' : '2'}</div>
               <div class="t2-avs">
-                <div class="t2-av" style="width:36px;height:36px;">${getAvatarSVG(0, 0)}</div>
-                <div class="t2-av" style="width:36px;height:36px;">${getAvatarSVG(t.ally, 2, allyDelta > 0 ? 'happy' : 'normal')}</div>
+                <div class="t2-av" style="width:${isWxLand ? 28 : 36}px;height:${isWxLand ? 28 : 36}px;">${getAvatarSVG(0, 0)}</div>
+                <div class="t2-av" style="width:${isWxLand ? 28 : 36}px;height:${isWxLand ? 28 : 36}px;">${getAvatarSVG(t.ally, 2, allyDelta > 0 ? 'happy' : 'normal')}</div>
               </div>
               <div class="rank-ov-name" style="margin-left:6px;">我方双雄（我+${allyShort}）</div>
               <div class="rank-ov-delta ${allyDelta > 0 ? 'pos' : (allyDelta < 0 ? 'neg' : '')}">${allyDelta ? fmt(allyDelta) : '±0'}</div>
               <div class="rank-ov-score">${fmt(nextAlly)}</div>
             </div>
-            <div class="rank-ov-row" id="t2BattleFoe" style="transform:translateY(${rowY(prevAllyTop ? 1 : 0)}px);height:66px;border-color:rgba(251,146,60,0.45);">
+            <div class="rank-ov-row" id="t2BattleFoe" style="transform:translateY(${rowY(prevAllyTop ? 1 : 0)}px);height:${isWxLand ? 50 : 66}px;border-color:rgba(251,146,60,0.45);">
               <div class="rank-ov-num">${prevAllyTop ? '2' : '1'}</div>
               <div class="t2-avs">
-                <div class="t2-av" style="width:36px;height:36px;border-color:#fdba74;">${getAvatarSVG(t.foes[0], 1, foeDelta > 0 ? 'smug' : 'normal')}</div>
-                <div class="t2-av" style="width:36px;height:36px;border-color:#fdba74;">${getAvatarSVG(t.foes[1], 3, foeDelta > 0 ? 'smug' : 'normal')}</div>
+                <div class="t2-av" style="width:${isWxLand ? 28 : 36}px;height:${isWxLand ? 28 : 36}px;border-color:#fdba74;">${getAvatarSVG(t.foes[0], 1, foeDelta > 0 ? 'smug' : 'normal')}</div>
+                <div class="t2-av" style="width:${isWxLand ? 28 : 36}px;height:${isWxLand ? 28 : 36}px;border-color:#fdba74;">${getAvatarSVG(t.foes[1], 3, foeDelta > 0 ? 'smug' : 'normal')}</div>
               </div>
               <div class="rank-ov-name" style="margin-left:6px;">敌方双雄（${foe1Short}+${foe2Short}）</div>
               <div class="rank-ov-delta ${foeDelta > 0 ? 'pos' : (foeDelta < 0 ? 'neg' : '')}">${foeDelta ? fmt(foeDelta) : '±0'}</div>
@@ -17936,7 +18889,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
           if (n) n.textContent = nextDiff === 0 ? '1' : (nextAllyTop ? '2' : '1');
         }
       }, 280));
-      timers.push(setTimeout(() => cleanup(true), dur));
+      timers.push(setTimeout(() => cleanup(true), dur + 2000));
     }
   };
 
