@@ -20119,10 +20119,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
   };
 
   const ReviewSys = {
-    _worker: null,
+    _workers: [],
     _autoTimer: null,
     _curIdx: 0,
     _runSeq: 0,
+
+    _terminateWorkers() {
+      if (this._workers && this._workers.length) {
+        for (const w of this._workers) {
+          try { w.terminate(); } catch (e) {}
+        }
+        this._workers = [];
+      }
+    },
 
     resetForNewRound() {
       this.cancelAnalysis();
@@ -20133,10 +20142,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
 
     cancelAnalysis() {
       this._runSeq++;
-      if (this._worker) {
-        try { this._worker.terminate(); } catch (e) {}
-        this._worker = null;
-      }
+      this._terminateWorkers();
       const wrap = document.getElementById('revProgWrap');
       if (wrap) wrap.style.display = 'none';
     },
@@ -20714,12 +20720,17 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         }
 
         self.onmessage = (e) => {
-          const { checkpoints, active, ruleMode, rollouts } = e.data;
+          const { cp, checkpoints, active, ruleMode, rollouts } = e.data;
+          if (cp) {
+            const res = simulateNode(cp, active, ruleMode, rollouts);
+            self.postMessage({ idx: cp.idx, probs: res.probs, draw: res.draw });
+            return;
+          }
           const total = checkpoints.length;
           for (let k = 0; k < total; k++) {
-            const cp = checkpoints[k];
-            const res = simulateNode(cp, active, ruleMode, rollouts);
-            self.postMessage({ idx: cp.idx, probs: res.probs, draw: res.draw, done: k + 1, total });
+            const c = checkpoints[k];
+            const res = simulateNode(c, active, ruleMode, rollouts);
+            self.postMessage({ idx: c.idx, probs: res.probs, draw: res.draw, done: k + 1, total });
           }
           self.postMessage({ finished: true });
         };
@@ -20742,27 +20753,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       if (!plies.length) return;
 
       const active = data.active;
-      const cpSet = new Set();
+      // 全手数计算：每一手未确定终局概率的节点均参与模拟，零插值盲区
+      const chosen = [];
       for (let i = 0; i < plies.length; i++) {
-        const p = plies[i];
-        if (Array.isArray(p.rawProbs)) continue;
-        if (i === 0 || p.isHumanDiscard || p.tag === '碰' || p.tag === '杠' || p.tag === '听') {
-          cpSet.add(i);
-        }
-      }
-      // 补齐均匀锚点（避免非玩家回合跨度过大产生失真直线）
-      const stride = Math.max(3, Math.floor(plies.length / 18));
-      for (let i = 0; i < plies.length - 1; i += stride) {
-        if (!Array.isArray(plies[i].rawProbs)) cpSet.add(i);
-      }
-      const cpIndices = Array.from(cpSet).sort((a, b) => a - b);
-      const maxCps = 26;
-      let chosen = cpIndices;
-      if (chosen.length > maxCps) {
-        chosen = [];
-        for (let k = 0; k < maxCps; k++) {
-          chosen.push(cpIndices[Math.floor((k * cpIndices.length) / maxCps)]);
-        }
+        if (!Array.isArray(plies[i].rawProbs)) chosen.push(i);
       }
       if (!chosen.length) {
         data.curveReady = true;
@@ -20776,6 +20770,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         const nextSeat = active[(active.indexOf(p.who) + 1) % active.length];
         return { idx, wall: p.wall, nextSeat, playersSnap: p.playersSnap };
       });
+      const total = checkpoints.length;
       const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
       const rollouts = isMobile ? 120 : 200;
 
@@ -20783,27 +20778,32 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const fill = document.getElementById('revProgFill');
       const txt = document.getElementById('revProgText');
       if (wrap) wrap.style.display = 'block';
-      if (fill) fill.style.width = '6%';
+      if (fill) fill.style.width = '4%';
       if (txt) txt.textContent = '正在为您分析本局四家走势... 0%';
 
-      const handleMsg = (msg) => {
+      let doneCount = 0;
+      const finishAll = () => {
         if (seq !== this._runSeq) return;
-        if (msg.finished) {
-          data.curveReady = true;
-          this._interpolateCurve(data);
-          if (wrap) wrap.style.display = 'none';
-          if (this._worker) { try { this._worker.terminate(); } catch (_) {} this._worker = null; }
-          this.renderCurrent();
-          return;
+        data.curveReady = true;
+        this._interpolateCurve(data);
+        if (wrap) wrap.style.display = 'none';
+        this._terminateWorkers();
+        this.renderCurrent();
+      };
+
+      const recordResult = (idx, probs, draw) => {
+        if (seq !== this._runSeq) return;
+        if (plies[idx] && !Array.isArray(plies[idx].rawProbs)) {
+          plies[idx].rawProbs = probs;
+          plies[idx].rawDrawProb = draw;
+          doneCount++;
         }
-        if (plies[msg.idx]) {
-          plies[msg.idx].rawProbs = msg.probs;
-          plies[msg.idx].rawDrawProb = msg.draw;
-        }
-        const pct = Math.round((msg.done / Math.max(1, msg.total)) * 100);
+        const pct = Math.round((doneCount / Math.max(1, total)) * 100);
         if (fill) fill.style.width = pct + '%';
         if (txt) txt.textContent = `正在为您分析本局四家走势... ${pct}%`;
-        if (msg.done % 3 === 0 || msg.done === msg.total) {
+        if (doneCount >= total) {
+          finishAll();
+        } else if (doneCount % 3 === 0) {
           this._interpolateCurve(data);
           this.renderCurrent();
         }
@@ -20816,20 +20816,19 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       const runMainThreadFallback = () => {
         if (fallbackStarted || seq !== this._runSeq) return;
         fallbackStarted = true;
-        if (this._worker) { try { this._worker.terminate(); } catch (_) {} this._worker = null; }
+        this._terminateWorkers();
         try {
           const simFn = new Function('self', workerSrc + '; return simulateNode;');
           const simulateNode = simFn({});
           let k = 0;
-          const total = checkpoints.length;
           const stepChunk = () => {
             if (seq !== this._runSeq) return;
-            if (k >= total) { handleMsg({ finished: true }); return; }
-            const cp = checkpoints[k];
+            while (k < total && Array.isArray(plies[checkpoints[k].idx].rawProbs)) k++;
+            if (k >= total) { finishAll(); return; }
+            const cp = checkpoints[k++];
             const res = simulateNode(cp, active, data.init.ruleMode, Math.min(rollouts, 120));
-            k++;
-            handleMsg({ idx: cp.idx, probs: res.probs, draw: res.draw, done: k, total });
-            setTimeout(stepChunk, 8);
+            recordResult(cp.idx, res.probs, res.draw);
+            if (doneCount < total) setTimeout(stepChunk, 8);
           };
           setTimeout(stepChunk, 0);
         } catch (err) {
@@ -20843,14 +20842,33 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
       }
 
       try {
+        const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 2;
+        const poolSize = Math.max(1, Math.min(isMobile ? 3 : 4, cores >= 2 ? cores : 1, total));
         const blob = new Blob([workerSrc], { type: 'text/javascript' });
         const url = URL.createObjectURL(blob);
-        const w = new Worker(url);
+        let nextTask = 0;
+
+        const dispatchNext = (w) => {
+          if (seq !== this._runSeq || fallbackStarted) return;
+          while (nextTask < total && Array.isArray(plies[checkpoints[nextTask].idx].rawProbs)) nextTask++;
+          if (nextTask < total) {
+            w.postMessage({ cp: checkpoints[nextTask++], active, ruleMode: data.init.ruleMode, rollouts });
+          }
+        };
+
+        for (let i = 0; i < poolSize; i++) {
+          const w = new Worker(url);
+          this._workers.push(w);
+          w.onmessage = (e) => {
+            if (seq !== this._runSeq || fallbackStarted) return;
+            const d = e.data;
+            recordResult(d.idx, d.probs, d.draw);
+            if (doneCount < total) dispatchNext(w);
+          };
+          w.onerror = () => runMainThreadFallback();
+        }
         URL.revokeObjectURL(url);
-        this._worker = w;
-        w.onmessage = (e) => handleMsg(e.data);
-        w.onerror = () => runMainThreadFallback();
-        w.postMessage({ checkpoints, active, ruleMode: data.init.ruleMode, rollouts });
+        for (const w of this._workers) dispatchNext(w);
       } catch (e) {
         runMainThreadFallback();
       }
