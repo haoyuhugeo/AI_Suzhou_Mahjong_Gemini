@@ -20581,7 +20581,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             const { cnt, wild } = toCnt(pl.hand);
             const hasOpenMeld = (pl.melds || []).some(m => m.type !== 'angang');
             const fl = (pl.flowers ? pl.flowers.length : 0) + calcMeldSoft(pl.melds);
-            return { id: i, cnt, wild, len: pl.hand.length, fl, hasOpenMeld };
+            let pongMask = 0;
+            for (const m of (pl.melds || [])) {
+              if (m.type === 'pong' && TIDX[m.tile] !== undefined) pongMask |= (1 << TIDX[m.tile]);
+            }
+            return { id: i, cnt, wild, len: pl.hand.length, fl, hasOpenMeld, pongMask };
           });
 
           for (let r = 0; r < rollouts; r++) {
@@ -20591,28 +20595,64 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
               const tmp = wall[i]; wall[i] = wall[j]; wall[j] = tmp;
             }
             const ps = baseState.map(b => ({
-              id: b.id, cnt: new Int8Array(b.cnt), wild: b.wild, len: b.len, fl: b.fl, hasOpenMeld: b.hasOpenMeld
+              id: b.id, cnt: new Int8Array(b.cnt), wild: b.wild, len: b.len,
+              fl: b.fl, hasOpenMeld: b.hasOpenMeld, pongMask: b.pongMask
             }));
             let turnPos = Math.max(0, active.indexOf(cp.nextSeat));
             let wPtr = 0;
             let ended = false;
+            let skipDraw = false;
 
-            while (wPtr < wallLimit && !ended) {
+            while ((wPtr < wallLimit || skipDraw) && !ended) {
               const cur = ps[turnPos];
-              let tile = -1;
-              while (wPtr < wallLimit) {
-                const tk = wall[wPtr++];
-                if (tk === 32) { cur.fl++; continue; }
-                tile = tk; break;
-              }
-              if (tile < 0) break;
-              if (tile === 31) cur.wild++; else cur.cnt[tile]++;
-              cur.len++;
+              if (!skipDraw) {
+                let tile = -1;
+                while (wPtr < wallLimit) {
+                  const tk = wall[wPtr++];
+                  if (tk === 32) { cur.fl++; continue; }
+                  tile = tk; break;
+                }
+                if (tile < 0) break;
+                if (tile === 31) cur.wild++; else cur.cnt[tile]++;
+                cur.len++;
 
-              // 自摸检查：门清或满三摸（含软花）
-              if (calcShanten(cur.cnt, cur.wild, cur.len) === -1 && (!cur.hasOpenMeld || cur.fl >= 3)) {
-                wins[cur.id]++; ended = true; break;
+                // 自摸检查：门清或满三摸（含软花）
+                if (calcShanten(cur.cnt, cur.wild, cur.len) === -1 && (!cur.hasOpenMeld || cur.fl >= 3)) {
+                  wins[cur.id]++; ended = true; break;
+                }
+
+                // 摸牌后暗杠 / 补杠（含抢杠胡）
+                if (tile >= 0 && tile < 31 && wPtr < wallLimit) {
+                  if (cur.cnt[tile] === 4 && cur.len >= 5) {
+                    const shBefore = calcShanten(cur.cnt, cur.wild, cur.len);
+                    cur.cnt[tile] = 0; cur.len -= 4;
+                    const shAfter = calcShanten(cur.cnt, cur.wild, cur.len);
+                    if (shAfter <= shBefore + 1) {
+                      cur.fl += (tile >= 27 ? 4 : 2);
+                      continue;
+                    } else {
+                      cur.cnt[tile] = 4; cur.len += 4;
+                    }
+                  } else if ((cur.pongMask & (1 << tile)) !== 0) {
+                    let qgHu = false;
+                    for (let o = 0; o < ps.length; o++) {
+                      if (o === turnPos) continue;
+                      const op = ps[o];
+                      op.cnt[tile]++; op.len++;
+                      if (calcShanten(op.cnt, op.wild, op.len) === -1) {
+                        wins[op.id]++; qgHu = true;
+                      }
+                      op.cnt[tile]--; op.len--;
+                    }
+                    if (qgHu) { ended = true; break; }
+                    cur.cnt[tile]--; cur.len--;
+                    cur.pongMask &= ~(1 << tile);
+                    cur.fl += (tile >= 27 ? 3 : 1);
+                    continue;
+                  }
+                }
               }
+              skipDraw = false;
 
               const disc = fastDiscard(cur.cnt, cur.wild, cur.len);
               if (disc >= 0) {
@@ -20628,6 +20668,40 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
                   op.cnt[disc]--; op.len--;
                 }
                 if (anyHu) { ended = true; break; }
+
+                // 他家明杠 / 明碰判定
+                let claimed = false;
+                for (let step = 1; step < ps.length; step++) {
+                  const o = (turnPos + step) % ps.length;
+                  const op = ps[o];
+                  if (op.cnt[disc] === 3 && op.len >= 4 && wPtr < wallLimit && (op.hasOpenMeld || op.fl >= 1 || disc >= 27)) {
+                    op.cnt[disc] = 0; op.len -= 3; op.hasOpenMeld = true;
+                    op.fl += (disc >= 27 ? 3 : 1);
+                    turnPos = o; claimed = true; skipDraw = false;
+                    break;
+                  } else if (op.cnt[disc] >= 2 && op.len >= 4) {
+                    if (!op.hasOpenMeld && op.fl < 2 && disc < 27) continue;
+                    const shBefore = calcShanten(op.cnt, op.wild, op.len);
+                    op.cnt[disc] -= 2; op.len -= 2;
+                    const d2 = fastDiscard(op.cnt, op.wild, op.len);
+                    let shAfter = 99;
+                    if (d2 >= 0) {
+                      op.cnt[d2]--;
+                      shAfter = calcShanten(op.cnt, op.wild, op.len - 1);
+                      op.cnt[d2]++;
+                    }
+                    if (shAfter < shBefore || (disc >= 27 && shAfter <= shBefore)) {
+                      op.hasOpenMeld = true;
+                      op.pongMask |= (1 << disc);
+                      if (disc >= 27) op.fl += 1;
+                      turnPos = o; claimed = true; skipDraw = true;
+                      break;
+                    } else {
+                      op.cnt[disc] += 2; op.len += 2;
+                    }
+                  }
+                }
+                if (claimed) continue;
               }
               turnPos = (turnPos + 1) % ps.length;
             }
@@ -20703,7 +20777,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
         return { idx, wall: p.wall, nextSeat, playersSnap: p.playersSnap };
       });
       const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-      const rollouts = isMobile ? 32 : 60;
+      const rollouts = isMobile ? 120 : 200;
 
       const wrap = document.getElementById('revProgWrap');
       const fill = document.getElementById('revProgFill');
@@ -20752,7 +20826,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.GusuFen
             if (seq !== this._runSeq) return;
             if (k >= total) { handleMsg({ finished: true }); return; }
             const cp = checkpoints[k];
-            const res = simulateNode(cp, active, data.init.ruleMode, Math.min(rollouts, 32));
+            const res = simulateNode(cp, active, data.init.ruleMode, Math.min(rollouts, 120));
             k++;
             handleMsg({ idx: cp.idx, probs: res.probs, draw: res.draw, done: k, total });
             setTimeout(stepChunk, 8);
